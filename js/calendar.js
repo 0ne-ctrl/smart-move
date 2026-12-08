@@ -79,7 +79,8 @@ function monthHtml(m, days, q, nSmart, today) {
   // Dati per il contatore in alto nel mese
   const overWeek = days.some(x => x.over);
   const nFerie = days.filter(x => x.state === 'ferie').length;
-  const cls = nSmart > QUOTA || overWeek ? 'over' : '';
+  // Mese in rosso: più smart della sua quota (anche ridotta con −) o una settimana oltre il massimo
+  const cls = nSmart > q || overWeek ? 'over' : '';
   // Mese passato (anno precedente a oggi, o mese prima di quello attuale) e mese corrente
   const past = year < today.y || (year === today.y && m < today.m);
   // id="current" (meta del link "Vai al mese corrente" e dello scorrimento): il mese di oggi, negli altri anni gennaio

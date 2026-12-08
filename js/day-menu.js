@@ -65,12 +65,12 @@ function openMenu(b) {
   menu.setAttribute('aria-label', b.getAttribute('aria-label'));
   // data-set nel menu = stato da dare al giorno (negli stepper delle impostazioni lo stesso attributo indica il limite)
   menu.querySelectorAll('[data-set]').forEach(x => x.toggleAttribute('aria-current', x.dataset.set === cur));
-  // Interruttori del giorno fisso: "ufficio ogni martedì" (tutto l'anno) e "smart ogni martedì di ottobre"
-  // (solo nel mese del giorno cliccato), premuti se la regola c'è già (vedi store.weeklyOn)
+  // Interruttori del giorno fisso: "ufficio ogni martedì di ottobre" e "smart ogni martedì di ottobre"
+  // (valgono solo nel mese del giorno cliccato), premuti se la regola c'è già (vedi store.weeklyOn)
   const d = dayOf(menuKey), mName = MONTHS[+menuKey.slice(5, 7) - 1];
   menu.querySelectorAll('[data-weekly]').forEach(wb => {
     const kind = wb.dataset.weekly;
-    wb.lastChild.textContent = kind === 'smart' ? L.weeklySmart(DAYS[d], mName) : L.weekly(DAYS[d]);
+    wb.lastChild.textContent = (kind === 'smart' ? L.weeklySmart : L.weekly)(DAYS[d], mName);
     wb.setAttribute('aria-pressed', store.weeklyOn(menuKey, kind));
     wb.hidden = d % 6 === 0; // niente regola fissa per sabato (6) e domenica (0)
   });

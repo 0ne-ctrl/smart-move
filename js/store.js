@@ -34,6 +34,17 @@ export const dayOf = key => new Date(key).getUTCDay();
 // Elenco di giorni della settimana validi per le regole fisse (1 = lunedì … 5 = venerdì), senza doppioni
 const weekdays = a => Array.isArray(a) ? [...new Set(a.filter(n => [1, 2, 3, 4, 5].includes(n)))] : [];
 const isObject = o => !!o && typeof o === 'object' && !Array.isArray(o);
+// Legge una regola fissa salvata o importata (wd o ws). skip = l'altra regola: un giorno già lì viene scartato.
+// Dati di prima delle regole per mese: un elenco valido tutto l'anno ([2]) diventa la stessa regola
+// su ogni mese dell'anno in corso, così il calendario di quest'anno resta com'era (old = true: va salvata subito,
+// altrimenti riaperta l'anno dopo si sposterebbe sul nuovo anno).
+// Altrimenti restano solo chiavi "AAAA-MM" con almeno un giorno valido (il file importato potrebbe essere sporco).
+function rules(v, skip = {}) {
+  const out = {}, add = (k, days) => { const ok = weekdays(days).filter(n => !skip[k]?.includes(n)); if (ok.length) out[k] = ok; };
+  if (Array.isArray(v)) for (let m = 0; m < 12; m++) add(mKey(new Date().getFullYear(), m), v);
+  else if (isObject(v)) for (const [k, days] of Object.entries(v)) if (/^\d{4}-\d\d$/.test(k)) add(k, days);
+  return { out, old: Array.isArray(v) };
+}
 
 // ============================================================
 // IL PIANO DELL'UTENTE
@@ -43,9 +54,9 @@ const isObject = o => !!o && typeof o === 'object' && !Array.isArray(o);
 //   flip  "Inverti settimane" (schema alterni)
 //   mode  schema: 'alterni' (predefinito) o 'weekend' (vedi planMonth in plan.js)
 //   mq    quota ridotta di singoli mesi { "AAAA-MM": numero }; i mesi assenti usano QUOTA
-//   wd    giorni della settimana sempre in ufficio, tutto l'anno: [2] = ogni martedì
+//   wd    giorni della settimana sempre in ufficio, mese per mese: { "AAAA-MM": [2] } = ogni martedì di quel mese
 //   ws    giorni della settimana sempre in smart, mese per mese: { "AAAA-MM": [5] } = ogni venerdì di quel mese.
-//         In quel mese lo smart fisso vince sull'ufficio fisso dello stesso giorno (vedi withWeekly in plan.js).
+//         Valgono solo nel mese in cui li scegli; nello stesso mese un giorno sta in una sola delle due regole.
 // I limiti (QUOTA, WEEK_MAX) e il paese (COUNTRY) vivono in plan.js, che li usa nei calcoli; qui si salvano insieme al resto.
 //
 // Ogni modifica passa da un metodo che finisce con save(): così si salva e si può annullare da sola.
@@ -53,7 +64,7 @@ export class Store {
   constructor(storage = prefs) {
     this.storage = storage;     // dove salvare: prefs nella pagina, un oggetto finto nei test
     this.onSaveFail = () => {}; // chiamata (una volta sola) se il browser non salva: la pagina avvisa l'utente
-    this.ov = {}; this.flip = false; this.mode = 'alterni'; this.mq = {}; this.wd = []; this.ws = {};
+    this.ov = {}; this.flip = false; this.mode = 'alterni'; this.mq = {}; this.wd = {}; this.ws = {};
     // Undo: ogni save() che cambia qualcosa mette lo stato di prima (come testo JSON) in questa pila, al massimo 50.
     // last = testo dell'ultimo salvataggio. La pila sta solo in memoria: ricaricando la pagina riparte vuota.
     this.undos = []; this.last = undefined; this.saveWarned = false;
@@ -71,20 +82,10 @@ export class Store {
     // Quote dei mesi: solo chiavi "AAAA-MM" con un numero; i valori fuori dai limiti li sistema qOf
     this.mq = isObject(saved.mq)
       ? Object.fromEntries(Object.entries(saved.mq).filter(([k, v]) => /^\d{4}-\d\d$/.test(k) && Number.isFinite(v))) : {};
-    this.wd = weekdays(saved.wd);
-    this.ws = {};
-    let migrated = false;
-    if (Array.isArray(saved.ws)) {
-      // Dati salvati prima delle regole per mese: ws era un elenco valido tutto l'anno (e wd vinceva sullo stesso giorno).
-      // Diventa la stessa regola su ogni mese dell'anno in corso, così il calendario di quest'anno resta com'era.
-      // Si salva subito: altrimenti, riaperta l'anno dopo, la regola si sposterebbe sul nuovo anno.
-      const old = weekdays(saved.ws).filter(n => !this.wd.includes(n));
-      if (old.length) for (let m = 0; m < 12; m++) this.ws[mKey(new Date().getFullYear(), m)] = old;
-      migrated = true;
-    } else if (isObject(saved.ws)) {
-      // Restano solo chiavi "AAAA-MM" con almeno un giorno valido
-      for (const [k, v] of Object.entries(saved.ws)) if (/^\d{4}-\d\d$/.test(k) && weekdays(v).length) this.ws[k] = weekdays(v);
-    }
+    // Giorni fissi: un giorno in entrambe le regole dello stesso mese resta solo in ufficio
+    const wd = rules(saved.wd), ws = rules(saved.ws, wd.out);
+    this.wd = wd.out; this.ws = ws.out;
+    const migrated = wd.old || ws.old;
     // Limiti scelti nell'onboarding (se mancano restano i predefiniti) e paese delle festività
     setLimits(clampInt(saved.quota, 1, 23, QUOTA), clampInt(saved.weekMax, 1, 5, WEEK_MAX));
     setCountry(saved.country === 'none' || Object.hasOwn(COUNTRIES, saved.country) ? saved.country : saved.ov ? 'IT' : country);
@@ -120,43 +121,29 @@ export class Store {
   // ---------- Letture ----------
   // Smart da fare nel mese: la quota ridotta, se c'è, sempre tra 0 e QUOTA
   qOf(y, m) { return clampInt(this.mq[mKey(y, m)], 0, QUOTA, QUOTA); }
-  // Giorni fissi in smart nel mese del giorno key ("AAAA-MM-GG")
-  wsOf(key) { return this.ws[key.slice(0, 7)] || []; }
-  // La regola fissa ("smart" o "office") vale per il giorno della settimana di key?
-  // Nel mese in cui c'è lo smart fisso, l'ufficio fisso dello stesso giorno risulta spento.
-  weeklyOn(key, kind) {
-    const d = dayOf(key), smart = this.wsOf(key).includes(d);
-    return kind === 'smart' ? smart : this.wd.includes(d) && !smart;
-  }
+  // La regola fissa ("smart" o "office") vale per il giorno della settimana di key, nel suo mese?
+  weeklyOn(key, kind) { return this.rule(kind)[key.slice(0, 7)]?.includes(dayOf(key)) ?? false; }
+  rule(kind) { return kind === 'smart' ? this.ws : this.wd; }
 
   // ---------- Modifiche ----------
   // Scelta dal menu del giorno. "auto" = nessuna scelta manuale, quindi si cancella;
   // ma su un giorno con una regola fissa resta "auto" scritto, come eccezione alla regola.
   setDay(key, state) {
     if (state !== 'auto') this.ov[key] = state;
-    else if ([...this.wd, ...this.wsOf(key)].includes(dayOf(key))) this.ov[key] = 'auto';
+    else if (this.weeklyOn(key, 'office') || this.weeklyOn(key, 'smart')) this.ov[key] = 'auto';
     else delete this.ov[key];
     this.save();
   }
   // Segna come ferie i giorni dati (passo ferie dell'onboarding)
   markFerie(keys) { keys.forEach(k => this.ov[k] = 'ferie'); this.save(); }
-  // Accende o spegne la regola fissa per il giorno della settimana di key:
-  // - smart: solo nel mese di key (gli altri mesi non cambiano); in quel mese vince sull'ufficio fisso.
-  // - office: tutto l'anno. Se era spento perché in questo mese c'è lo smart fisso, lo accende togliendo lo smart del mese.
-  // Le vecchie eccezioni "auto" dei giorni toccati non servono più e si cancellano (altrimenti riattivando la regola resterebbero).
+  // Accende o spegne la regola fissa (kind = "smart" o "office") per il giorno della settimana di key, solo nel suo mese.
+  // Le due regole si escludono: accenderne una toglie l'altra sullo stesso giorno di quel mese.
+  // Le vecchie eccezioni "auto" di quel giorno nel mese non servono più e si cancellano (altrimenti riattivando la regola resterebbero).
   toggleWeekly(key, kind) {
-    const d = dayOf(key), mk = key.slice(0, 7), on = this.weeklyOn(key, kind);
-    const noSmart = () => { this.ws[mk] = this.wsOf(key).filter(x => x !== d); if (!this.ws[mk].length) delete this.ws[mk]; };
-    let touched; // quali giorni (con d come giorno della settimana) cambiano regola
-    if (kind === 'smart') {
-      if (on) noSmart(); else this.ws[mk] = [...this.wsOf(key), d];
-      touched = k => k.startsWith(mk);
-    } else {
-      if (on) this.wd = this.wd.filter(x => x !== d);
-      else { if (!this.wd.includes(d)) this.wd = [...this.wd, d]; noSmart(); }
-      touched = k => !this.wsOf(k).includes(d); // dove vale (o valeva) l'ufficio fisso
-    }
-    Object.keys(this.ov).forEach(k => this.ov[k] === 'auto' && dayOf(k) === d && touched(k) && delete this.ov[k]);
+    const d = dayOf(key), mk = key.slice(0, 7), mine = this.rule(kind), other = this.rule(kind === 'smart' ? 'office' : 'smart');
+    const drop = r => { r[mk] = (r[mk] || []).filter(x => x !== d); if (!r[mk].length) delete r[mk]; };
+    if (this.weeklyOn(key, kind)) drop(mine); else { mine[mk] = [...(mine[mk] || []), d]; drop(other); }
+    Object.keys(this.ov).forEach(k => this.ov[k] === 'auto' && dayOf(k) === d && k.startsWith(mk) && delete this.ov[k]);
     this.save();
   }
   // − / + sul mese: quanti smart fare in quel mese, tra 0 e la quota normale. Tornati alla quota normale la voce si cancella.
@@ -165,11 +152,11 @@ export class Store {
     if (q === QUOTA) delete this.mq[k]; else this.mq[k] = q;
     this.save();
   }
-  // "Reset" del mese: cancella le scelte del singolo giorno, la quota ridotta e i giorni fissi in smart (valgono solo lì)
+  // "Reset" del mese: cancella le scelte del singolo giorno, la quota ridotta e i giorni fissi (valgono solo lì)
   resetMonth(y, m) {
     const k = mKey(y, m);
     Object.keys(this.ov).forEach(d => d.startsWith(k + '-') && delete this.ov[d]);
-    delete this.mq[k]; delete this.ws[k];
+    delete this.mq[k]; delete this.ws[k]; delete this.wd[k];
     this.save();
   }
   // − / + dei limiti (impostazioni e onboarding): what = 'quota' (smart al mese) o 'week' (massimo a settimana).

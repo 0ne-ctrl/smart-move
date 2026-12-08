@@ -115,53 +115,55 @@ function selfTest() {
   // Martedì sempre in ufficio: nessuno smart di martedì, quota comunque piena, in entrambi gli schemi;
   // un martedì segnato a mano (smart o "auto") fa eccezione alla regola
   for (const mode of ['alterni', 'weekend']) {
-    const tue = smartOf(planMonth(2026, 9, withWeekly({}, [2], 2026), false, [], QUOTA, mode));
+    const tue = smartOf(planMonth(2026, 9, withWeekly({}, { '2026-10': [2] }, 2026), false, [], QUOTA, mode));
     assert(tue.length === QUOTA && tue.every(x => new Date(Date.UTC(2026, 9, x.d)).getUTCDay() !== 2), `martedì in ufficio (${mode})`, tue.length);
   }
-  const fixed = withWeekly({ '2026-10-13': 'smart', '2026-10-20': 'auto' }, [2], 2026);
+  const fixed = withWeekly({ '2026-10-13': 'smart', '2026-10-20': 'auto' }, { '2025-12': [2], '2026-10': [2], '2027-01': [2] }, 2026);
   assert(fixed['2026-10-06'] === 'office' && fixed['2026-10-13'] === 'smart' && fixed['2026-10-20'] === 'auto' && fixed['2025-12-30'] === 'office' && fixed['2027-01-26'] === 'office', 'giorno fisso: eccezioni e anni vicini');
   // Venerdì sempre in smart: tutti i 5 venerdì di ottobre 2026 sono smart fissati e contano nella quota
   // (in totale restano QUOTA smart, nessuna settimana oltre il massimo), in entrambi gli schemi
   for (const mode of ['alterni', 'weekend']) {
-    const fri = planMonth(2026, 9, withWeekly({}, [], 2026, { '2026-10': [5] }), false, [], QUOTA, mode);
+    const fri = planMonth(2026, 9, withWeekly({}, {}, 2026, { '2026-10': [5] }), false, [], QUOTA, mode);
     assert(fri.filter(x => x.state === 'smart').map(x => x.d).join() === '2,9,16,23,30' && smartOf(fri).length === QUOTA && !fri.some(x => x.over),
       `venerdì in smart (${mode})`, smartOf(fri).map(x => x.d));
   }
   // Venerdì in smart e ven 1 maggio 2026 festivo: nella settimana 27 aprile – 1 maggio il festivo non conta come smart,
   // quindi aprile resta senza smart consecutivi (prima risultava 1, 2, 3 aprile)
-  const apr = smartOf(planMonth(2026, 3, withWeekly({}, [], 2026, { '2026-04': [5], '2026-05': [5] }), false));
+  const apr = smartOf(planMonth(2026, 3, withWeekly({}, {}, 2026, { '2026-04': [5], '2026-05': [5] }), false));
   assert(apr.length === QUOTA && apr.every((x, i) => i === 0 || x.wi - apr[i - 1].wi >= 2), 'smart fisso su un festivo del mese dopo', apr.map(x => x.d));
-  const both = withWeekly({ '2026-10-16': 'auto' }, [2], 2026, { '2026-10': [5], '2027-01': [5] });
+  const both = withWeekly({ '2026-10-16': 'auto' }, { '2026-10': [2] }, 2026, { '2026-10': [5], '2027-01': [5] });
   assert(both['2026-10-13'] === 'office' && both['2026-10-09'] === 'smart' && both['2026-10-16'] === 'auto' && both['2027-01-29'] === 'smart', 'smart fisso: eccezioni e anni vicini');
-  // Lo smart fisso vale solo nel suo mese: venerdì di ottobre smart, quelli di settembre e novembre no.
-  // Nel suo mese vince sull'ufficio fisso dello stesso giorno, negli altri mesi resta l'ufficio.
-  const onlyOct = withWeekly({}, [], 2026, { '2026-10': [5] }), mix = withWeekly({}, [5], 2026, { '2026-10': [5] });
-  assert(onlyOct['2026-10-30'] === 'smart' && !onlyOct['2026-09-25'] && !onlyOct['2026-11-06'] && mix['2026-10-09'] === 'smart' && mix['2026-11-06'] === 'office',
-    'smart fisso: solo nel suo mese, vince sull\'ufficio fisso');
+  // I giorni fissi valgono solo nel loro mese: venerdì di ottobre smart e martedì di novembre in ufficio,
+  // ma nessuna regola su settembre, sui venerdì di novembre o sui martedì di ottobre
+  const perMonth = withWeekly({}, { '2026-11': [2] }, 2026, { '2026-10': [5] });
+  assert(perMonth['2026-10-30'] === 'smart' && perMonth['2026-11-10'] === 'office' && !perMonth['2026-09-25'] && !perMonth['2026-11-06'] && !perMonth['2026-10-13'],
+    'giorni fissi: solo nel loro mese');
   // Dati da un file importato: stati e chiavi non validi vengono scartati (finirebbero nell'HTML)
   assert(JSON.stringify(cleanOv({ '2026-10-09': 'smart', '2026-10-12': '"><img src=x onerror=alert(1)>', '<b>': 'ferie' })) === '{"2026-10-09":"smart"}'
     && JSON.stringify(cleanOv(undefined)) === '{}', 'ov: scartati stati e chiavi non validi');
-  // Store (js/store.js) con uno storage finto: pulizia di un file ostile, migrazione del vecchio ws, regole fisse, undo
+  // Store (js/store.js) con uno storage finto: pulizia di un file ostile, migrazione dei vecchi wd/ws a elenco, regole fisse, undo
   const mem = {}, fake = { set: (k, v) => { mem[k] = v; return true; } };
   const st = new Store(fake);
   st.load({ ov: { '2026-10-09': 'smart', '<b>': 'ferie' }, mq: { '2026-10': 4, '2026-11': '<b>', x: 1 }, quota: '7', weekMax: 9,
     wd: ['2', 2, 7], ws: [2, 5, 'x'], country: '__proto__', mode: 'zzz', flip: 'yes' }, 'US');
   const yNow = new Date().getFullYear();
-  assert(JSON.stringify(st.ov) === '{"2026-10-09":"smart"}' && JSON.stringify(st.mq) === '{"2026-10":4}' && st.wd.join() === '2'
+  assert(JSON.stringify(st.ov) === '{"2026-10-09":"smart"}' && JSON.stringify(st.mq) === '{"2026-10":4}' && st.wd[`${yNow}-03`]?.join() === '2'
     && st.ws[`${yNow}-01`]?.join() === '5' && QUOTA === 10 && WEEK_MAX === 5 && COUNTRY === 'IT' && st.mode === 'alterni' && st.flip,
-    'store: dati ostili ripuliti, vecchio ws diventa la regola dei mesi di quest\'anno, senza paese ma con ov → Italia');
-  assert(mem[''] === JSON.stringify(st.data()), 'store: migrazione di ws salvata subito');
+    'store: dati ostili ripuliti, vecchi wd/ws diventano la regola dei mesi di quest\'anno, senza paese ma con ov → Italia');
+  assert(mem[''] === JSON.stringify(st.data()), 'store: migrazione dei giorni fissi salvata subito');
   st.load({}, 'US'); setLimits(10, 3);
   assert(COUNTRY === 'US' && !st.canUndo, 'store: dati nuovi → paese del browser');
-  st.toggleWeekly('2026-10-13', 'office');                      // ogni martedì in ufficio
+  st.toggleWeekly('2026-10-13', 'office');                      // ogni martedì di ottobre in ufficio
+  st.toggleWeekly('2026-11-03', 'office');                      // e di novembre
   st.setDay('2026-10-20', 'auto');                              // eccezione alla regola
-  st.toggleWeekly('2026-10-06', 'smart');                       // martedì di ottobre in smart: vince sull'ufficio
-  assert(st.wd.join() === '2' && st.ws['2026-10'].join() === '2' && !st.weeklyOn('2026-10-06', 'office') && st.weeklyOn('2026-11-03', 'office')
-    && !st.ov['2026-10-20'], 'store: smart fisso del mese vince sull\'ufficio fisso e cancella le eccezioni "auto" del mese');
+  assert(st.ov['2026-10-20'] === 'auto', 'store: "automatico" su un giorno fisso resta come eccezione');
+  st.toggleWeekly('2026-10-06', 'smart');                       // martedì di ottobre in smart: toglie l'ufficio di ottobre
+  assert(!st.wd['2026-10'] && st.ws['2026-10'].join() === '2' && !st.weeklyOn('2026-10-06', 'office') && st.weeklyOn('2026-11-03', 'office')
+    && !st.ov['2026-10-20'], 'store: le due regole si escludono nel mese, e cancellano le eccezioni "auto" del mese');
   st.stepMonthQuota(2026, 9, -1); st.resetMonth(2026, 9);
-  assert(!st.ws['2026-10'] && !st.mq['2026-10'], 'store: reset del mese toglie quota ridotta e smart fisso');
+  assert(!st.ws['2026-10'] && !st.mq['2026-10'] && st.wd['2026-11'], 'store: reset del mese toglie quota ridotta e giorni fissi solo di quel mese');
   st.undo(); st.undo();
-  assert(st.ws['2026-10'].join() === '2' && !st.mq['2026-10'] && st.undos.length === 3, 'store: undo');
+  assert(st.ws['2026-10'].join() === '2' && !st.mq['2026-10'] && st.undos.length === 4, 'store: undo');
   setLimits(10, 3); setCountry('IT');
   // Calendario .ics: evento di un giorno intero che finisce il giorno dopo (anche a cavallo d'anno), righe CRLF
   const cal = toIcs([['2026-12-31', 'Ferie']], '20261010T000000Z');
