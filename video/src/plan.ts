@@ -15,9 +15,14 @@ export type Ov = Record<string, State>;
 // plan.js è JavaScript: qui gli si danno i tipi
 const planMonth = app.planMonth as (y: number, m: number, ov: Ov, flip: boolean, prev?: number[], quota?: number, mode?: Mode) => Day[];
 const smartWi = app.smartWi as (days: Day[]) => number[];
-// Giorno fisso: copia di ov con "office" (wd, tutto l'anno) o "smart" (ws, per mese: { "AAAA-MM": [5] })
-// su quei giorni della settimana (1 = lunedì … 5 = venerdì)
-export const withWeekly = app.withWeekly as (ov: Ov, wd: number[], y: number, ws?: Record<string, number[]>) => Ov;
+// Giorno fisso: copia di ov con "office" su quei giorni della settimana (1 = lunedì … 5 = venerdì).
+// Nell'app la regola vale per mese ({ "AAAA-MM": [1] }); il video la vuole su tutto l'anno,
+// quindi la ripete su ogni mese da dicembre dell'anno prima a gennaio di quello dopo.
+type Rules = Record<string, number[]>;
+const appWeekly = app.withWeekly as (ov: Ov, wd: Rules, y: number, ws?: Rules) => Ov;
+const everyMonth = (days: number[], y: number): Rules => Object.fromEntries(
+  [...Array(14)].map((_, i) => [new Date(Date.UTC(y, i - 1, 1)).toISOString().slice(0, 7), days]));
+export const withWeekly = (ov: Ov, wd: number[], y: number) => appWeekly(ov, everyMonth(wd, y), y);
 
 // Il mese come lo mostra l'app: come render(), passa gli smart di ogni mese al successivo
 // partendo dal dicembre dell'anno prima. Così le settimane a cavallo tornano uguali all'app.

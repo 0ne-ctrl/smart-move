@@ -9,6 +9,8 @@ const CACHE = 'smart-move';
 // Se aggiungi un file al sito (es. un nuovo modulo in js/), aggiungilo anche qui.
 const FILES = ['./', 'index.html', 'style.css', 'manifest.webmanifest',
   'js/app.js', 'js/plan.js', 'js/holidays.js', 'js/i18n.js', 'js/sounds.js', 'js/test.js', 'js/ics.js', 'js/glass.js',
+  'js/store.js', 'js/lang.js', 'js/audio.js', 'js/calendar.js', 'js/day-menu.js', 'js/legend.js', 'js/files.js',
+  'js/onboarding.js', 'js/settings.js',
   'fonts/titillium-web-400.woff2', 'fonts/titillium-web-600.woff2', 'fonts/titillium-web-700.woff2',
   'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png'];
 
@@ -32,7 +34,7 @@ self.addEventListener('fetch', e => {
   const cached = () => caches.match(e.request, { ignoreSearch: true });
   // Rete lenta (es. una sola tacca): dopo 3 secondi usa la copia, se c'è; altrimenti continua ad aspettare la rete.
   // La rete intanto finisce e aggiorna la copia per la volta dopo. Senza rete: subito la copia.
-  // ponytail: subito dopo un push, con rete lenta, alcuni moduli possono arrivare nuovi dalla rete e altri vecchi
+  // Limite noto: subito dopo un push, con rete lenta, alcuni moduli possono arrivare nuovi dalla rete e altri vecchi
   // dalla copia (pagina bianca fino al ricaricamento). Se capita davvero, mettere la versione nei nomi dei file.
   e.respondWith(Promise.race([net, new Promise(ok => setTimeout(ok, 3000))])
     .then(res => res || cached().then(c => c || net))

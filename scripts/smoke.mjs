@@ -68,7 +68,7 @@ try {
   // GIORNO FISSO: ufficio ogni martedì, con un'eccezione "automatico"
   await pick('2026-10-13', '[data-weekly="office"]');
   check('tutti i martedì di ottobre in ufficio', await js(`['06', '13', '20', '27'].every(d => document.querySelector('#grid [data-key="2026-10-' + d + '"]').dataset.state === 'office')`));
-  check("vale tutto l'anno", await state('2026-01-13') === 'office');
+  check('solo in ottobre', await state('2026-09-29') !== 'office' && await state('2026-11-03') !== 'office');
   await pick('2026-10-20', '[data-set="auto"]');
   check('eccezione alla regola', await state('2026-10-20') !== 'office' && await state('2026-10-27') === 'office');
   check('nessun mese oltre i limiti', !(await js(`!!document.querySelector('#grid .month.over')`)));
@@ -77,7 +77,13 @@ try {
   check('voce: smart ogni venerdì di ottobre', await js(`document.querySelector('#menu [data-weekly="smart"]').textContent`) === 'smart ogni venerdì di ottobre');
   await js(`document.querySelector('#menu [data-weekly="smart"]').click()`); await sleep(400);
   check('tutti i venerdì di ottobre in smart', await js(`['02', '09', '16', '23', '30'].every(d => document.querySelector('#grid [data-key="2026-10-' + d + '"]').dataset.state === 'smart')`));
-  check('solo in ottobre', await state('2026-09-25') !== 'smart' && await state('2026-11-06') !== 'smart');
+  check('smart solo in ottobre', await state('2026-09-25') !== 'smart' && await state('2026-11-06') !== 'smart');
+  // Quota di ottobre ridotta a 4 con −: i 5 venerdì fissi la superano, il mese va in rosso; poi si annulla tutto
+  await js(`for (let i = 0; i < 6; i++) document.querySelector('#grid [data-step="9:-1"]').click()`); await sleep(300);
+  const octCount = await js(`document.querySelector('#current').classList.contains('over') && document.querySelector('#current .count').textContent`);
+  check('ottobre in rosso sopra la quota ridotta', String(octCount).startsWith('smart 5/4'), octCount);
+  await js(`for (let i = 0; i < 6; i++) document.getElementById('undo').click()`); await sleep(300);
+  check('annullate le 6 riduzioni', !(await js(`document.querySelector('#current').classList.contains('over')`)));
 
   // EXPORT: calendario .ics di ottobre e dati .json
   await js(`document.getElementById('ics').click()`); await sleep(300);
@@ -89,7 +95,7 @@ try {
   check('ics: niente martedì in ufficio', !ics.includes('DTSTART;VALUE=DATE:20261013') && !ics.includes('DTSTART;VALUE=DATE:20261027'));
   await js(`document.getElementById('export').click()`);
   const json = JSON.parse(await downloaded('smart-move.json'));
-  check('json esportato', json.wd?.join() === '2' && json.ws?.['2026-10']?.join() === '5' && json.ov?.['2026-10-14'] === 'ferie' && json.ov?.['2026-10-20'] === 'auto' && json.country === 'IT', json);
+  check('json esportato', json.wd?.['2026-10']?.join() === '2' && json.ws?.['2026-10']?.join() === '5' && json.ov?.['2026-10-14'] === 'ferie' && json.ov?.['2026-10-20'] === 'auto' && json.country === 'IT', json);
 
   // TASTIERA: frecce tra i giorni, saltando i festivi (8 dicembre)
   await arrow('2026-10-13', 'ArrowRight');
@@ -156,6 +162,7 @@ try {
   // ANNO E MESI PASSATI
   await js(`document.getElementById('next').click()`); await sleep(300);
   check('anno dopo', await js(`document.getElementById('year').textContent`) === '2027' && await js(`document.getElementById('past').hidden`));
+  check('negli altri anni "Vai al mese corrente" porta a gennaio', (await js(`document.querySelector('#current h2')?.textContent`))?.match(/^(Gennaio|January)$/));
   await js(`document.getElementById('prev').click(); document.getElementById('past').click()`); await sleep(300);
   check('mesi passati mostrati', await js(`[...document.querySelectorAll('#grid .month.past')].every(m => !m.hidden)`));
 

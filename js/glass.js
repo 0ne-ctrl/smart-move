@@ -203,7 +203,7 @@ function paintRims() {
 // Accende gli effetti (una volta sola, quando data-glass="on"): riflessi, e le lenti che il browser sa disegnare
 // (data-lens, scritto dallo script nell'<head>): "backdrop" su Chromium (anche sui telefoni) piega lo sfondo di legenda,
 // menu e pallino degli interruttori, e la pillola dello schema; "copy" su WebKit solo la pillola.
-// shortcut: le immagini restano alla densità dello schermo di partenza; spostando la finestra su uno schermo diverso si rifanno ricaricando.
+// Limite noto: le immagini restano alla densità dello schermo di partenza; spostando la finestra su uno schermo diverso si rifanno ricaricando.
 let up = false;
 export function glassUp() {
   const root = document.documentElement;

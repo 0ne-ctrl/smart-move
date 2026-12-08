@@ -1,10 +1,11 @@
 // ============================================================
 // LOGICA DI SMART MOVE: festività, giorni feriali e pianificazione dei mesi.
-// Solo calcoli, niente pagina: la usano app.js, test.js e il video (video/src/plan.ts).
+// Solo calcoli, niente pagina: la usano calendar.js, store.js, test.js e il video (video/src/plan.ts).
 // ============================================================
 import { holidaysOf } from './holidays.js';
 
-// Limiti: valori predefiniti, sostituiti da quelli scelti nell'onboarding (vedi app.js).
+// Limiti: valori predefiniti, sostituiti da quelli scelti nell'onboarding (vedi store.js).
+// Sono stato del modulo: planMonth li legge da qui, quindi il risultato dipende anche da loro (i test li cambiano e li rimettono).
 // Chi li importa non può riassegnarli: si cambiano con setLimits(), e tutti vedono il nuovo valore.
 export let QUOTA = 10;     // giorni di smart al mese
 export let WEEK_MAX = 3;   // massimo giorni di smart nella stessa settimana
@@ -19,7 +20,7 @@ export const iso = (y, m, d) => `${y}-${pad(m + 1)}-${pad(d)}`; // (2026, 9, 8) 
 // ============================================================
 // FESTIVITÀ (le regole di ogni paese stanno in holidays.js)
 // ============================================================
-// Paese delle festività: predefinito Italia, sostituito da quello scelto (vedi app.js). 'none' = nessuna.
+// Paese delle festività: predefinito Italia, sostituito da quello scelto (vedi store.js). 'none' = nessuna.
 export let COUNTRY = 'IT';
 export function setCountry(c) { COUNTRY = c; }
 // Insieme (Set) delle festività nazionali di un anno nel paese scelto, come chiavi "AAAA-MM-GG"
@@ -52,6 +53,11 @@ export function wIndex(y, m, d) {
 // Come wIndex, ma sabato e domenica prendono il numero del venerdì prima: serve ai giorni del weekend
 // segnati a mano, che così contano nella stessa settimana (lun–dom) e sono "attaccati" a venerdì e lunedì.
 const wiAny = (y, m, d) => wIndex(y, m, d) ?? wIndex(y, m, d - (new Date(Date.UTC(y, m, d)).getUTCDay() === 6 ? 1 : 2));
+// Da una chiave "AAAA-MM-GG" al numero feriale del giorno (con wIndex, o con wiAny per i weekend segnati a mano)
+const keyWi = (k, f = wIndex) => { const [yy, mm, dd] = k.split('-').map(Number); return f(yy, mm - 1, dd); };
+// Settimana di un numero feriale, e giorno della settimana (0 = lunedì … 4 = venerdì; wi parte da un lunedì)
+export const week = wi => Math.floor(wi / 5);
+export const dowOf = wi => ((wi % 5) + 5) % 5;
 
 // ============================================================
 // CUORE DEL PROGRAMMA: pianificazione di un mese
@@ -90,7 +96,7 @@ export function planMonth(y, m, ov, flip, prev = [], quota = QUOTA, mode = 'alte
   }
 
   // 2) Contatore degli smart per settimana: perWeek[numero settimana] = quanti smart.
-  const week = wi => Math.floor(wi / 5), perWeek = {};
+  const perWeek = {};
   const count = wi => { perWeek[week(wi)] = (perWeek[week(wi)] || 0) + 1; };
 
   // Conta gli smart fissati a mano DOPO la fine di questo mese: se il mese finisce di
@@ -98,10 +104,8 @@ export function planMonth(y, m, ov, flip, prev = [], quota = QUOTA, mode = 'alte
   // Valgono anche per lo schema alterni (alterna()): se lunedì 2 è smart fissato, venerdì 30 non va proposto.
   // Il confronto k > end funziona perché le date "AAAA-MM-GG" si ordinano come testo.
   // I festivi restano fuori: lì vince il festivo (es. venerdì fisso in smart che cade il 1° maggio).
-  // toWi: da "AAAA-MM-GG" al numero feriale del giorno
-  const toWi = k => { const [yy, mm, dd] = k.split('-').map(Number); return wIndex(yy, mm - 1, dd); };
   const end = iso(y, m, n);
-  const after = Object.keys(ov).filter(k => ov[k] === 'smart' && k > end && !holidays(+k.slice(0, 4)).has(k)).map(k => { const [yy, mm, dd] = k.split('-').map(Number); return wiAny(yy, mm - 1, dd); });
+  const after = Object.keys(ov).filter(k => ov[k] === 'smart' && k > end && !holidays(+k.slice(0, 4)).has(k)).map(k => keyWi(k, wiAny));
   after.forEach(count);
 
   // Smart fissati a mano in questo mese: consumano quota e contano nella loro settimana,
@@ -109,57 +113,63 @@ export function planMonth(y, m, ov, flip, prev = [], quota = QUOTA, mode = 'alte
   const smart = days.filter(x => x.state === 'smart').map(x => x.wi);
   [...prev, ...smart].forEach(count);
 
-  // cand = giorni ancora liberi, tra cui scegliere gli smart da proporre
-  const cand = days.filter(x => x.state === 'auto');
-  // away = numeri feriali dei giorni già lontani dall'ufficio: smart e ferie fissati (di qualunque mese),
-  // festivi di quest'anno e del prossimo (es. 1° gennaio per il 31 dicembre), smart del mese prima.
-  // Servono alla modalità 'weekend' per attaccarci i nuovi smart. Il weekend non serve: basta sapere se è lun o ven.
-  const away = new Set([...prev,
-    ...Object.keys(ov).filter(k => ov[k] === 'smart' || ov[k] === 'ferie').map(toWi),
-    ...[...hol, ...holidays(y + 1)].map(toWi)]);
-  // Confronta due punteggi elemento per elemento: vince il primo valore diverso più alto
-  const better = (a, b) => { for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return a[i] > b[i]; return false; };
-
-  // 3) Scelta degli smart da proporre.
-  if (mode === 'alterni') {
-    // Schema alterni: cerca la combinazione migliore di tutto il mese in una volta (vedi alterna(), più sotto)
-    alterna(y, m, days, ov, prev, after, quota - smart.length, perWeek, flip).forEach(x => { x.state = 'smart-auto'; count(x.wi); });
-  } else {
-    // Schema weekend: scelta "golosa" (greedy): finché resta quota, sceglie UN giorno alla volta, il migliore
-    // tra i candidati, e lo segna come smart-auto. Poi ricomincia con la situazione aggiornata.
-    // ponytail: greedy O(n²) su ~22 giorni, irrilevante
-    for (let left = quota - smart.length; left > 0; left--) {
-      let best = -1, bestKey = null;
-      cand.forEach((x, i) => {
-        // Scarta i giorni la cui settimana ha già raggiunto il massimo
-        if ((perWeek[week(x.wi)] || 0) >= WEEK_MAX) return;
-        // dow = giorno della settimana, 0 = lunedì … 4 = venerdì (wi parte da un lunedì)
-        const dow = ((x.wi % 5) + 5) % 5;
-        // touches = il giorno tocca un giorno fuori ufficio: lun/ven toccano il weekend,
-        // gli altri il giorno feriale prima o dopo (nella stessa settimana)
-        const touches = dow === 0 || dow === 4 || (away.has(x.wi - 1)) || (away.has(x.wi + 1));
-        // Punteggio, in ordine di importanza:
-        //   1° allunga un blocco fuori ufficio (weekend, festivo, ferie o smart)
-        //   2° più vicino al weekend (lun/ven, poi mar/gio, poi mer)
-        //   3° settimana con meno smart (così ogni weekend del mese si allunga)
-        const k = [touches ? 1 : 0, -Math.min(dow, 4 - dow), -(perWeek[week(x.wi)] || 0)];
-        // Tiene il candidato con punteggio più alto; a parità vince il primo (giorno più presto)
-        if (!bestKey || better(k, bestKey)) { best = i; bestKey = k; }
-      });
-      // Nessun candidato valido (giorni finiti o tutte le settimane piene): quota non raggiungibile
-      if (best < 0) break;
-      // Toglie il vincitore dai candidati e lo segna come smart proposto
-      const [x] = cand.splice(best, 1);
-      x.state = 'smart-auto';
-      away.add(x.wi);
-      count(x.wi);
-    }
-  }
+  // 3) Scelta degli smart da proporre, con lo schema scelto
+  const left = quota - smart.length;
+  const picked = mode === 'alterni'
+    ? alterna(y, m, days, ov, prev, after, left, perWeek, flip)
+    : vicinoWeekend(y, days, ov, prev, left, perWeek);
+  picked.forEach(x => { x.state = 'smart-auto'; count(x.wi); });
 
   // 4) Segnala gli smart in settimane oltre il massimo (può succedere solo con smart fissati a mano)
   days.forEach(x => { x.over = x.state.startsWith('smart') && perWeek[week(x.wi)] > WEEK_MAX; });
   return days;
 }
+
+// ============================================================
+// SCHEMA WEEKEND: smart attaccati a weekend, festivi, ferie e altri smart
+// ============================================================
+// Scelta "golosa" (greedy): finché resta quota, sceglie UN giorno alla volta, il migliore tra i giorni liberi,
+// poi ricomincia con la situazione aggiornata. Limite noto: O(n²) su ~22 giorni, irrilevante.
+// Parametri: days (da planMonth), ov, prev (numeri feriali degli smart del mese prima), left = smart da proporre,
+// perWeek[settimana] = smart già contati (non viene modificato: i nuovi li conta planMonth).
+// Restituisce i giorni di days da segnare come smart proposti.
+function vicinoWeekend(y, days, ov, prev, left, perWeek) {
+  const cand = days.filter(x => x.state === 'auto'); // giorni ancora liberi
+  const inWeek = { ...perWeek }, out = [];
+  // away = numeri feriali dei giorni già lontani dall'ufficio: smart e ferie fissati (di qualunque mese),
+  // festivi di quest'anno e del prossimo (es. 1° gennaio per il 31 dicembre), smart del mese prima.
+  // Il weekend non serve: basta sapere se il giorno è lunedì o venerdì.
+  const away = new Set([...prev,
+    ...Object.keys(ov).filter(k => ov[k] === 'smart' || ov[k] === 'ferie').map(k => keyWi(k)),
+    ...[...holidays(y), ...holidays(y + 1)].map(k => keyWi(k))]);
+  for (; left > 0; left--) {
+    let best = -1, bestScore = null;
+    cand.forEach((x, i) => {
+      // Scarta i giorni la cui settimana ha già raggiunto il massimo
+      if ((inWeek[week(x.wi)] || 0) >= WEEK_MAX) return;
+      const dow = dowOf(x.wi);
+      // touches = il giorno tocca un giorno fuori ufficio: lun/ven toccano il weekend,
+      // gli altri il giorno feriale prima o dopo (nella stessa settimana)
+      const touches = dow === 0 || dow === 4 || away.has(x.wi - 1) || away.has(x.wi + 1);
+      // Punteggio, in ordine di importanza:
+      //   1° allunga un blocco fuori ufficio (weekend, festivo, ferie o smart)
+      //   2° più vicino al weekend (lun/ven, poi mar/gio, poi mer)
+      //   3° settimana con meno smart (così ogni weekend del mese si allunga)
+      const score = [touches ? 1 : 0, -Math.min(dow, 4 - dow), -(inWeek[week(x.wi)] || 0)];
+      // Tiene il candidato con punteggio più alto; a parità vince il primo (giorno più presto)
+      if (!bestScore || better(score, bestScore)) { best = i; bestScore = score; }
+    });
+    // Nessun candidato valido (giorni finiti o tutte le settimane piene): quota non raggiungibile
+    if (best < 0) break;
+    // Toglie il vincitore dai candidati e lo segna come scelto
+    const [x] = cand.splice(best, 1);
+    out.push(x); away.add(x.wi);
+    inWeek[week(x.wi)] = (inWeek[week(x.wi)] || 0) + 1;
+  }
+  return out;
+}
+// Confronta due punteggi elemento per elemento: vince il primo valore diverso più alto
+const better = (a, b) => { for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return a[i] > b[i]; return false; };
 
 // ============================================================
 // SCHEMA ALTERNI: smart e ufficio a giorni alterni
@@ -184,7 +194,6 @@ export function planMonth(y, m, ov, flip, prev = [], quota = QUOTA, mode = 'alte
 function alterna(y, m, days, ov, prev, after, left, base, flip) {
   // Pesi del punteggio: ogni criterio vale più del massimo possibile di tutti quelli dopo
   const W_SMART = 1e9, W_FILA = 1e7, W_SCHEMA = 0.01;
-  const week = wi => Math.floor(wi / 5);
   const isPref = wi => ((((wi % 2) + 2) % 2) === 0) !== flip;
 
   // Situazione di partenza: com'era la fine del mese prima? Torna indietro giorno per giorno:
@@ -267,21 +276,18 @@ export function ferieRange(from, to = from) {
   }
   return out;
 }
-// Giorni fissi ogni settimana (1 = lunedì … 5 = venerdì):
-//   wd = sempre in ufficio, tutto l'anno, es. [2] = ogni martedì
-//   ws = sempre in smart, solo nei mesi indicati, es. { "2026-10": [5] } = ogni venerdì di ottobre 2026
+// Giorni fissi ogni settimana, mese per mese (1 = lunedì … 5 = venerdì):
+//   wd = sempre in ufficio, ws = sempre in smart, es. { "2026-10": [5] } = ogni venerdì di ottobre 2026
 // Restituisce una copia di ov con "office" o "smart" su ognuno di quei giorni, da dicembre dell'anno prima a gennaio
-// di quello dopo (render() guarda anche le settimane a cavallo). In un mese con lo smart fisso su un giorno,
-// lo smart vince sull'ufficio fisso dello stesso giorno (la regola del mese è più precisa di quella dell'anno).
-// Le scelte del singolo giorno in ov vincono su tutte e due.
+// di quello dopo (render() guarda anche le settimane a cavallo). Le scelte del singolo giorno in ov vincono.
 // Per planMonth uno smart fisso è uguale a uno smart segnato a mano: conta nella quota e nella settimana.
 export function withWeekly(ov, wd, y, ws = {}) {
-  if (!wd.length && !Object.keys(ws).length) return ov;
+  if (!Object.keys(wd).length && !Object.keys(ws).length) return ov;
   const out = {};
   for (let t = Date.UTC(y - 1, 11, 1); t <= Date.UTC(y + 1, 0, 31); t += 864e5) {
-    const d = new Date(t), k = d.toISOString().slice(0, 10), g = d.getUTCDay();
-    if (ws[k.slice(0, 7)]?.includes(g)) out[k] = 'smart';
-    else if (wd.includes(g)) out[k] = 'office';
+    const d = new Date(t), k = d.toISOString().slice(0, 10), g = d.getUTCDay(), mk = k.slice(0, 7);
+    if (wd[mk]?.includes(g)) out[k] = 'office';
+    else if (ws[mk]?.includes(g)) out[k] = 'smart';
   }
   return Object.assign(out, ov);
 }
