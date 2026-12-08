@@ -114,29 +114,29 @@ function selfTest() {
   // Martedì sempre in ufficio: nessuno smart di martedì, quota comunque piena, in entrambi gli schemi;
   // un martedì segnato a mano (smart o "auto") fa eccezione alla regola
   for (const mode of ['alterni', 'weekend']) {
-    const tue = smartOf(planMonth(2026, 9, withWeekly({}, [2], 2026), false, [], QUOTA, mode));
+    const tue = smartOf(planMonth(2026, 9, withWeekly({}, { '2026-10': [2] }, 2026), false, [], QUOTA, mode));
     assert(tue.length === QUOTA && tue.every(x => new Date(Date.UTC(2026, 9, x.d)).getUTCDay() !== 2), `martedì in ufficio (${mode})`, tue.length);
   }
-  const fixed = withWeekly({ '2026-10-13': 'smart', '2026-10-20': 'auto' }, [2], 2026);
+  const fixed = withWeekly({ '2026-10-13': 'smart', '2026-10-20': 'auto' }, { '2025-12': [2], '2026-10': [2], '2027-01': [2] }, 2026);
   assert(fixed['2026-10-06'] === 'office' && fixed['2026-10-13'] === 'smart' && fixed['2026-10-20'] === 'auto' && fixed['2025-12-30'] === 'office' && fixed['2027-01-26'] === 'office', 'giorno fisso: eccezioni e anni vicini');
   // Venerdì sempre in smart: tutti i 5 venerdì di ottobre 2026 sono smart fissati e contano nella quota
   // (in totale restano QUOTA smart, nessuna settimana oltre il massimo), in entrambi gli schemi
   for (const mode of ['alterni', 'weekend']) {
-    const fri = planMonth(2026, 9, withWeekly({}, [], 2026, { '2026-10': [5] }), false, [], QUOTA, mode);
+    const fri = planMonth(2026, 9, withWeekly({}, {}, 2026, { '2026-10': [5] }), false, [], QUOTA, mode);
     assert(fri.filter(x => x.state === 'smart').map(x => x.d).join() === '2,9,16,23,30' && smartOf(fri).length === QUOTA && !fri.some(x => x.over),
       `venerdì in smart (${mode})`, smartOf(fri).map(x => x.d));
   }
   // Venerdì in smart e ven 1 maggio 2026 festivo: nella settimana 27 aprile – 1 maggio il festivo non conta come smart,
   // quindi aprile resta senza smart consecutivi (prima risultava 1, 2, 3 aprile)
-  const apr = smartOf(planMonth(2026, 3, withWeekly({}, [], 2026, { '2026-04': [5], '2026-05': [5] }), false));
+  const apr = smartOf(planMonth(2026, 3, withWeekly({}, {}, 2026, { '2026-04': [5], '2026-05': [5] }), false));
   assert(apr.length === QUOTA && apr.every((x, i) => i === 0 || x.wi - apr[i - 1].wi >= 2), 'smart fisso su un festivo del mese dopo', apr.map(x => x.d));
-  const both = withWeekly({ '2026-10-16': 'auto' }, [2], 2026, { '2026-10': [5], '2027-01': [5] });
+  const both = withWeekly({ '2026-10-16': 'auto' }, { '2026-10': [2] }, 2026, { '2026-10': [5], '2027-01': [5] });
   assert(both['2026-10-13'] === 'office' && both['2026-10-09'] === 'smart' && both['2026-10-16'] === 'auto' && both['2027-01-29'] === 'smart', 'smart fisso: eccezioni e anni vicini');
-  // Lo smart fisso vale solo nel suo mese: venerdì di ottobre smart, quelli di settembre e novembre no.
-  // Nel suo mese vince sull'ufficio fisso dello stesso giorno, negli altri mesi resta l'ufficio.
-  const onlyOct = withWeekly({}, [], 2026, { '2026-10': [5] }), mix = withWeekly({}, [5], 2026, { '2026-10': [5] });
-  assert(onlyOct['2026-10-30'] === 'smart' && !onlyOct['2026-09-25'] && !onlyOct['2026-11-06'] && mix['2026-10-09'] === 'smart' && mix['2026-11-06'] === 'office',
-    'smart fisso: solo nel suo mese, vince sull\'ufficio fisso');
+  // I giorni fissi valgono solo nel loro mese: venerdì di ottobre smart e martedì di novembre in ufficio,
+  // ma nessuna regola su settembre, sui venerdì di novembre o sui martedì di ottobre
+  const perMonth = withWeekly({}, { '2026-11': [2] }, 2026, { '2026-10': [5] });
+  assert(perMonth['2026-10-30'] === 'smart' && perMonth['2026-11-10'] === 'office' && !perMonth['2026-09-25'] && !perMonth['2026-11-06'] && !perMonth['2026-10-13'],
+    'giorni fissi: solo nel loro mese');
   // Dati da un file importato: stati e chiavi non validi vengono scartati (finirebbero nell'HTML)
   assert(JSON.stringify(cleanOv({ '2026-10-09': 'smart', '2026-10-12': '"><img src=x onerror=alert(1)>', '<b>': 'ferie' })) === '{"2026-10-09":"smart"}'
     && JSON.stringify(cleanOv(undefined)) === '{}', 'ov: scartati stati e chiavi non validi');
