@@ -72,6 +72,12 @@ try {
   await pick('2026-10-20', '[data-set="auto"]');
   check('eccezione alla regola', await state('2026-10-20') !== 'office' && await state('2026-10-27') === 'office');
   check('nessun mese oltre i limiti', !(await js(`!!document.querySelector('#grid .month.over')`)));
+  // SMART FISSO: vale solo nel mese del giorno cliccato, e la voce del menu lo dice
+  await js(`document.querySelector('#grid [data-key="2026-10-16"]').click()`); await sleep(200);
+  check('voce: smart ogni venerdì di ottobre', await js(`document.querySelector('#menu [data-weekly="smart"]').textContent`) === 'smart ogni venerdì di ottobre');
+  await js(`document.querySelector('#menu [data-weekly="smart"]').click()`); await sleep(400);
+  check('tutti i venerdì di ottobre in smart', await js(`['02', '09', '16', '23', '30'].every(d => document.querySelector('#grid [data-key="2026-10-' + d + '"]').dataset.state === 'smart')`));
+  check('solo in ottobre', await state('2026-09-25') !== 'smart' && await state('2026-11-06') !== 'smart');
 
   // EXPORT: calendario .ics di ottobre e dati .json
   await js(`document.getElementById('ics').click()`); await sleep(300);
@@ -83,7 +89,7 @@ try {
   check('ics: niente martedì in ufficio', !ics.includes('DTSTART;VALUE=DATE:20261013') && !ics.includes('DTSTART;VALUE=DATE:20261027'));
   await js(`document.getElementById('export').click()`);
   const json = JSON.parse(await downloaded('smart-move.json'));
-  check('json esportato', json.wd?.join() === '2' && json.ov?.['2026-10-14'] === 'ferie' && json.ov?.['2026-10-20'] === 'auto' && json.country === 'IT', json);
+  check('json esportato', json.wd?.join() === '2' && json.ws?.['2026-10']?.join() === '5' && json.ov?.['2026-10-14'] === 'ferie' && json.ov?.['2026-10-20'] === 'auto' && json.country === 'IT', json);
 
   // TASTIERA: frecce tra i giorni, saltando i festivi (8 dicembre)
   await arrow('2026-10-13', 'ArrowRight');

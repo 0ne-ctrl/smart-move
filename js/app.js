@@ -57,12 +57,23 @@ const clamp = (v, lo, hi, def) => Number.isFinite(v) ? Math.min(hi, Math.max(lo,
 // mq = quota ridotta di singoli mesi { "AAAA-MM": numero }; i mesi assenti usano QUOTA.
 // Deve essere un oggetto (un array o un numero da un file importato non si salverebbe); i valori li controlla qOf.
 let mq = saved.mq && typeof saved.mq === 'object' && !Array.isArray(saved.mq) ? saved.mq : {};
-// wd = giorni della settimana sempre in ufficio (1 = lunedì … 5 = venerdì), es. [2] = ogni martedì
-// ws = giorni della settimana sempre in smart, es. [5] = ogni venerdì. Un giorno in entrambe le liste resta solo in wd.
+// wd = giorni della settimana sempre in ufficio, tutto l'anno (1 = lunedì … 5 = venerdì), es. [2] = ogni martedì
+// ws = giorni della settimana sempre in smart, mese per mese: { "AAAA-MM": [5] } = ogni venerdì di quel mese.
+//      In quel mese lo smart fisso vince sull'ufficio fisso dello stesso giorno (vedi withWeekly).
 const weekdays = a => Array.isArray(a) ? [...new Set(a.filter(n => [1, 2, 3, 4, 5].includes(n)))] : [];
-let wd = weekdays(saved.wd), ws = weekdays(saved.ws).filter(n => !wd.includes(n));
-const dayOf = key => new Date(key).getUTCDay(); // "2026-10-13" → 2 (martedì)
 const mKey = (y, m) => `${y}-${pad(m + 1)}`;
+let wd = weekdays(saved.wd), ws = {};
+if (Array.isArray(saved.ws)) {
+  // Dati salvati prima delle regole per mese: ws era un elenco valido tutto l'anno (e wd vinceva sullo stesso giorno).
+  // Diventa la stessa regola su ogni mese dell'anno in corso, così il calendario di quest'anno resta com'era.
+  const old = weekdays(saved.ws).filter(n => !wd.includes(n));
+  if (old.length) for (let m = 0; m < 12; m++) ws[mKey(new Date().getFullYear(), m)] = old;
+} else if (saved.ws && typeof saved.ws === 'object') {
+  // Da un file importato: restano solo chiavi "AAAA-MM" con almeno un giorno valido
+  for (const [k, v] of Object.entries(saved.ws)) if (/^\d{4}-\d\d$/.test(k) && weekdays(v).length) ws[k] = weekdays(v);
+}
+const dayOf = key => new Date(key).getUTCDay(); // "2026-10-13" → 2 (martedì)
+const wsOf = key => ws[key.slice(0, 7)] || []; // giorni fissi in smart nel mese del giorno key
 const qOf = (y, m) => clamp(mq[mKey(y, m)], 0, QUOTA, QUOTA);
 // Applica i limiti scelti nell'onboarding (se non ce ne sono, restano i predefiniti)
 setLimits(clamp(saved.quota, 1, 23, QUOTA), clamp(saved.weekMax, 1, 5, WEEK_MAX));
@@ -308,10 +319,11 @@ const onDayClick = e => {
     play(d > 0 ? 'pop7' : 'pop2', 0.4); // + più acuto, − più grave
   } else if (t.dataset.reset) {
     // Click su "reset": cancella tutte le scelte manuali del mese (chiavi che iniziano con "AAAA-MM-")
-    // e la sua eventuale quota ridotta
+    // , la sua eventuale quota ridotta e i suoi giorni fissi in smart (valgono solo per questo mese)
     const prefix = `${year}-${pad(+t.dataset.reset + 1)}-`;
     Object.keys(ov).forEach(k => k.startsWith(prefix) && delete ov[k]);
     delete mq[mKey(year, +t.dataset.reset)];
+    delete ws[mKey(year, +t.dataset.reset)];
     play('whoosh', 0.3);
   } else return; // click altrove: niente da fare
   save(); render();
@@ -350,11 +362,13 @@ const openMenu = b => {
   menu.setAttribute('aria-label', b.getAttribute('aria-label'));
   menu.querySelectorAll('[data-set]').forEach(x => x.toggleAttribute('aria-current', x.dataset.set === cur));
   // Interruttori del giorno fisso: "ufficio ogni martedì" e "smart ogni martedì", premuti se la regola c'è già
-  const d = dayOf(menuKey);
+  // "smart ogni martedì" vale solo nel mese del giorno cliccato, e la voce lo dice ("… di ottobre");
+  // "ufficio ogni martedì" vale tutto l'anno, ma risulta spento nei mesi in cui lo smart fisso lo sostituisce.
+  const d = dayOf(menuKey), sm = wsOf(menuKey).includes(d), mName = MONTHS[+menuKey.slice(5, 7) - 1];
   menu.querySelectorAll('[data-weekly]').forEach(wb => {
     const smart = wb.dataset.weekly === 'smart';
-    wb.lastChild.textContent = (smart ? L.weeklySmart : L.weekly)(DAYS[d]);
-    wb.setAttribute('aria-pressed', (smart ? ws : wd).includes(d));
+    wb.lastChild.textContent = smart ? L.weeklySmart(DAYS[d], mName) : L.weekly(DAYS[d]);
+    wb.setAttribute('aria-pressed', smart ? sm : wd.includes(d) && !sm);
     wb.hidden = d % 6 === 0; // niente regola fissa per sabato (6) e domenica (0)
   });
   // Con l'onboarding aperto il resto della pagina è inerte: il menu deve stare dentro la finestra
@@ -370,20 +384,29 @@ const openMenu = b => {
 menu.addEventListener('click', e => {
   const wb = e.target.closest('[data-weekly]');
   if (wb) {
-    // Giorno fisso: aggiunge o toglie la regola (ufficio o smart) per quel giorno della settimana.
-    // Le due regole si escludono: attivarne una toglie l'altra sullo stesso giorno.
-    // Le vecchie eccezioni "auto" di quel giorno non servono più e si cancellano (altrimenti riattivando la regola resterebbero)
-    const d = dayOf(menuKey), toggle = a => a.includes(d) ? a.filter(x => x !== d) : [...a, d];
-    if (wb.dataset.weekly === 'smart') { ws = toggle(ws); wd = wd.filter(x => x !== d); }
-    else { wd = toggle(wd); ws = ws.filter(x => x !== d); }
-    Object.keys(ov).forEach(k => ov[k] === 'auto' && dayOf(k) === d && delete ov[k]);
+    // Giorno fisso: aggiunge o toglie la regola per quel giorno della settimana.
+    // - smart: solo nel mese del giorno cliccato (gli altri mesi non cambiano); in quel mese vince sull'ufficio fisso.
+    // - ufficio: tutto l'anno. Se era spento perché in questo mese c'è lo smart fisso, lo accende togliendo lo smart di questo mese.
+    // Le vecchie eccezioni "auto" dei giorni toccati non servono più e si cancellano (altrimenti riattivando la regola resterebbero)
+    const d = dayOf(menuKey), mk = menuKey.slice(0, 7), on = wb.getAttribute('aria-pressed') === 'true';
+    const noSmart = () => { ws[mk] = wsOf(menuKey).filter(x => x !== d); if (!ws[mk].length) delete ws[mk]; };
+    let touched; // quali giorni (con d come giorno della settimana) cambiano regola
+    if (wb.dataset.weekly === 'smart') {
+      if (on) noSmart(); else ws[mk] = [...wsOf(menuKey), d];
+      touched = k => k.startsWith(mk);
+    } else {
+      if (on) wd = wd.filter(x => x !== d);
+      else { if (!wd.includes(d)) wd = [...wd, d]; noSmart(); }
+      touched = k => !wsOf(k).includes(d); // dove vale (o valeva) l'ufficio fisso
+    }
+    Object.keys(ov).forEach(k => ov[k] === 'auto' && dayOf(k) === d && touched(k) && delete ov[k]);
     hideMenu(); save(); render(); play('switch');
     return document.querySelector(`[data-key="${menuKey}"]`)?.focus();
   }
   const s = e.target.closest('[data-set]')?.dataset.set;
   if (!s) return;
   // "automatico" cancella la scelta; su un giorno fisso resta "auto" scritto, come eccezione alla regola
-  if (s === 'auto') { if ([...wd, ...ws].includes(dayOf(menuKey))) ov[menuKey] = 'auto'; else delete ov[menuKey]; }
+  if (s === 'auto') { if ([...wd, ...wsOf(menuKey)].includes(dayOf(menuKey))) ov[menuKey] = 'auto'; else delete ov[menuKey]; }
   else ov[menuKey] = s;
   hideMenu(); save(); render(menuKey); // render() suona anche i pop degli smart spostati
   // Suono della scelta: timbro per smart/ufficio, evidenziatore per le ferie
@@ -409,7 +432,7 @@ function undo() {
   if (!undos.length) return;
   hideMenu(); // il menu aperto si riferisce a un giorno che potrebbe cambiare
   const s = undos.pop(), d = JSON.parse(s);
-  ({ ov, flip, mode, mq, wd } = d); ws = d.ws;
+  ({ ov, flip, mode, mq, wd, ws } = d);
   setLimits(d.quota, d.weekMax); setCountry(d.country); showLang();
   last = s; save(); render(); play('whoosh', 0.25);
 }
