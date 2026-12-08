@@ -8,7 +8,7 @@
 // Non può però cancellare i giorni che non sono più nel file (es. smart diventato ufficio): quelli vanno tolti a mano.
 // TRANSP:TRANSPARENT = l'evento non ti segna "occupato" negli inviti.
 // Il titolo lo scrive l'utente: \ ; , e gli a capo vanno "escapati", altrimenti rompono il formato.
-// ponytail: righe lunghe non spezzate a 75 byte come vorrebbe il formato; i titoli sono al massimo 60 caratteri
+// Limite noto: righe lunghe non spezzate a 75 byte come vorrebbe il formato; i titoli sono al massimo 60 caratteri
 // (maxlength in index.html) e i calendari le leggono lo stesso. Da spezzare se si accettano testi lunghi.
 export function toIcs(days, stamp) {
   const ymd = k => k.replaceAll('-', '');                                             // "2026-10-09" → "20261009"

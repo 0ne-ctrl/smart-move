@@ -180,6 +180,7 @@ export function applyLang(lang) {
   document.documentElement.lang = lang;
   document.querySelectorAll('[data-i18n]').forEach(e => {
     const en = EN[e.dataset.i18n];
+    if (!en) return; // testo senza traduzione (manca la voce in EN): resta in italiano invece di bloccare la pagina
     if (!orig.has(e)) orig.set(e, typeof en === 'string' ? e.innerHTML
       : Object.fromEntries(Object.keys(en).map(a => [a, e.getAttribute(a)])));
     const v = lang === 'en' ? en : orig.get(e);

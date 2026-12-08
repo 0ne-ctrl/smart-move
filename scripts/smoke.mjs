@@ -156,6 +156,7 @@ try {
   // ANNO E MESI PASSATI
   await js(`document.getElementById('next').click()`); await sleep(300);
   check('anno dopo', await js(`document.getElementById('year').textContent`) === '2027' && await js(`document.getElementById('past').hidden`));
+  check('negli altri anni "Vai al mese corrente" porta a gennaio', (await js(`document.querySelector('#current h2')?.textContent`))?.match(/^(Gennaio|January)$/));
   await js(`document.getElementById('prev').click(); document.getElementById('past').click()`); await sleep(300);
   check('mesi passati mostrati', await js(`[...document.querySelectorAll('#grid .month.past')].every(m => !m.hidden)`));
 

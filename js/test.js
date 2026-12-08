@@ -5,7 +5,8 @@
 // predefiniti 10/3: quelli scelti dall'utente vengono applicati subito dopo. Se qualcosa si rompe
 // modificando il codice, nella console del browser (F12 → Console) compare "Assertion failed".
 // Fuori dal browser: node js/test.js
-import { QUOTA, WEEK_MAX, setLimits, setCountry, holidays, planMonth, ferieRange, smartWi, withWeekly, cleanOv } from './plan.js';
+import { QUOTA, WEEK_MAX, COUNTRY, setLimits, setCountry, holidays, planMonth, ferieRange, smartWi, withWeekly, cleanOv, dowOf as dowWi } from './plan.js';
+import { Store } from './store.js';
 import { SOUNDS, synth } from './sounds.js';
 import { toIcs } from './ics.js';
 import { lensMap, rimMap } from './glass.js';
@@ -56,7 +57,7 @@ function selfTest() {
   assert(smartOf(planMonth(2026, 9, { '2026-10-09': 'smart' }, false, [], 0)).length === 1, 'quota 0: resta il fissato');
   // Modalità "vicino al weekend": ottobre 2026 ha 5 venerdì e 4 lunedì → tutti smart, più 1 attaccato
   const wk = smartOf(planMonth(2026, 9, {}, false, [], QUOTA, 'weekend'));
-  const dowOf = x => ((x.wi % 5) + 5) % 5;
+  const dowOf = x => dowWi(x.wi);
   assert(wk.length === QUOTA, 'weekend: quota piena', wk.length);
   assert(wk.filter(x => dowOf(x) === 0 || dowOf(x) === 4).length === 9, 'weekend: tutti i lun e ven', wk.map(x => x.d));
   // Festivo di martedì (2 giugno 2026): il lunedì 1 fa ponte
@@ -140,6 +141,28 @@ function selfTest() {
   // Dati da un file importato: stati e chiavi non validi vengono scartati (finirebbero nell'HTML)
   assert(JSON.stringify(cleanOv({ '2026-10-09': 'smart', '2026-10-12': '"><img src=x onerror=alert(1)>', '<b>': 'ferie' })) === '{"2026-10-09":"smart"}'
     && JSON.stringify(cleanOv(undefined)) === '{}', 'ov: scartati stati e chiavi non validi');
+  // Store (js/store.js) con uno storage finto: pulizia di un file ostile, migrazione del vecchio ws, regole fisse, undo
+  const mem = {}, fake = { set: (k, v) => { mem[k] = v; return true; } };
+  const st = new Store(fake);
+  st.load({ ov: { '2026-10-09': 'smart', '<b>': 'ferie' }, mq: { '2026-10': 4, '2026-11': '<b>', x: 1 }, quota: '7', weekMax: 9,
+    wd: ['2', 2, 7], ws: [2, 5, 'x'], country: '__proto__', mode: 'zzz', flip: 'yes' }, 'US');
+  const yNow = new Date().getFullYear();
+  assert(JSON.stringify(st.ov) === '{"2026-10-09":"smart"}' && JSON.stringify(st.mq) === '{"2026-10":4}' && st.wd.join() === '2'
+    && st.ws[`${yNow}-01`]?.join() === '5' && QUOTA === 10 && WEEK_MAX === 5 && COUNTRY === 'IT' && st.mode === 'alterni' && st.flip,
+    'store: dati ostili ripuliti, vecchio ws diventa la regola dei mesi di quest\'anno, senza paese ma con ov → Italia');
+  assert(mem[''] === JSON.stringify(st.data()), 'store: migrazione di ws salvata subito');
+  st.load({}, 'US'); setLimits(10, 3);
+  assert(COUNTRY === 'US' && !st.canUndo, 'store: dati nuovi → paese del browser');
+  st.toggleWeekly('2026-10-13', 'office');                      // ogni martedì in ufficio
+  st.setDay('2026-10-20', 'auto');                              // eccezione alla regola
+  st.toggleWeekly('2026-10-06', 'smart');                       // martedì di ottobre in smart: vince sull'ufficio
+  assert(st.wd.join() === '2' && st.ws['2026-10'].join() === '2' && !st.weeklyOn('2026-10-06', 'office') && st.weeklyOn('2026-11-03', 'office')
+    && !st.ov['2026-10-20'], 'store: smart fisso del mese vince sull\'ufficio fisso e cancella le eccezioni "auto" del mese');
+  st.stepMonthQuota(2026, 9, -1); st.resetMonth(2026, 9);
+  assert(!st.ws['2026-10'] && !st.mq['2026-10'], 'store: reset del mese toglie quota ridotta e smart fisso');
+  st.undo(); st.undo();
+  assert(st.ws['2026-10'].join() === '2' && !st.mq['2026-10'] && st.undos.length === 3, 'store: undo');
+  setLimits(10, 3); setCountry('IT');
   // Calendario .ics: evento di un giorno intero che finisce il giorno dopo (anche a cavallo d'anno), righe CRLF
   const cal = toIcs([['2026-12-31', 'Ferie']], '20261010T000000Z');
   assert(cal.includes('\r\nDTSTART;VALUE=DATE:20261231\r\nDTEND;VALUE=DATE:20270101\r\n') && cal.endsWith('END:VCALENDAR\r\n'), 'ics: 31 dicembre');

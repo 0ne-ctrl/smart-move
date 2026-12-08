@@ -16,7 +16,7 @@ function easter(y) {
 }
 // Pasqua ortodossa (Grecia): stessa idea sul calendario giuliano (algoritmo di Meeus), poi +13 giorni
 // per passare al calendario di oggi. Restituisce millisecondi UTC. Es. 2026 → 12 aprile.
-// ponytail: lo scarto di 13 giorni vale dal 1900 al 2099
+// Limite noto: lo scarto di 13 giorni vale dal 1900 al 2099
 function orthodoxEaster(y) {
   const d = (19 * (y % 19) + 15) % 30, e = (2 * (y % 4) + 4 * (y % 7) - d + 34) % 7, t = d + e + 114;
   return Date.UTC(y, Math.floor(t / 31) - 1, (t % 31) + 1 + 13);
@@ -31,7 +31,7 @@ function orthodoxEaster(y) {
 //                 es. '11:4:4' = quarto giovedì di novembre (Thanksgiving)
 // obs = giorni sostitutivi quando la festa cade nel weekend:
 //   'us' sabato → venerdì prima, domenica → lunedì dopo; 'uk' primo giorno feriale libero dopo.
-// ponytail: solo festività nazionali ricorrenti; regionali e una tantum (es. giubilei UK) si segnano come ferie.
+// Limite noto: solo festività nazionali ricorrenti; regionali e una tantum (es. giubilei UK) si segnano come ferie.
 export const COUNTRIES = {
   IT: { rules: ['01-01', '01-06', 'E+1', '04-25', '05-01', '06-02', '08-15', '10-04@2026', '11-01', '12-08', '12-25', '12-26'] },
   // US: le sei festività che quasi tutte le aziende private danno libere (Capodanno, Memorial Day, 4 luglio, Labor Day,
@@ -44,7 +44,7 @@ export const COUNTRIES = {
   ES: { rules: ['01-01', '01-06', 'E-2', '05-01', '08-15', '10-12', '11-01', '12-06', '12-08', '12-25'] },
   // GR: Capodanno, Epifania, Lunedì puro, 25 marzo, Venerdì santo e Pasquetta ortodossi, 1° maggio, 15 agosto, 28 ottobre, Natale, 26 dicembre.
   // Niente Lunedì dello Spirito Santo (O+50): per le aziende private è facoltativo, chi lo ha libero lo segna come ferie.
-  // ponytail: il 1° maggio che cade nella settimana di Pasqua viene spostato per decreto ogni volta; qui resta il 1° maggio.
+  // Limite noto: il 1° maggio che cade nella settimana di Pasqua viene spostato per decreto ogni volta; qui resta il 1° maggio.
   GR: { rules: ['01-01', '01-06', 'O-48', '03-25', 'O-2', 'O+1', '05-01', '08-15', '10-28', '12-25', '12-26'] },
 };
 
