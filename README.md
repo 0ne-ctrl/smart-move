@@ -45,7 +45,7 @@ Il piano si ricalcola da solo. Clicca un giorno e scegli: automatico, smart, uff
 <p align="center"><img src="docs/menu.png" width="420" alt="Menu di un giorno: automatico, smart, ufficio, ferie, ufficio ogni giovedì, smart ogni giovedì"></p>
 
 ### Due schemi
-- **Giorni alterni**: smart distanziati, settimane alternate lun-mer-ven / mar-gio, evitando smart in giorni di fila.
+- **Giorni alterni**: smart e ufficio a giorni alterni, settimane lun-mer-ven / mar-gio, evitando due smart di fila e (finché la quota lo permette) due giorni di fila in ufficio; con meno smart i giorni in ufficio si distribuiscono nel mese.
 - **Vicino al weekend**: prima lunedì e venerdì, poi i giorni attaccati a festivi e ferie, per blocchi lunghi lontano dall'ufficio.
 
 ### Un giorno fisso
