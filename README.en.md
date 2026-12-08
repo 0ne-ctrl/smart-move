@@ -45,7 +45,7 @@ The plan recalculates itself. Click a day and choose: automatic, WFH, office or 
 <p align="center"><img src="docs/en/menu.png" width="420" alt="Day menu: automatic, WFH, office, time off, office every Thursday, WFH every Thursday"></p>
 
 ### Two patterns
-- **Alternate days**: spread-out WFH days, alternating Mon-Wed-Fri / Tue-Thu weeks, avoiding back-to-back days.
+- **Alternate days**: WFH and office on alternate days, Mon-Wed-Fri / Tue-Thu weeks, avoiding back-to-back WFH days and (as far as the quota allows) back-to-back office days; with fewer WFH days, office days are spread across the month.
 - **Near the weekend**: Mondays and Fridays first, then days next to holidays and time off, for long stretches away from the office.
 
 ### A fixed day

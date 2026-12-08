@@ -5,7 +5,7 @@
 // predefiniti 10/3: quelli scelti dall'utente vengono applicati subito dopo. Se qualcosa si rompe
 // modificando il codice, nella console del browser (F12 → Console) compare "Assertion failed".
 // Fuori dal browser: node js/test.js
-import { QUOTA, WEEK_MAX, setCountry, holidays, planMonth, ferieRange, smartWi, withWeekly, cleanOv } from './plan.js';
+import { QUOTA, WEEK_MAX, setLimits, setCountry, holidays, planMonth, ferieRange, smartWi, withWeekly, cleanOv } from './plan.js';
 import { SOUNDS, synth } from './sounds.js';
 import { toIcs } from './ics.js';
 import { lensMap, rimMap } from './glass.js';
@@ -74,6 +74,32 @@ function selfTest() {
     }
     assert(Object.values(perWeek).every(c => c <= WEEK_MAX), `2026 ${mode}: max 3 a settimana`);
   }
+  // Schema alterni con limiti più bassi (quota 8, o massimo 2 a settimana): smart e ufficio restano alternati,
+  // mai due smart di fila e mai più di 2 giorni di fila in ufficio in tutto il 2026 (anche a cavallo dei mesi);
+  // con 10/3 mai nemmeno 2 giorni di fila in ufficio dentro un mese. Prima si riempivano le prime settimane e restavano buchi
+  for (const [q, w, flip] of [[10, 3, false], [10, 3, true], [8, 3, false], [8, 2, false], [8, 2, true]]) {
+    setLimits(q, w);
+    let prev = smartWi(planMonth(2025, 11, {}, flip, [], q)), run = 0, mx = 0, fila = 0, prima = false;
+    for (let m = 0; m < 12; m++) {
+      const ds = planMonth(2026, m, {}, flip, prev, q);
+      prev = smartWi(ds);
+      assert(prev.length === q, `alterni ${q}/${w}: quota piena nel mese ${m + 1}`, prev.length);
+      for (const x of ds) {
+        if (x.state === 'weekend') continue;
+        if (x.state === 'auto') { run++; mx = Math.max(mx, run); prima = false; }
+        else if (x.state === 'smart-auto') { fila += prima; prima = true; run = 0; }
+        else { run = 0; prima = false; }
+      }
+    }
+    assert(mx <= 2 && !fila, `alterni ${q}/${w}${flip ? ' invertito' : ''}: alternati, al massimo 2 giorni di fila in ufficio`, mx, fila);
+  }
+  setLimits(10, 2);
+  const oct2 = planMonth(2026, 9, {}, false, [], 10).filter(x => x.wi !== null).map(x => x.state === 'auto' ? '.' : 's').join('');
+  assert(!oct2.includes('...'), 'ottobre con massimo 2 a settimana: niente 3 giorni di fila in ufficio', oct2);
+  setLimits(10, 3);
+  // Aprile 2025 (Pasquetta 21 e 25 aprile festivi): niente più blocco di smart di fila all'inizio del mese
+  const apr25 = smartOf(planMonth(2025, 3, {}, false));
+  assert(apr25.length === QUOTA && apr25.every((x, i) => i === 0 || x.wi - apr25[i - 1].wi >= 2), 'aprile 2025: niente smart di fila', apr25.map(x => x.d));
   // 4 smart fissati a mano nella stessa settimana → devono essere segnalati
   const four = { '2026-10-05': 'smart', '2026-10-06': 'smart', '2026-10-07': 'smart', '2026-10-08': 'smart' };
   assert(planMonth(2026, 9, four, false).some(x => x.over), '4 smart fissati in una settimana segnalati');

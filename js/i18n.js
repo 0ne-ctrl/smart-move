@@ -23,7 +23,7 @@ export const EN = {
   // Guida "?"
   tHead: 'How it works',
   t1: `Every month you get <b><span data-q="month">10</span> WFH days</b>, at most <b><span data-q="week">3</span> a week</b>: the page suggests them automatically,
-      <span data-mode="alterni">alternating <b>Mon‑Wed‑Fri</b> and <b>Tue‑Thu</b> weeks, never on consecutive days.</span>
+      <span data-mode="alterni">alternating WFH and office (<b>Mon‑Wed‑Fri</b> and <b>Tue‑Thu</b> weeks): no two WFH days in a row and, as far as the quota allows, no two office days in a row either. If the quota is lower, office days are spread across the month, without long gaps.</span>
       <span data-mode="weekend">first on <b>Mondays and Fridays</b>, then next to holidays, time off and other WFH days, for longer stretches away from the office.</span>`,
   t2: '<b>Click a day</b> and pick from the menu: <b>WFH</b>, <b>office</b>, <b>time off</b> or <b>automatic</b> (the page decides). Days with no mark are office days. Working weekends? Saturdays and Sundays can be marked too.',
   t3: "The month's remaining WFH days <b>rearrange themselves</b> around time off and fixed days.",
@@ -77,7 +77,7 @@ export const EN = {
   cardAlt: 'Alternate days',
   mini1: '<span class="d smart-auto">M</span><span class="d auto">T</span><span class="d smart-auto">W</span><span class="d auto">T</span><span class="d smart-auto">F</span>',
   mini2: '<span class="d auto">M</span><span class="d smart-auto">T</span><span class="d auto">W</span><span class="d smart-auto">T</span><span class="d auto">F</span>',
-  cardAltText: 'Never two days in a row: a bit at home, a bit at the office.',
+  cardAltText: 'One day at home, one at the office: never two WFH days in a row and, if the quota allows, never two office days in a row.',
   cardWeek: 'Near the weekend',
   mini3: '<span class="d smart-auto">M</span><span class="d auto">T</span><span class="d auto">W</span><span class="d auto">T</span><span class="d smart-auto">F</span>',
   cardWeekText: 'Long weekends and bridges next to holidays and time off.',
