@@ -3,8 +3,8 @@
 // render() ricostruisce tutto da zero a ogni modifica: costa pochissimo ed evita di aggiornare i singoli pezzi.
 // ============================================================
 import { QUOTA, WEEK_MAX, iso } from './plan.js';
-import { store, prefs, mKey } from './store.js';
-import { L, MONTHS, DOW, cap } from './lang.js';
+import { store, prefs, mKey, dayOf } from './store.js';
+import { L, MONTHS, DAYS, DOW, cap } from './lang.js';
 import { play } from './audio.js';
 
 // Stato della vista (non salvato):
@@ -37,10 +37,15 @@ export function render(picked) {
   // Stato di ogni giorno prima di ridisegnare, per animare solo quelli cambiati (.land in style.css).
   // Cambiando anno le chiavi sono diverse: non si anima niente.
   const was = new Map([...grid.querySelectorAll('[data-key]')].map(b => [b.dataset.key, b.dataset.state]));
+  // Il pulsante col focus (giorno, −/+ o Reset, nella griglia o nell'anteprima) sta per essere ricreato: ci si torna dopo,
+  // altrimenti chi usa la tastiera ripartirebbe da inizio pagina (es. dopo Ctrl+Z)
+  const at = document.activeElement?.closest('#grid button, #preview button'), box = at?.closest('#grid, #preview');
+  const attr = at && ['data-key', 'data-step', 'data-reset'].find(a => at.hasAttribute(a));
   grid.innerHTML = yearHtml(today);
   setTabStops(grid);
   animateChanges(grid, was, picked);
   fillPreview();
+  if (attr) box.querySelector(`[${attr}="${at.getAttribute(attr)}"]`)?.focus({ preventScroll: true });
 }
 
 // ---------- Barra in alto e testi che dipendono dallo stato ----------
@@ -101,9 +106,9 @@ function monthHtml({ y, m, k, days, q, w, frozen }, today) {
 function dayHtml(x, mName, todayKey) {
   const c = `d ${x.state} ${x.key === todayKey ? 'today' : ''} ${x.over ? 'over' : ''}`;
   if (x.state === 'holiday') return `<span class="${c}" title="${L.states.holiday}">${x.d}</span>`;
-  // aria-label: "9 ottobre, smart proposto", per chi usa un lettore di schermo
-  const name = `${L.day(x.d, mName)}, ${L.states[x.state]}${x.over ? L.over : ''}`;
-  return `<button class="${c}" data-key="${x.key}" data-state="${x.state}" aria-label="${name}" tabindex="-1">${x.d}</button>`;
+  // aria-label: "venerdì 9 ottobre, smart proposto", per chi usa un lettore di schermo (aria-current="date" = oggi)
+  const name = `${L.day(DAYS[dayOf(x.key)], x.d, mName)}, ${L.states[x.state]}${x.over ? L.over : ''}`;
+  return `<button class="${c}" data-key="${x.key}" data-state="${x.state}" aria-label="${name}"${x.key === todayKey ? ' aria-current="date"' : ''} tabindex="-1">${x.d}</button>`;
 }
 
 // ---------- Dopo il disegno ----------

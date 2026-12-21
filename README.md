@@ -42,14 +42,14 @@ Smart al mese e massimo a settimana (di base 10 e 3), anche nelle settimane a ca
 ### Segna le ferie
 Il piano si ricalcola da solo. Clicca un giorno e scegli: automatico, smart, ufficio o ferie. Le ferie e i festivi non riducono la quota del mese.
 
-<p align="center"><img src="docs/menu.png" width="420" alt="Menu di un giorno: automatico, smart, ufficio, ferie, ufficio ogni giovedì, smart ogni giovedì"></p>
+<p align="center"><img src="docs/menu.png" width="420" alt="Menu di un giorno: automatico, smart, ufficio, ferie, ufficio ogni giovedì di ottobre, smart ogni giovedì di ottobre"></p>
 
 ### Due schemi
 - **Giorni alterni**: smart e ufficio a giorni alterni, settimane lun-mer-ven / mar-gio, evitando due smart di fila e (finché la quota lo permette) due giorni di fila in ufficio; con meno smart i giorni in ufficio si distribuiscono nel mese.
 - **Vicino al weekend**: prima lunedì e venerdì, poi i giorni attaccati a festivi e ferie, per blocchi lunghi lontano dall'ufficio.
 
 ### Un giorno fisso
-Ufficio ogni lunedì (o il giorno che vuoi), tutto l'anno, dal menu del giorno. Oppure smart ogni venerdì: conta nella quota e gli altri smart si sistemano attorno. Un singolo giorno scelto a mano vince sempre sulla regola.
+Ufficio ogni lunedì (o il giorno che vuoi) di un mese, dal menu del giorno. Oppure smart ogni venerdì: conta nella quota e gli altri smart si sistemano attorno. Un singolo giorno scelto a mano vince sempre sulla regola.
 
 ### Nel tuo calendario
 Esporta un mese in un file `.ics` e importalo in Google Calendar, Outlook o Apple Calendar: ogni smart e ogni giorno di ferie diventa un evento, con il testo che scegli tu.
@@ -59,8 +59,9 @@ Esporta un mese in un file `.ics` e importalo in Google Calendar, Outlook o Appl
 ## E poi
 
 - Festività nazionali già escluse: Italia (compresi Pasquetta e il 4 ottobre dal 2026), Stati Uniti, Regno Unito, Germania, Francia, Spagna e Grecia, da un menu a tendina. Il patrono lo segni come ferie.
-- In italiano o in inglese: lingua e paese partono da quelli del browser e si cambiano nella guida iniziale o nella guida "?".
+- In italiano o in inglese: lingua e paese partono da quelli del browser e si cambiano nella guida iniziale o nelle impostazioni.
 - Pensata anche per il telefono, e **installabile come app** ("Aggiungi a schermata Home"): funziona anche offline.
+- I mesi finiti restano com'erano, anche se poi cambi schema o limiti.
 - Tema chiaro e scuro, con suoni discreti che puoi spegnere.
 - Niente server: tutto resta nel browser. Con **Esporta / Importa** (nelle impostazioni, l'icona a ingranaggio) porti i dati su un altro dispositivo.
 
@@ -76,7 +77,7 @@ node scripts/smoke.mjs   # prova dell'interfaccia in Chromium headless (flatpak)
 
 - `js/plan.js`: l'algoritmo che sceglie i giorni (puro, senza DOM); `js/holidays.js` le festività di ogni paese
 - `js/i18n.js`: i testi in inglese (l'italiano sta in `index.html`)
-- `js/app.js`: interfaccia, salvataggio, guida iniziale
+- `js/app.js`: avvio e barra in alto; in `js/` ogni pezzo dell'interfaccia ha il suo file (`store.js` i dati salvati, `calendar.js` il disegno dei mesi)
 - `video/`: il trailer verticale, fatto con [Remotion](https://www.remotion.dev/), con musica ed effetti sintetizzati da codice (istruzioni in `video/README.md`)
 - `video-v2/`: il secondo trailer, "Un anno in 32 secondi", in verticale e in orizzontale, da cui viene la GIF qui sopra
 

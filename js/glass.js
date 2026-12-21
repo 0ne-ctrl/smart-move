@@ -132,13 +132,12 @@ const png = (columns, rows, data) => {
 // box = unità relative all'elemento: WebKit (Safari, iPhone) disegna i filtri su HTML solo così, e lì
 // lo spostamento in orizzontale e in verticale ha una scala per lato.
 const CHANNELS = ['1 0 0 0 0  0 0 0 0 0  0 0 0 0 0', '0 0 0 0 0  0 1 0 0 0  0 0 0 0 0', '0 0 0 0 0  0 0 0 0 0  0 0 1 0 0'];
-const filters = new Map(); // un filtro per misura, riusato
+let lensId = 0;
 function lensFilter(w, h, radius, box) {
-  const density = Math.min(devicePixelRatio || 1, 2), key = [w, h, radius, density, box].join('|');
-  if (filters.has(key)) return filters.get(key);
+  const density = Math.min(devicePixelRatio || 1, 2);
   const m = lensMap({ width: w, height: h, radius }, density);
   const unit = box ? 'objectBoundingBox' : 'userSpaceOnUse';
-  const f = el('filter', { id: 'glass-' + filters.size, filterUnits: unit, primitiveUnits: unit, 'color-interpolation-filters': 'sRGB',
+  const f = el('filter', { id: 'glass-' + lensId++, filterUnits: unit, primitiveUnits: unit, 'color-interpolation-filters': 'sRGB',
     x: 0, y: 0, width: box ? 1 : w, height: box ? 1 : h });
   const image = (data, result) => el('feImage', { href: png(m.columns, m.rows, data), preserveAspectRatio: 'none', result });
   const matrix = (i, values, result) => el('feColorMatrix', { in: i, type: 'matrix', values, result });
@@ -164,22 +163,32 @@ function lensFilter(w, h, radius, box) {
     el('feComposite', { in: 'SourceGraphic', in2: 'raw', operator: 'out', result: 'outside' }),
     sum('inside', 'outside', 'seen'));
   defs.append(f);
-  const url = `url("#${f.id}")`;
-  filters.set(key, url);
-  return url;
+  return f; // si usa come url("#id")
 }
+const urlOf = f => `url("#${f.id}")`;
 
 // Mette su `target` la variabile CSS `prop` col filtro della lente grande quanto `shape` (di solito lo stesso
-// elemento), e la rifà quando cambia misura: dopo, quando la pagina è libera (requestIdleCallback).
+// elemento), e la rifà quando cambia misura: quando la misura è ferma da un attimo e la pagina è libera (requestIdleCallback).
+// Intanto niente lente, solo la sfocatura: la legenda che si apre cambia larghezza a ogni fotogramma, e una lente per ognuna
+// rallentava l'animazione e restava in memoria. Si tengono le ultime KEEP misure (legenda aperta e chiusa, menu dei vari giorni).
+const KEEP = 6;
 function fitLens(shape, target, prop, box) {
-  let t;
+  let t, idle;
+  const made = new Map(); // misura → filtro, dal meno al più recente
   const fit = () => {
     const w = shape.offsetWidth, h = shape.offsetHeight;
     if (!w || !h) return; // nascosto (menu chiuso): ci pensa il prossimo cambio di misura
     const r = Math.min(w / 2, h / 2, parseFloat(getComputedStyle(shape).borderTopLeftRadius) || 0);
-    target.style.setProperty(prop, lensFilter(w, h, r, box));
+    const key = w + '|' + h + '|' + r, f = made.get(key) || lensFilter(w, h, r, box);
+    made.delete(key); made.set(key, f); // in fondo: è l'ultima usata
+    target.style.setProperty(prop, urlOf(f));
+    if (made.size > KEEP) { const [old, x] = made.entries().next().value; x.remove(); made.delete(old); }
   };
-  new ResizeObserver(() => { (window.cancelIdleCallback || clearTimeout)(t); t = (window.requestIdleCallback || setTimeout)(fit); }).observe(shape);
+  new ResizeObserver(() => {
+    clearTimeout(t); (window.cancelIdleCallback || clearTimeout)(idle);
+    target.style.removeProperty(prop);
+    t = setTimeout(() => { idle = (window.requestIdleCallback || setTimeout)(fit); }, 80);
+  }).observe(shape);
 }
 
 // Riflesso sul bordo per gli elementi con angoli --r: un'immagine quadrata appena più grande di due angoli,
@@ -219,6 +228,6 @@ export function glassUp() {
     for (const sel of ['body > .legend', '#menu']) { const e = document.querySelector(sel); fitLens(e, e, '--lens', false); }
     // pallino degli interruttori: misura letta dal CSS (::after non si può osservare), uguale per tutti, lente su :root
     const k = getComputedStyle(document.querySelector('.toggle i'), '::after'), w = parseFloat(k.width), h = parseFloat(k.height);
-    if (w && h) root.style.setProperty('--knob-lens', lensFilter(w, h, Math.min(w, h) / 2, false));
+    if (w && h) root.style.setProperty('--knob-lens', urlOf(lensFilter(w, h, Math.min(w, h) / 2, false)));
   }
 }

@@ -1,7 +1,7 @@
 // ============================================================
 // AUTOVERIFICA
 // ============================================================
-// Controlli eseguiti a ogni caricamento (app.js importa questo file per primo), sempre con i limiti
+// Controlli eseguiti a ogni caricamento in locale (app.js importa questo file prima di caricare i dati), sempre con i limiti
 // predefiniti 10/3: quelli scelti dall'utente vengono applicati subito dopo. Se qualcosa si rompe
 // modificando il codice, nella console del browser (F12 → Console) compare "Assertion failed".
 // Fuori dal browser: node js/test.js

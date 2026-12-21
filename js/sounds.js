@@ -1,7 +1,7 @@
 // ============================================================
 // SUONI: gli stessi del video promo (video/scripts/suoni.mjs), calcolati campione per campione,
 // quindi nessun file audio. synth(nome, sr) restituisce il suono come numeri tra -1 e 1;
-// a farlo suonare ci pensa play() in app.js.
+// a farlo suonare ci pensa play() in audio.js.
 // ============================================================
 // Rumore pseudo-casuale con seme fisso: ogni suono viene sempre uguale
 let seed = 7;

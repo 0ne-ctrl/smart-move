@@ -8,9 +8,8 @@
 //   calendar.js   disegno dei mesi (render)       day-menu.js   click e tastiera sui giorni, menu del giorno
 //   legend.js     legenda in basso                files.js      Esporta/Importa e calendario .ics
 //   onboarding.js prima apertura                  settings.js   impostazioni
-//   glass.js      effetti vetro                   test.js       autoverifica
+//   glass.js      effetti vetro                   test.js       autoverifica (solo in locale)
 // ============================================================
-import './test.js'; // per primo: controlla la logica con i limiti predefiniti 10/3, prima che si carichino quelli salvati
 import { store, prefs, KEY } from './store.js';
 import { L, startLang, browserCountry, setLang, showLang } from './lang.js';
 import { startSound, play } from './audio.js';
@@ -21,6 +20,10 @@ import { initFiles } from './files.js';
 import { initOnboarding, openOnboardingIfFirst } from './onboarding.js';
 import { initSettings } from './settings.js';
 import { glassUp } from './glass.js';
+
+// Autoverifica (test.js) solo in locale, mentre si lavora al sito: ai visitatori rallenterebbe l'apertura (circa 0,3 s su un
+// telefono lento). Prima di tutto il resto: usa i limiti predefiniti 10/3, prima che si carichino quelli salvati
+if (['localhost', '127.0.0.1'].includes(location.hostname)) await import('./test.js');
 
 // ============================================================
 // DATI E LINGUA

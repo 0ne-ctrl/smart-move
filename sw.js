@@ -6,9 +6,9 @@
 // ============================================================
 const CACHE = 'smart-move';
 // Tutti i file del sito, salvati subito all'installazione: offline funziona già dalla seconda apertura.
-// Se aggiungi un file al sito (es. un nuovo modulo in js/), aggiungilo anche qui.
+// Se aggiungi un file al sito (es. un nuovo modulo in js/), aggiungilo anche qui (test.js no: si usa solo in locale).
 const FILES = ['./', 'index.html', 'style.css', 'manifest.webmanifest',
-  'js/app.js', 'js/plan.js', 'js/holidays.js', 'js/i18n.js', 'js/sounds.js', 'js/test.js', 'js/ics.js', 'js/glass.js',
+  'js/app.js', 'js/plan.js', 'js/holidays.js', 'js/i18n.js', 'js/sounds.js', 'js/ics.js', 'js/glass.js',
   'js/store.js', 'js/lang.js', 'js/audio.js', 'js/calendar.js', 'js/day-menu.js', 'js/legend.js', 'js/files.js',
   'js/onboarding.js', 'js/settings.js',
   'fonts/titillium-web-400.woff2', 'fonts/titillium-web-600.woff2', 'fonts/titillium-web-700.woff2',

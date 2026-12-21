@@ -169,7 +169,7 @@ p, li, small { text-wrap: pretty; }
    (stesso fondo --btn-glass, bordo --btn-edge, riflesso --rim, si illumina premuta o col mouse sopra: sezione COMPONENTI)
    e sfocata come "annulla" flottante, perché passa sopra il calendario. Sempre una riga: alta 36px come la barra in alto,
    48px su telefono come "annulla" (stessa distanza dal fondo, a sinistra di "annulla").
-   Chiusa mostra solo i segni; si apre coi nomi col mouse sopra, da tastiera o con un tocco (aria-expanded, js/app.js):
+   Chiusa mostra solo i segni; si apre coi nomi col mouse sopra, da tastiera o con un tocco (aria-expanded, js/legend.js):
    ogni voce si allarga da 14px (il solo segno) alla sua scritta; se aperta non ci sta, scorre di lato dentro la capsula.
    Scorrendo la pagina in giù scivola sotto il bordo (.away), risalendo torna; l'interruttore "Legenda" la toglie (hidden). */
 body > .legend { position: fixed; z-index: 3; left: 50%; bottom: calc(16px + env(safe-area-inset-bottom)); translate: -50% 0; max-width: calc(100% - 32px); min-height: 36px;
@@ -393,7 +393,7 @@ button.d:active { background: color-mix(in srgb, var(--print) 18%, transparent);
 @keyframes stamp { from { scale: 1.35; opacity: 0; } }
 @keyframes sweep { from { scale: .2 1; opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .land::before { animation: none !important; } }
-/* Menu che si apre sopra il giorno cliccato per sceglierne lo stato (vedi openMenu in js/app.js).
+/* Menu che si apre sopra il giorno cliccato per sceglierne lo stato (vedi openMenu in js/day-menu.js).
    È un popover: sta sopra a tutto e si chiude da solo con Esc o cliccando fuori. */
 #menu { position: fixed; inset: auto; margin: 0; padding: 6px; border: 1px solid var(--glass-edge); border-radius: var(--r);
         background: var(--glass-strong); backdrop-filter: blur(22px) saturate(1.9); -webkit-backdrop-filter: blur(22px) saturate(1.9);

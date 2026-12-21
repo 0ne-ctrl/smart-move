@@ -19,7 +19,7 @@
 <meta property="og:image:width" content="1280">
 <meta property="og:image:height" content="640">
 <meta name="twitter:card" content="summary_large_image">
-<!-- Colore della barra del browser su telefono, uno per tema (con un tema scelto, showTheme() in js/app.js lascia attivo solo il suo) -->
+<!-- Colore della barra del browser su telefono, uno per tema (con un tema scelto, showThemeColor() in js/settings.js lascia attivo solo il suo) -->
 <meta name="theme-color" content="#f0f6fc" media="(prefers-color-scheme: light)" data-theme="light">
 <meta name="theme-color" content="#010b1a" media="(prefers-color-scheme: dark)" data-theme="dark">
 <!-- Icona: una "S" fatta di giorni accesi in una griglia di giorni (icons/icon.svg) -->
@@ -32,7 +32,7 @@
   // Applica subito il tema scelto in precedenza (prima che la pagina venga disegnata),
   // così non si vede un "lampo" del tema sbagliato. Senza scelta salvata segue il sistema.
   try { const t = localStorage.getItem('smartmove.v1.theme'); if (t) document.documentElement.dataset.theme = t; } catch {}
-  // Effetti vetro (anche qui prima del disegno): data-glass on/off, l'interruttore #glass in js/app.js cambia solo questo.
+  // Effetti vetro (anche qui prima del disegno): data-glass on/off, l'interruttore #glass in js/settings.js cambia solo questo.
   // Senza scelta salvata: accesi solo se il dispositivo non è debole (più di 4 core e, dove il browser lo dice, più di 4 GB).
   let g; try { g = localStorage.getItem('smartmove.v1.glass'); } catch {}
   g ??= navigator.hardwareConcurrency > 4 && !(navigator.deviceMemory <= 4) ? '1' : '0';
@@ -104,7 +104,7 @@
   </span>
 </header>
 
-<!-- Tutorial: si apre da solo la prima volta (vedi fondo di js/app.js) o col pulsante "?".
+<!-- Guida: si apre col pulsante "?" (la prima volta si apre invece l'onboarding, più sotto).
      <form method="dialog"> fa sì che il pulsante "Ho capito" chiuda la finestra senza JavaScript. -->
 <dialog id="tutorial">
   <h2 data-i18n="tHead">Come funziona</h2>
@@ -135,13 +135,13 @@
      il calendario dietro si ricalcola mentre scegli. "Fatto" (o Esc) chiude e basta. -->
 <dialog id="settingsDlg" aria-labelledby="setTitle">
   <h2 id="setTitle" data-i18n="setHead">Impostazioni</h2>
-  <!-- Stessi − / + del passo 1 dell'onboarding (stesso gestore in js/app.js); i numeri li scrive showLimits() -->
+  <!-- Stessi − / + del passo 1 dell'onboarding (stesso gestore in js/settings.js); i numeri li scrive showLimits() -->
   <div class="stepper"><span data-i18n="obQuota">Giorni di smart al mese</span>
     <button data-set="quota:-1" data-i18n="quotaMinus" aria-label="Uno smart al mese in meno">−</button><output data-q="month" aria-live="polite">10</output><button data-set="quota:1" data-i18n="quotaPlus" aria-label="Uno smart al mese in più">+</button></div>
   <div class="stepper"><span data-i18n="obWeek">Massimo a settimana</span>
     <button data-set="week:-1" data-i18n="weekMinus" aria-label="Uno smart a settimana in meno">−</button><output data-q="week" aria-live="polite">3</output><button data-set="week:1" data-i18n="weekPlus" aria-label="Uno smart a settimana in più">+</button></div>
   <h3 data-i18n="tLang">Lingua e festività</h3>
-  <!-- Le stesse due tendine stanno nel passo 1 dell'onboarding (classi .lang e .country, riempite da js/app.js) -->
+  <!-- Le stesse due tendine stanno nel passo 1 dell'onboarding (classi .lang e .country, riempite da js/lang.js) -->
   <div class="range"><label><span data-i18n="lang">Lingua</span> <select class="lang"><option value="it">Italiano</option><option value="en">English</option></select></label>
     <label><span data-i18n="country">Festività nazionali</span> <select class="country"></select></label></div>
   <h3 data-i18n="tLook">Aspetto e suoni</h3>
@@ -229,7 +229,7 @@
 </dialog>
 
 <!-- Calendario: si apre dal pulsante "Calendario" nella barra in alto. Chiede il mese e il testo degli eventi,
-     poi "Scarica" crea il file .ics (vedi js/app.js). Esc o "Annulla" chiudono senza scaricare. -->
+     poi "Scarica" crea il file .ics (vedi js/files.js). Esc o "Annulla" chiudono senza scaricare. -->
 <dialog id="icsDlg" aria-labelledby="icsTitle">
   <h2 id="icsTitle" data-i18n="icsHead">Esporta in calendario</h2>
   <p class="help" data-i18n="icsText">Ogni smart e ogni giorno di ferie del mese diventa un evento di un giorno intero, con il testo che scegli qui. Se poi cambi un giorno, riesporta il mese e cancella a mano dal calendario l'evento che non serve più.</p>
@@ -249,7 +249,7 @@
 </dialog>
 
 <!-- Legenda: capsula di vetro in basso con i soli segni; si apre (nomi) col mouse sopra, con un tocco o da tastiera,
-     scivola via scorrendo in giù e torna risalendo. L'interruttore #lgBtn nelle impostazioni la toglie del tutto (vedi js/app.js) -->
+     scivola via scorrendo in giù e torna risalendo. L'interruttore #lgBtn nelle impostazioni la toglie del tutto (vedi js/legend.js) -->
 <button class="legend" id="legend" aria-expanded="false"><span class="lg">
   <!-- stesso ordine del menu del giorno (automatico, ufficio, smart, ferie); festivo in fondo, nel menu non c'è -->
   <span data-i18n="lgSmartAuto"><i class="smart-auto"></i>smart proposto</span>
@@ -259,7 +259,7 @@
   <span data-i18n="lgHoliday"><i class="holiday"></i>festivo</span>
 </span></button>
 
-<!-- Menu per scegliere lo stato del giorno cliccato (vedi openMenu in js/app.js).
+<!-- Menu per scegliere lo stato del giorno cliccato (vedi openMenu in js/day-menu.js).
      data-set = stato da mettere; "auto" = nessuna scelta manuale, decide il programma. -->
 <div id="menu" popover>
   <button data-set="auto" data-i18n="mAuto"><i></i>automatico</button>

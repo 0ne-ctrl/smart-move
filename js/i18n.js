@@ -2,8 +2,8 @@
 // LINGUE: italiano (scritto direttamente in index.html) e inglese.
 // - EN: testi inglesi degli elementi di index.html con data-i18n="chiave". Una stringa sostituisce il
 //   contenuto (stesso HTML interno: <b>, <span data-q>, data-mode); un oggetto sostituisce attributi.
-// - T: testi scritti dal JavaScript (app.js), nelle due lingue.
-// Nomi di mesi, giorni e paesi non stanno qui: li dà il browser (Intl), vedi app.js.
+// - T: testi scritti dal JavaScript, nelle due lingue.
+// Nomi di mesi, giorni e paesi non stanno qui: li dà il browser (Intl), vedi lang.js.
 // ============================================================
 
 export const EN = {
@@ -139,7 +139,7 @@ export const T = {
     less: m => `Uno smart in meno a ${m}`, more: m => `Uno smart in più a ${m}`,
     lessT: 'Uno smart in meno', moreT: 'Uno smart in più',
     reset: 'Reset', resetM: m => `Reset ${m}`,
-    day: (d, m) => `${d} ${m}`, over: ', oltre il massimo settimanale',
+    day: (g, d, m) => `${g} ${d} ${m}`, over: ', oltre il massimo settimanale',
     weekly: (day, m) => `ufficio ogni ${day} di ${m}`, weeklySmart: (day, m) => `smart ogni ${day} di ${m}`,
     none: 'Nessuna',
     saveFail: 'Questo browser non salva i dati: ricaricando la pagina le modifiche si perdono. Usa Esporta per tenerne una copia.',
@@ -158,7 +158,7 @@ export const T = {
     less: m => `One less WFH day in ${m}`, more: m => `One more WFH day in ${m}`,
     lessT: 'One less WFH day', moreT: 'One more WFH day',
     reset: 'Reset', resetM: m => `Reset ${m}`,
-    day: (d, m) => `${m} ${d}`, over: ', over the weekly maximum',
+    day: (g, d, m) => `${g}, ${m} ${d}`, over: ', over the weekly maximum',
     weekly: (day, m) => `office every ${day} in ${m}`, weeklySmart: (day, m) => `WFH every ${day} in ${m}`,
     none: 'None',
     saveFail: "This browser doesn't save data: your changes will be lost when you reload the page. Use Export to keep a copy.",
