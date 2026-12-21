@@ -26,7 +26,7 @@ export const prefs = {
 // ============================================================
 // Riporta un numero intero dentro [lo, hi]; se non è un numero valido usa il predefinito.
 // Serve per i valori scritti dall'utente e per quelli letti dal browser o da un file (potrebbero essere sporchi).
-export const clampInt = (v, lo, hi, def) => Number.isFinite(v) ? Math.min(hi, Math.max(lo, Math.round(v))) : def;
+const clampInt = (v, lo, hi, def) => Number.isFinite(v) ? Math.min(hi, Math.max(lo, Math.round(v))) : def;
 // Chiave di un mese, "AAAA-MM" (mese da 0, come in tutto il codice): (2026, 9) → "2026-10"
 export const mKey = (y, m) => `${y}-${pad(m + 1)}`;
 // Giorno della settimana di una chiave "AAAA-MM-GG": "2026-10-13" → 2 (martedì; 0 = domenica)
@@ -174,7 +174,16 @@ export class Store {
   // Smart da fare nel mese: la quota ridotta, se c'è, sempre tra 0 e QUOTA
   qOf(y, m) { return clampInt(this.mq[mKey(y, m)], 0, QUOTA, QUOTA); }
   // La regola fissa ("smart" o "office") vale per il giorno della settimana di key, nel suo mese?
-  weeklyOn(key, kind) { return this.rule(kind)[key.slice(0, 7)]?.includes(dayOf(key)) ?? false; }
+  // toDec = in tutti i mesi da quello di key a dicembre?
+  weeklyOn(key, kind, toDec = false) {
+    return this.ruleMonths(key, toDec).every(mk => this.rule(kind)[mk]?.includes(dayOf(key)));
+  }
+  // I mesi a cui si applica una regola fissa: solo quello di key, o fino a dicembre dello stesso anno
+  ruleMonths(key, toDec) {
+    const first = key.slice(0, 7);
+    if (!toDec) return [first];
+    return [...Array(12).keys()].map(m => mKey(+key.slice(0, 4), m)).filter(mk => mk >= first);
+  }
   rule(kind) { return kind === 'smart' ? this.ws : this.wd; }
 
   // ---------- Modifiche ----------
@@ -188,14 +197,23 @@ export class Store {
   }
   // Segna come ferie i giorni dati (passo ferie dell'onboarding)
   markFerie(keys) { keys.forEach(k => this.ov[k] = 'ferie'); this.save(); }
-  // Accende o spegne la regola fissa (kind = "smart" o "office") per il giorno della settimana di key, solo nel suo mese.
+  // Accende o spegne la regola fissa (kind = "smart" o "office") per il giorno della settimana di key, solo nel suo mese
+  // o (toDec) anche nei successivi fino a dicembre: se in qualche mese manca la accende in tutti, se c'è in tutti la spegne.
   // Le due regole si escludono: accenderne una toglie l'altra sullo stesso giorno di quel mese.
   // Le vecchie eccezioni "auto" di quel giorno nel mese non servono più e si cancellano (altrimenti riattivando la regola resterebbero).
-  toggleWeekly(key, kind) {
-    const d = dayOf(key), mk = key.slice(0, 7), mine = this.rule(kind), other = this.rule(kind === 'smart' ? 'office' : 'smart');
-    const drop = r => { r[mk] = (r[mk] || []).filter(x => x !== d); if (!r[mk].length) delete r[mk]; };
-    if (this.weeklyOn(key, kind)) drop(mine); else { mine[mk] = [...(mine[mk] || []), d]; drop(other); }
-    Object.keys(this.ov).forEach(k => this.ov[k] === 'auto' && dayOf(k) === d && k.startsWith(mk) && delete this.ov[k]);
+  toggleWeekly(key, kind, toDec = false) {
+    const d = dayOf(key), wasOn = this.weeklyOn(key, kind, toDec);
+    const mine = this.rule(kind), other = this.rule(kind === 'smart' ? 'office' : 'smart');
+    // Toglie il giorno dalla regola r nel mese mk (mese senza più giorni fissi: via anche la voce)
+    const drop = (r, mk) => {
+      r[mk] = (r[mk] || []).filter(x => x !== d);
+      if (!r[mk].length) delete r[mk];
+    };
+    for (const mk of this.ruleMonths(key, toDec)) {
+      drop(mine, mk); // prima si toglie: se c'era già, non si raddoppia
+      if (!wasOn) { mine[mk] = [...(mine[mk] || []), d]; drop(other, mk); }
+      Object.keys(this.ov).forEach(k => this.ov[k] === 'auto' && dayOf(k) === d && k.startsWith(mk) && delete this.ov[k]);
+    }
     this.save();
   }
   // − / + sul mese: quanti smart fare in quel mese, tra 0 e la quota normale. Tornati alla quota normale la voce si cancella.

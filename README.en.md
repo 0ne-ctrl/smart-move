@@ -42,19 +42,19 @@ WFH days per month and max per week (10 and 3 by default), even in weeks split b
 ### Mark your time off
 The plan recalculates itself. Click a day and choose: automatic, WFH, office or time off. Time off and public holidays don't reduce the month's quota.
 
-<p align="center"><img src="docs/en/menu.png" width="420" alt="Day menu: automatic, WFH, office, time off, office every Thursday in October, WFH every Thursday in October"></p>
+<p align="center"><img src="docs/en/menu.png" width="420" alt="Day menu: automatic, WFH, office, time off, office every Wednesday in October, WFH every Wednesday in October, following months too"></p>
 
 ### Two patterns
 - **Alternate days**: WFH and office on alternate days, Mon-Wed-Fri / Tue-Thu weeks, avoiding back-to-back WFH days and (as far as the quota allows) back-to-back office days; with fewer WFH days, office days are spread across the month.
 - **Near the weekend**: Mondays and Fridays first, then days next to holidays and time off, for long stretches away from the office.
 
 ### A fixed day
-Office every Monday (or whichever day you like) of a month, from the day menu. Or WFH every Friday: it counts toward the quota and the other WFH days fit around it. A single day you set by hand always wins over the rule.
+Office every Monday (or whichever day you like) of a month, from the day menu; with **following months too** it applies until December. Or WFH every Friday: it counts toward the quota and the other WFH days fit around it. A single day you set by hand always wins over the rule.
 
 ### In your calendar
-Export a month as an `.ics` file and import it into Google Calendar, Outlook or Apple Calendar: every WFH day and every day off becomes an event, with the text you choose.
+Export a month as an `.ics` file and import it into Google Calendar, Outlook or Apple Calendar: every WFH day and every day off becomes an event, with the text you choose. Or **copy the month as text** and paste it into a chat or an email.
 
-<p align="center"><img src="docs/en/export.png" width="420" alt="Export to calendar dialog"></p>
+<p align="center"><img src="docs/en/export.png" width="420" alt="Export a month dialog: calendar or text to copy"></p>
 
 ## And also
 

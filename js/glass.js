@@ -25,7 +25,7 @@ const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 const erf = x => Math.tanh(1.7724538509 * x);
 
 // Distanza con segno dal bordo di un rettangolo arrotondato centrato in 0,0 (negativa dentro)
-export function distance(x, y, hw, hh, r) {
+function distance(x, y, hw, hh, r) {
   const qx = Math.abs(x) - hw + r, qy = Math.abs(y) - hh + r;
   return Math.hypot(Math.max(qx, 0), Math.max(qy, 0)) + Math.min(Math.max(qx, qy), 0) - r;
 }
@@ -44,9 +44,22 @@ function arc(sag, half) {
 }
 const slope = (x, { radius, scale }) => { const i = Math.min(x, 0.999 * radius); return (i / Math.sqrt(radius * radius - i * i)) * scale; };
 
+// Quanti pixel servono per un lato lungo `length` px, a `density` pixel per px
+const pixels = (length, density) => Math.max(1, Math.round(length * density));
+// Immagine grande width×height px: chiama draw(i, x, y) per ogni pixel, con la sua posizione
+// i nei dati RGBA e il suo centro x,y in px, misurato dal centro dell'immagine
+function eachPixel(width, height, density, draw) {
+  const columns = pixels(width, density), rows = pixels(height, density);
+  for (let row = 0; row < rows; row++) {
+    for (let col = 0; col < columns; col++) {
+      draw((row * columns + col) * 4, ((col + 0.5) / columns) * width - width / 2, ((row + 0.5) / rows) * height - height / 2);
+    }
+  }
+}
+
 // Come piega il vetro (i valori del pannello di Glisse): fascia del bordo che piega = depth del lato corto,
 // cupola = dome del lato corto, spostamento massimo = strength del lato corto, rosso piegato più del blu.
-export const GLASS = { strength: 0.45, depth: 0.25, dome: 0.5, dispersion: 0.4 };
+const GLASS = { strength: 0.45, depth: 0.25, dome: 0.5, dispersion: 0.4 };
 
 // Mappa di una lente grande width×height px con angoli `radius`, a `density` pixel per px.
 // Tre immagini RGBA: across e down sono grigi (128 = fermo, più chiaro = prende da destra / da sotto, cioè
@@ -55,28 +68,24 @@ export const GLASS = { strength: 0.45, depth: 0.25, dome: 0.5, dispersion: 0.4 }
 // Chrome converte i colori della mappa, e una spinta in giù diventerebbe anche di lato.
 export function lensMap({ width, height, radius }, density, o = GLASS) {
   const hw = width / 2, hh = height / 2, r = clamp(radius, 0, Math.min(hw, hh));
-  const columns = Math.max(1, Math.round(width * density)), rows = Math.max(1, Math.round(height * density));
-  const across = new Uint8ClampedArray(columns * rows * 4), down = new Uint8ClampedArray(columns * rows * 4), mask = new Uint8ClampedArray(columns * rows * 4);
+  const columns = pixels(width, density), rows = pixels(height, density);
+  const [across, down, mask] = [0, 1, 2].map(() => new Uint8ClampedArray(columns * rows * 4));
   const grey = (d, i, v, a = 255) => { d[i] = d[i + 1] = d[i + 2] = v; d[i + 3] = a; };
   const side = Math.min(width, height), depth = o.depth * side, dome = o.dome * side;
   const iw = Math.max(0, hw - depth), ih = Math.max(0, hh - depth), ir = clamp(r, 0, Math.min(iw, ih));
   const ramp = depth > 0 ? 1 / (depth * Math.SQRT2) : 1e6;
   const sag = Math.max(0.01, Math.min(dome, Math.min(hw, hh) - 1));
   const ax = arc(sag, hw), ay = arc(sag, hh);
-  for (let row = 0; row < rows; row++) {
-    for (let col = 0; col < columns; col++) {
-      const i = (row * columns + col) * 4;
-      const x = ((col + 0.5) / columns) * width - hw, y = ((row + 0.5) / rows) * height - hh;
-      const edge = distance(x, y, hw, hh, r);
-      if (edge >= 0) { grey(across, i, 128); grey(down, i, 128); grey(mask, i, 0, 0); continue; } // fuori dalla forma
-      const dx = Math.sign(x) * slope(Math.abs(x), ax), dy = Math.sign(y) * slope(Math.abs(y), ay);
-      // 1 nella fascia del bordo, 0 verso il centro, con una sfumatura morbida tra le due
-      const falloff = 0.5 * (1 + erf(distance(x, y, iw, ih, ir) * ramp));
-      grey(across, i, Math.round((0.5 - 0.5 * dx * falloff) * 255));
-      grey(down, i, Math.round((0.5 - 0.5 * dy * falloff) * 255));
-      grey(mask, i, 0, Math.round(255 * Math.min(1, falloff * 20, -edge)));
-    }
-  }
+  eachPixel(width, height, density, (i, x, y) => {
+    const edge = distance(x, y, hw, hh, r);
+    if (edge >= 0) { grey(across, i, 128); grey(down, i, 128); grey(mask, i, 0, 0); return; } // fuori dalla forma
+    const dx = Math.sign(x) * slope(Math.abs(x), ax), dy = Math.sign(y) * slope(Math.abs(y), ay);
+    // 1 nella fascia del bordo, 0 verso il centro, con una sfumatura morbida tra le due
+    const falloff = 0.5 * (1 + erf(distance(x, y, iw, ih, ir) * ramp));
+    grey(across, i, Math.round((0.5 - 0.5 * dx * falloff) * 255));
+    grey(down, i, Math.round((0.5 - 0.5 * dy * falloff) * 255));
+    grey(mask, i, 0, Math.round(255 * Math.min(1, falloff * 20, -edge)));
+  });
   return { columns, rows, across, down, mask };
 }
 
@@ -86,31 +95,27 @@ export function lensMap({ width, height, radius }, density, o = GLASS) {
 // Lungo un lato dritto è sempre uguale: per questo basta un'immagine piccola, stirata con border-image.
 const RIM_WIDTH = 1.22;
 export function rimMap({ width, height, radius }, shine, density, edge = [0, 0, 0, 0], edgeWidth = 1) {
-  const columns = Math.max(1, Math.round(width * density)), rows = Math.max(1, Math.round(height * density));
+  const columns = pixels(width, density), rows = pixels(height, density);
   const data = new Uint8ClampedArray(columns * rows * 4);
   const hw = width / 2, hh = height / 2, corner = clamp(radius, 0, Math.min(hw, hh)), half = 0.5 / density;
-  for (let row = 0; row < rows; row++) {
-    for (let col = 0; col < columns; col++) {
-      const x = ((col + 0.5) / columns) * width - hw, y = ((row + 0.5) / rows) * height - hh;
-      const depth = -distance(x, y, hw, hh, corner);
-      if (depth < -half || depth > Math.max(2 * RIM_WIDTH, edgeWidth + half)) continue;
-      // direzione verso fuori del bordo più vicino
-      const qx = Math.abs(x) - hw + corner, qy = Math.abs(y) - hh + corner;
-      let nx = 0, ny = 0;
-      if (qx > 0 && qy > 0) { const l = Math.hypot(qx, qy); nx = Math.sign(x) * qx / l; ny = Math.sign(y) * qy / l; }
-      else if (qx > qy) nx = Math.sign(x); else ny = Math.sign(y);
-      const facing = Math.abs(nx + ny); // 1 sui lati, √2 negli angoli in alto a sinistra e in basso a destra, 0 negli altri due
-      const along = Math.max(0, depth) / (RIM_WIDTH * Math.sqrt(Math.max(1, facing)));
-      const cover = clamp((depth + half) * density, 0, 1); // quanto del pixel sta dentro la forma
-      const lined = clamp((Math.min(edgeWidth, depth + half) - Math.max(0, depth - half)) * density, 0, 1);
-      const light = along < 1 ? shine * Math.min(1, facing) ** 1.5 * (1 - along ** 1.5) * cover : 0;
-      const line = edge[3] * lined * (1 - light), alpha = light + line;
-      if (alpha <= 0) continue;
-      const i = (row * columns + col) * 4;
-      for (let c = 0; c < 3; c++) data[i + c] = Math.round((255 * light + edge[c] * line) / alpha);
-      data[i + 3] = Math.round(255 * alpha);
-    }
-  }
+  eachPixel(width, height, density, (i, x, y) => {
+    const depth = -distance(x, y, hw, hh, corner);
+    if (depth < -half || depth > Math.max(2 * RIM_WIDTH, edgeWidth + half)) return;
+    // direzione verso fuori del bordo più vicino
+    const qx = Math.abs(x) - hw + corner, qy = Math.abs(y) - hh + corner;
+    let nx = 0, ny = 0;
+    if (qx > 0 && qy > 0) { const l = Math.hypot(qx, qy); nx = Math.sign(x) * qx / l; ny = Math.sign(y) * qy / l; }
+    else if (qx > qy) nx = Math.sign(x); else ny = Math.sign(y);
+    const facing = Math.abs(nx + ny); // 1 sui lati, √2 negli angoli in alto a sinistra e in basso a destra, 0 negli altri due
+    const along = Math.max(0, depth) / (RIM_WIDTH * Math.sqrt(Math.max(1, facing)));
+    const cover = clamp((depth + half) * density, 0, 1); // quanto del pixel sta dentro la forma
+    const lined = clamp((Math.min(edgeWidth, depth + half) - Math.max(0, depth - half)) * density, 0, 1);
+    const light = along < 1 ? shine * Math.min(1, facing) ** 1.5 * (1 - along ** 1.5) * cover : 0;
+    const line = edge[3] * lined * (1 - light), alpha = light + line;
+    if (alpha <= 0) return;
+    for (let c = 0; c < 3; c++) data[i + c] = Math.round((255 * light + edge[c] * line) / alpha);
+    data[i + 3] = Math.round(255 * alpha);
+  });
   return { columns, rows, data };
 }
 

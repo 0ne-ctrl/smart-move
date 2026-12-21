@@ -42,19 +42,19 @@ Smart al mese e massimo a settimana (di base 10 e 3), anche nelle settimane a ca
 ### Segna le ferie
 Il piano si ricalcola da solo. Clicca un giorno e scegli: automatico, smart, ufficio o ferie. Le ferie e i festivi non riducono la quota del mese.
 
-<p align="center"><img src="docs/menu.png" width="420" alt="Menu di un giorno: automatico, smart, ufficio, ferie, ufficio ogni giovedì di ottobre, smart ogni giovedì di ottobre"></p>
+<p align="center"><img src="docs/menu.png" width="420" alt="Menu di un giorno: automatico, smart, ufficio, ferie, ufficio ogni mercoledì di ottobre, smart ogni mercoledì di ottobre, anche nei mesi dopo"></p>
 
 ### Due schemi
 - **Giorni alterni**: smart e ufficio a giorni alterni, settimane lun-mer-ven / mar-gio, evitando due smart di fila e (finché la quota lo permette) due giorni di fila in ufficio; con meno smart i giorni in ufficio si distribuiscono nel mese.
 - **Vicino al weekend**: prima lunedì e venerdì, poi i giorni attaccati a festivi e ferie, per blocchi lunghi lontano dall'ufficio.
 
 ### Un giorno fisso
-Ufficio ogni lunedì (o il giorno che vuoi) di un mese, dal menu del giorno. Oppure smart ogni venerdì: conta nella quota e gli altri smart si sistemano attorno. Un singolo giorno scelto a mano vince sempre sulla regola.
+Ufficio ogni lunedì (o il giorno che vuoi) di un mese, dal menu del giorno; con **anche nei mesi dopo** vale fino a dicembre. Oppure smart ogni venerdì: conta nella quota e gli altri smart si sistemano attorno. Un singolo giorno scelto a mano vince sempre sulla regola.
 
 ### Nel tuo calendario
-Esporta un mese in un file `.ics` e importalo in Google Calendar, Outlook o Apple Calendar: ogni smart e ogni giorno di ferie diventa un evento, con il testo che scegli tu.
+Esporta un mese in un file `.ics` e importalo in Google Calendar, Outlook o Apple Calendar: ogni smart e ogni giorno di ferie diventa un evento, con il testo che scegli tu. Oppure **copia il mese come testo** e incollalo in una chat o in una mail.
 
-<p align="center"><img src="docs/export.png" width="420" alt="Finestra Esporta in calendario"></p>
+<p align="center"><img src="docs/export.png" width="420" alt="Finestra Esporta un mese: calendario o testo da copiare"></p>
 
 ## E poi
 

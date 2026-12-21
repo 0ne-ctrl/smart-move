@@ -92,6 +92,27 @@ try {
   await js(`for (let i = 0; i < 6; i++) document.getElementById('undo').click()`); await sleep(300);
   check('annullate le 6 riduzioni', !(await js(`document.querySelector('#current').classList.contains('over')`)));
 
+  // ANCHE NEI MESI DOPO: il menu resta aperto e le voci cambiano; la regola vale fino a dicembre; un solo annulla la toglie
+  await js(`document.querySelector('#grid [data-key="2026-10-16"]').click()`); await sleep(200);
+  await js(`document.getElementById('toDec').click()`); await sleep(100);
+  check('anche nei mesi dopo: voce fino a dicembre, menu aperto', await js(`document.getElementById('menu').matches(':popover-open') && document.querySelector('#menu [data-weekly="smart"]').textContent`) === 'smart ogni venerdì fino a dicembre');
+  await js(`document.querySelector('#menu [data-weekly="smart"]').click()`); await sleep(700);
+  check('smart ogni venerdì fino a dicembre', await state('2026-11-06') === 'smart' && await state('2026-12-18') === 'smart' && await state('2026-09-25') !== 'smart');
+  await js(`document.getElementById('undo').click()`); await sleep(700);
+  check('annullato in tutti i mesi', await state('2026-11-06') !== 'smart' && await state('2026-10-16') === 'smart');
+  await js(`document.querySelector('#grid [data-key="2026-12-18"]').click()`); await sleep(200);
+  check('a dicembre la voce non c\'è', await js(`getComputedStyle(document.getElementById('toDec')).display`) === 'none');
+  await js(`document.getElementById('menu').hidePopover()`);
+
+  // COPIA COME TESTO: finto clipboard, prima che funziona e poi che rifiuta
+  await js(`Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async t => { window.copied = t; } } });
+    document.getElementById('ics').click(); document.getElementById('icsMonth').value = '2026-10'; document.getElementById('icsCopy').click()`); await sleep(300);
+  const copied = await js('window.copied');
+  check('mese copiato come testo', /^Ottobre 2026\nSmart working: .*ven 2.*\nFerie: mer 14$/.test(copied) && (await js(`document.getElementById('icsMsg').textContent`)) === 'Copiato:\n' + copied, copied);
+  await js(`navigator.clipboard.writeText = async () => { throw new Error('no') }; document.getElementById('icsCopy').click()`); await sleep(300);
+  check('copia rifiutata: il testo resta da selezionare', await js(`document.getElementById('icsMsg').textContent`).then(t => t.startsWith('Il browser non permette') && t.endsWith(copied)));
+  await js(`document.getElementById('icsDlg').close('')`);
+
   // EXPORT: calendario .ics di ottobre e dati .json
   await js(`document.getElementById('ics').click()`); await sleep(300);
   await js(`{ const d = document.getElementById('icsDlg'); document.getElementById('icsMonth').value = '2026-10'; d.returnValue = 'ok'; d.close() }`);

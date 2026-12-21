@@ -403,13 +403,14 @@ button.d:active { background: color-mix(in srgb, var(--print) 18%, transparent);
                border-radius: calc(var(--r) - 6px); background: var(--press, none); color: inherit; cursor: pointer; white-space: nowrap; text-align: left;
                transition: background-color .2s; }
 /* Stato attuale del giorno: tinto, come la scelta attiva */
-#menu [aria-current] { --press: var(--tint-bg); color: var(--tint); font-weight: 600; }
+#menu [aria-current="true"] { --press: var(--tint-bg); color: var(--tint); font-weight: 600; }
 /* Giorno fisso: separato dagli stati, con la spunta quando la regola è attiva */
-#menu [data-weekly][hidden] { display: none; } /* sabato e domenica */
+#menu :is([data-weekly], #toDec)[hidden] { display: none; } /* quando non servono (vedi openMenu e showWeekly) */
 /* Le due voci (ufficio ogni…, smart ogni…) stanno sotto una sola riga di separazione */
 #menu [data-weekly="office"] { margin-top: 13px; position: relative; overflow: visible; }
 #menu [data-weekly="office"]::before { content: ''; position: absolute; left: 12px; right: 12px; top: -7px; height: 1px; background: var(--highlight); }
-#menu [data-weekly][aria-pressed="true"]::after { content: "✓"; margin-left: auto; padding-left: 12px; font-weight: 700; color: var(--tint); }
+#menu [aria-pressed="true"]::after { content: "✓"; margin-left: auto; padding-left: 12px; font-weight: 700; color: var(--tint); }
+#menu .ico { width: 14px; height: 14px; margin-right: 6px; } /* come i segni delle altre voci */
 @keyframes menuIn { from { opacity: 0; translate: 0 4px; } }
 @media (prefers-reduced-motion: reduce) { #menu { animation: none; } }
 /* Smart in una settimana che supera il massimo: casella con anello rosso */
@@ -514,6 +515,8 @@ dialog form button { font: inherit; font-weight: 600; padding: 8px 18px; border-
 /* Finestra calendario: campi uno sotto l'altro, tutti larghi uguali */
 #icsDlg .range { flex-direction: column; align-items: stretch; }
 #icsDlg .range label { font-size: 13px; }
+#icsMsg { white-space: pre-line; user-select: text; -webkit-user-select: text; overflow-wrap: anywhere; } /* il testo copiato, riga per riga */
+#icsMsg:empty { display: none; }
 /* Copia del mese corrente dentro la procedura (anteprima cliccabile) */
 #preview .month { margin-bottom: 20px; }
 /* Indietro (spento) a sinistra, Avanti/Inizia (pieno) a destra */

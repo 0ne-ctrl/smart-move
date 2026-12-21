@@ -8,7 +8,7 @@
 import { QUOTA, WEEK_MAX, COUNTRY, setLimits, setCountry, holidays, planMonth, ferieRange, smartWi, withWeekly, cleanOv, dowOf as dowWi } from './plan.js';
 import { Store } from './store.js';
 import { SOUNDS, synth } from './sounds.js';
-import { toIcs } from './ics.js';
+import { toIcs, toText } from './ics.js';
 import { lensMap, rimMap } from './glass.js';
 
 // Come console.assert, ma fuori dal browser (node js/test.js) fa anche finire il comando con errore (codice 1):
@@ -160,6 +160,18 @@ function selfTest() {
   st.toggleWeekly('2026-10-06', 'smart');                       // martedì di ottobre in smart: toglie l'ufficio di ottobre
   assert(!st.wd['2026-10'] && st.ws['2026-10'].join() === '2' && !st.weeklyOn('2026-10-06', 'office') && st.weeklyOn('2026-11-03', 'office')
     && !st.ov['2026-10-20'], 'store: le due regole si escludono nel mese, e cancellano le eccezioni "auto" del mese');
+  // Regola fino a dicembre: da ottobre in poi, non prima; dove c'era l'altra la sostituisce; riscelta si spegne ovunque
+  const st3 = new Store(fake); st3.load({ country: 'IT' });
+  st3.toggleWeekly('2026-11-06', 'office');                     // venerdì in ufficio solo a novembre
+  st3.toggleWeekly('2026-10-09', 'smart');                      // venerdì in smart a ottobre…
+  st3.toggleWeekly('2026-10-09', 'smart', true);                // …allargato fino a dicembre
+  assert(JSON.stringify(st3.ws) === '{"2026-10":[5],"2026-11":[5],"2026-12":[5]}' && !Object.keys(st3.wd).length && st3.weeklyOn('2026-10-09', 'smart', true),
+    'store: giorno fisso fino a dicembre', st3.ws, st3.wd);
+  st3.toggleWeekly('2026-11-06', 'smart');                      // tolto solo a novembre
+  assert(!st3.ws['2026-11'] && st3.ws['2026-12'] && !st3.weeklyOn('2026-10-09', 'smart', true), 'store: tolto da un mese solo');
+  st3.toggleWeekly('2026-10-09', 'smart', true); st3.toggleWeekly('2026-10-09', 'smart', true);
+  assert(!Object.keys(st3.ws).length, 'store: spento in tutti i mesi');
+  setLimits(10, 3); setCountry('US');
   st.stepMonthQuota(2026, 9, -1); st.resetMonth(2026, 9);
   assert(!st.ws['2026-10'] && !st.mq['2026-10'] && st.wd['2026-11'], 'store: reset del mese toglie quota ridotta e giorni fissi solo di quel mese');
   st.undo(); st.undo();
@@ -209,6 +221,8 @@ function selfTest() {
   // Riflesso: acceso sui lati e più forte nell'angolo in alto a sinistra che in quello in alto a destra, niente al centro
   const rm = rimMap({ width: 40, height: 40, radius: 12 }, 0.3, 1), ra = (x, y) => rm.data[(y * 40 + x) * 4 + 3];
   assert(ra(0, 20) > 40 && ra(20, 0) > 40 && ra(6, 1) > ra(32, 1) && ra(20, 20) === 0, 'riflesso: luce in alto a sinistra');
+  // Lo stesso mese come testo
+  assert(toText('Gennaio 2027', [['2027-01-05', 'Smart'], ['2027-01-08', 'Ferie'], ['2027-01-11', 'Smart']], 'it') === 'Gennaio 2027\nSmart: mar 5, lun 11\nFerie: ven 8', 'mese come testo');
   // Titolo scritto dall'utente con caratteri speciali del formato
   assert(toIcs([['2026-10-09', 'Casa; via Roma, 1\\2']], '').includes('\r\nSUMMARY:Casa\\; via Roma\\, 1\\\\2\r\n'), 'ics: titolo escapato');
 }

@@ -6,7 +6,7 @@
 // Nomi di mesi, giorni e paesi non stanno qui: li dà il browser (Intl), vedi lang.js.
 // ============================================================
 
-export const EN = {
+const EN = {
   // Barra in alto
   skip: 'Skip to the current month',
   prev: { 'aria-label': 'Previous year' },
@@ -15,7 +15,7 @@ export const EN = {
   segAlt: 'Alternate days',
   segWeek: 'Near the weekend',
   flip: 'Swap weeks',
-  ics: { 'aria-label': 'Calendar', title: 'Export a month to your calendar (.ics)' },
+  ics: { 'aria-label': 'Calendar', title: 'Export a month: calendar (.ics) or text to copy' },
   settings: { 'aria-label': 'Settings', title: 'Settings' },
   undo: { 'aria-label': 'Undo', title: 'Undo last change (Ctrl+Z)' },
   help: { 'aria-label': 'How it works', title: 'Guide' },
@@ -34,7 +34,7 @@ export const EN = {
   t8: `<span data-mode="alterni">Prefer long weekends? Choose <b>Near the weekend</b> at the top.</span>
       <span data-mode="weekend">Prefer spread-out WFH days? Choose <b>Alternate days</b> at the top.</span>`,
   t9: `Have a <b>fixed office day</b> (e.g. the Tuesday meeting)? Click one of those days and choose <b>office every Tuesday in…</b>:
-      it applies to that month. Likewise, <b>WFH every Friday in…</b> sets a day always at home, for that month only (it counts toward the quota). For an exception, pick another state on that single day.`,
+      it applies to that month. Turn on <b>following months too</b> first and it applies until December. Likewise, <b>WFH every Friday in…</b> sets a day always at home (it counts toward the quota). For an exception, pick another state on that single day.`,
   t11: 'Made a mistake? The <b>arrow</b> at the top (or <b>Ctrl+Z</b>) undoes the last change.',
   t12: 'With the keyboard: <b>Tab</b> moves from month to month, the <b>arrows</b> move between days, <b>Enter</b> opens the menu.',
   t10: 'If the alternation is the wrong way round, press <b>"Swap weeks"</b>.',
@@ -56,7 +56,8 @@ export const EN = {
   import: 'Import',
   done: 'Done',
   icsHelp: `Want your WFH days in your calendar? The <b>calendar</b> icon at the top downloads a month's WFH days and time off
-    as an .ics file, to import into Google, Outlook or Apple Calendar. If you change the plan later, download and import it again.`,
+    as an .ics file, to import into Google, Outlook or Apple Calendar. If you change the plan later, download and import it again.
+    From there you can also copy the month as text, to send it to someone.`,
   resetHelp: '<b>Reset all</b> deletes time off, fixed days and limits and reopens the initial setup.',
   resetAll: 'Reset all',
   source: 'Source code and feedback on <a href="https://github.com/0ne-ctrl/smart-move">GitHub</a>.',
@@ -84,7 +85,7 @@ export const EN = {
   ob3: 'Try it: click a day',
   ob3Text: 'A menu opens: choose <b>WFH</b>, <b>office</b>, <b>time off</b> or <b>automatic</b> (the page decides). The other WFH days move by themselves. "Reset" puts the month back as it was.',
   ob3Weekly: `Have a <b>fixed office day</b>, like the Tuesday meeting? Click one of those days and choose
-      <b>office every Tuesday in…</b>, at the bottom of the menu: it applies to that month. With <b>WFH every Tuesday in…</b> it's always at home instead (it counts toward the quota).`,
+      <b>office every Tuesday in…</b>, at the bottom of the menu: it applies to that month, or until December if you first turn on <b>following months too</b>. With <b>WFH every Tuesday in…</b> it's always at home instead (it counts toward the quota).`,
   ob4: 'Any time off already?',
   ob4Text: 'Mark it now, so your WFH days arrange themselves around it. For a <b>local holiday</b> the first field is enough. You can skip this step and do it later from the calendar.',
   from: 'from',
@@ -99,8 +100,9 @@ export const EN = {
   back: 'Back',
 
   // Esporta in calendario
-  icsHead: 'Export to calendar',
-  icsText: "Every WFH day and every day off in the month becomes an all-day event, with the text you choose here. If you change a day later, export the month again and delete the event you no longer need from your calendar by hand.",
+  icsHead: 'Export a month',
+  icsCopy: 'Copy as text',
+  icsText: "<b>Download</b> creates a calendar file: every WFH day and every day off becomes an all-day event, with the text you choose here. <b>Copy as text</b> gives you the list of days, to paste into a chat or an email. If you change a day later, export the month again and delete the event you no longer need from your calendar by hand.",
   month: 'Month',
   icsSmart: 'WFH text',
   icsSmartPh: { placeholder: 'Working from home' },
@@ -122,6 +124,7 @@ export const EN = {
   mSmart: '<i class="smart"></i>WFH',
   mOffice: '<i class="office"></i>office',
   mFerie: '<i class="ferie"></i>time off',
+  mToDec: 'following months too',
 };
 
 // Testi del JavaScript. Le funzioni ricevono i pezzi variabili (numeri, nomi di mesi e giorni).
@@ -140,7 +143,9 @@ export const T = {
     lessT: 'Uno smart in meno', moreT: 'Uno smart in più',
     reset: 'Reset', resetM: m => `Reset ${m}`,
     day: (g, d, m) => `${g} ${d} ${m}`, over: ', oltre il massimo settimanale',
-    weekly: (day, m) => `ufficio ogni ${day} di ${m}`, weeklySmart: (day, m) => `smart ogni ${day} di ${m}`,
+    // Giorno fisso: solo nel mese m, o (toDec) da lì fino a dicembre
+    weekly: (smart, day, m, toDec) => `${smart ? 'smart' : 'ufficio'} ogni ${day} ${toDec ? 'fino a dicembre' : 'di ' + m}`,
+    copied: 'Copiato:', notCopied: 'Il browser non permette di copiare: seleziona il testo da qui.', noText: 'In questo mese non ci sono smart né ferie.',
     none: 'Nessuna',
     saveFail: 'Questo browser non salva i dati: ricaricando la pagina le modifiche si perdono. Usa Esporta per tenerne una copia.',
     resetAll: 'Cancellare tutto (ferie, giorni fissati e limiti) e ricominciare da capo?',
@@ -159,7 +164,8 @@ export const T = {
     lessT: 'One less WFH day', moreT: 'One more WFH day',
     reset: 'Reset', resetM: m => `Reset ${m}`,
     day: (g, d, m) => `${g}, ${m} ${d}`, over: ', over the weekly maximum',
-    weekly: (day, m) => `office every ${day} in ${m}`, weeklySmart: (day, m) => `WFH every ${day} in ${m}`,
+    weekly: (smart, day, m, toDec) => `${smart ? 'WFH' : 'office'} every ${day} ${toDec ? 'until December' : 'in ' + m}`,
+    copied: 'Copied:', notCopied: "The browser doesn't allow copying: select the text from here.", noText: 'There are no WFH days or time off in this month.',
     none: 'None',
     saveFail: "This browser doesn't save data: your changes will be lost when you reload the page. Use Export to keep a copy.",
     resetAll: 'Delete everything (time off, fixed days and limits) and start over?',
