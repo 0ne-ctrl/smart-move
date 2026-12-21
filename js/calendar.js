@@ -14,7 +14,7 @@ import { play } from './audio.js';
 export const view = { year: new Date().getFullYear(), showPast: false, focusKey: null };
 
 // Scrive i limiti (smart al mese, massimo a settimana) nei testi di aiuto e nei campi −/+ (impostazioni, onboarding)
-export function showLimits(q, w) {
+function showLimits(q, w) {
   document.querySelectorAll('[data-q="month"]').forEach(e => e.textContent = q);
   document.querySelectorAll('[data-q="week"]').forEach(e => e.textContent = w);
 }

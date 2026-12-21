@@ -109,11 +109,16 @@ function refresh() {
   const changed = store.sync(), now = new Date(), newDay = now.toDateString() !== day;
   if (!changed && !newDay) return;
   // A Capodanno chi guardava l'anno in corso passa a quello nuovo
-  if (newDay) { if (view.year === new Date(day).getFullYear()) view.year = now.getFullYear(); day = now.toDateString(); }
+  if (newDay && view.year === new Date(day).getFullYear()) view.year = now.getFullYear();
+  day = now.toDateString();
   hideMenu(); showLang(); render();
 }
 // Un'altra scheda ha salvato: "storage" arriva solo alle altre, mai a chi scrive. Dati cancellati ("Reset tutto"): si riparte anche qui
-addEventListener('storage', e => { if (e.key === KEY && e.newValue === null) location.reload(); else if (e.key === KEY) refresh(); });
+addEventListener('storage', e => {
+  if (e.key !== KEY) return;
+  if (e.newValue === null) location.reload();
+  else refresh();
+});
 // Pagina ripresa dopo un po' (telefono, altra finestra), e un controllo al minuto per quella rimasta in vista a mezzanotte
 document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
 addEventListener('focus', refresh);

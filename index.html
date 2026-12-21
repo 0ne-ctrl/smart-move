@@ -96,8 +96,8 @@
   <span class="tools">
     <!-- Annulla l'ultima modifica al piano (anche Ctrl+Z); disabilitato se non c'è niente da annullare -->
     <button id="undo" data-i18n="undo" aria-label="Annulla" title="Annulla l'ultima modifica (Ctrl+Z)" disabled><svg viewBox="0 0.75 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3L2 6l3 3"/><path d="M2 6h7.5a4 4 0 0 1 0 8H6"/></svg></button>
-    <!-- Apre la finestra #icsDlg: un mese come file .ics per Google, Outlook o Apple Calendar -->
-    <button id="ics" data-i18n="ics" aria-label="Calendario" title="Esporta un mese nel tuo calendario (.ics)"><svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><rect x="2" y="3" width="12" height="11" rx="2"/><path d="M2 7h12M5.5 1.5v3M10.5 1.5v3"/></svg></button>
+    <!-- Apre la finestra #icsDlg: un mese come file .ics per Google, Outlook o Apple Calendar, o come testo da copiare -->
+    <button id="ics" data-i18n="ics" aria-label="Calendario" title="Esporta un mese: calendario (.ics) o testo da copiare"><svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><rect x="2" y="3" width="12" height="11" rx="2"/><path d="M2 7h12M5.5 1.5v3M10.5 1.5v3"/></svg></button>
     <!-- Apre #settingsDlg: limiti, lingua, festività e dati. Icona: ingranaggio -->
     <button id="settings" data-i18n="settings" aria-label="Impostazioni" title="Impostazioni"><svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><path d="M14.9 9.2L13.7 12.0L11.9 11.6L11.6 11.9L12.0 13.7L9.2 14.9L8.2 13.3L7.8 13.3L6.8 14.9L4.0 13.7L4.4 11.9L4.1 11.6L2.3 12.0L1.1 9.2L2.7 8.2L2.7 7.8L1.1 6.8L2.3 4.0L4.1 4.4L4.4 4.1L4.0 2.3L6.8 1.1L7.8 2.7L8.2 2.7L9.2 1.1L12.0 2.3L11.6 4.1L11.9 4.4L13.7 4.0L14.9 6.8L13.3 7.8L13.3 8.2Z"/><circle cx="8" cy="8" r="2.2"/></svg></button>
     <button id="help" aria-label="Come funziona" title="Guida" data-i18n="help">?</button>
@@ -121,13 +121,14 @@
     <li data-i18n="t8"><span data-mode="alterni">Preferisci weekend lunghi? In alto scegli <b>Vicino al weekend</b>.</span>
       <span data-mode="weekend">Preferisci smart distanziati? In alto scegli <b>Giorni alterni</b>.</span></li>
     <li data-i18n="t9">Hai un <b>giorno fisso in ufficio</b> (es. la riunione del martedì)? Clicca uno di quei giorni e scegli <b>ufficio ogni martedì di…</b>:
-      vale per quel mese. Allo stesso modo, <b>smart ogni venerdì di…</b> fissa un giorno sempre da casa, solo per quel mese (conta nella quota). Per un'eccezione, scegli un altro stato su quel singolo giorno.</li>
+      vale per quel mese. Se prima accendi <b>anche nei mesi dopo</b>, vale fino a dicembre. Allo stesso modo, <b>smart ogni venerdì di…</b> fissa un giorno sempre da casa (conta nella quota). Per un'eccezione, scegli un altro stato su quel singolo giorno.</li>
     <li data-i18n="t11">Sbagliato qualcosa? La <b>freccia</b> in alto (o <b>Ctrl+Z</b>) annulla l'ultima modifica.</li>
     <li data-i18n="t12">Da tastiera: <b>Tab</b> passa da un mese all'altro, le <b>frecce</b> si spostano tra i giorni, <b>Invio</b> apre il menu.</li>
     <li data-i18n="t10" data-mode="alterni">Se l'alternanza è al contrario, premi <b>"Inverti settimane"</b>.</li>
   </ol>
   <p class="help" data-i18n="icsHelp">Vuoi gli smart nel tuo calendario? L'icona del <b>calendario</b> in alto scarica smart e ferie di un mese
-    come file .ics, da importare in Google, Outlook o Apple Calendar. Se poi cambi il piano, scaricalo e importalo di nuovo.</p>
+    come file .ics, da importare in Google, Outlook o Apple Calendar. Se poi cambi il piano, scaricalo e importalo di nuovo.
+    Da lì puoi anche copiare il mese come testo, per mandarlo a qualcuno.</p>
   <form method="dialog"><button autofocus data-i18n="gotIt">Ho capito</button></form>
 </dialog>
 
@@ -199,7 +200,7 @@
     <h2 tabindex="-1" data-i18n="ob3">Prova: clicca un giorno</h2>
     <p class="help" data-i18n="ob3Text">Si apre un menu: scegli <b>smart</b>, <b>ufficio</b>, <b>ferie</b> o <b>automatico</b> (lo decide la pagina). Gli altri smart si spostano da soli. "Reset" rimette il mese com'era.</p>
     <p class="help" data-i18n="ob3Weekly">Hai un <b>giorno fisso in ufficio</b>, come la riunione del martedì? Clicca uno di quei giorni e scegli
-      <b>ufficio ogni martedì di…</b>, in fondo al menu: vale per quel mese. Con <b>smart ogni martedì di…</b> invece è sempre da casa (conta nella quota).</p>
+      <b>ufficio ogni martedì di…</b>, in fondo al menu: vale per quel mese, o fino a dicembre se prima accendi <b>anche nei mesi dopo</b>. Con <b>smart ogni martedì di…</b> invece è sempre da casa (conta nella quota).</p>
     <div class="legend"><!-- copiata dalla legenda della pagina (vedi js/app.js) --></div>
   </section>
 
@@ -229,15 +230,18 @@
 </dialog>
 
 <!-- Calendario: si apre dal pulsante "Calendario" nella barra in alto. Chiede il mese e il testo degli eventi,
-     poi "Scarica" crea il file .ics (vedi js/files.js). Esc o "Annulla" chiudono senza scaricare. -->
+     poi "Scarica" crea il file .ics e "Copia come testo" copia l'elenco dei giorni (vedi js/files.js). Esc o "Annulla" chiudono senza scaricare. -->
 <dialog id="icsDlg" aria-labelledby="icsTitle">
-  <h2 id="icsTitle" data-i18n="icsHead">Esporta in calendario</h2>
-  <p class="help" data-i18n="icsText">Ogni smart e ogni giorno di ferie del mese diventa un evento di un giorno intero, con il testo che scegli qui. Se poi cambi un giorno, riesporta il mese e cancella a mano dal calendario l'evento che non serve più.</p>
+  <h2 id="icsTitle" data-i18n="icsHead">Esporta un mese</h2>
+  <p class="help" data-i18n="icsText"><b>Scarica</b> crea un file per il calendario: ogni smart e ogni giorno di ferie diventa un evento di un giorno intero, con il testo che scegli qui. <b>Copia come testo</b> ti dà l'elenco dei giorni, da incollare in una chat o in una mail. Se poi cambi un giorno, riesporta il mese e cancella a mano dal calendario l'evento che non serve più.</p>
   <div class="range">
     <label><span data-i18n="month">Mese</span> <select id="icsMonth"></select></label>
     <label><span data-i18n="icsSmart">Testo degli smart</span> <input id="icsSmart" data-i18n="icsSmartPh" maxlength="60" placeholder="Smart working"></label>
     <label><span data-i18n="icsFerie">Testo delle ferie</span> <input id="icsFerie" data-i18n="icsFeriePh" maxlength="60" placeholder="Ferie"></label>
+    <button type="button" id="icsCopy" data-i18n="icsCopy">Copia come testo</button>
   </div>
+  <!-- Il testo copiato, o perché non si può copiare -->
+  <p class="help" id="icsMsg" aria-live="polite"></p>
   <form method="dialog"><button value="" data-i18n="cancel">Annulla</button> <button value="ok" autofocus data-i18n="download">Scarica</button></form>
 </dialog>
 
@@ -266,9 +270,11 @@
   <button data-set="office" data-i18n="mOffice"><i class="office"></i>ufficio</button>
   <button data-set="smart" data-i18n="mSmart"><i class="smart"></i>smart</button>
   <button data-set="ferie" data-i18n="mFerie"><i class="ferie"></i>ferie</button>
-  <!-- Giorno fisso: tutti i giorni della settimana come questo sempre in ufficio o sempre in smart (testo e aria-pressed da openMenu) -->
+  <!-- Giorno fisso: tutti i giorni della settimana come questo sempre in ufficio o sempre in smart (testo e aria-pressed da showWeekly) -->
   <button data-weekly="office"><i class="office"></i><span></span></button>
   <button data-weekly="smart"><i class="smart"></i><span></span></button>
+  <!-- Allarga le due voci sopra fino a dicembre (aria-pressed); non chiude il menu -->
+  <button id="toDec"><svg class="ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 8h9M7.5 4.5L11 8l-3.5 3.5M14 3.5v9"/></svg><span data-i18n="mToDec">anche nei mesi dopo</span></button>
 </div>
 
 <!-- Mesi passati dell'anno in corso: nascosti finché non li apri. Testo, aria-expanded e hidden li scrive render(). -->

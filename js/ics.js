@@ -1,5 +1,6 @@
 // ============================================================
 // CALENDARIO .ics: file da importare in Google, Outlook o Apple Calendar (formato iCalendar, RFC 5545).
+// In fondo toText(): lo stesso mese come testo da incollare in una chat o in una mail.
 // Solo testo, niente pagina: la usano files.js (pulsante "Calendario") e test.js.
 // ============================================================
 // days = [["AAAA-MM-GG", "Titolo"], ...]: un evento di un giorno intero per ogni data.
@@ -19,4 +20,15 @@ export function toIcs(days, stamp) {
       `DTSTART;VALUE=DATE:${ymd(k)}`, `DTEND;VALUE=DATE:${ymd(next(k))}`, `SUMMARY:${text(title)}`,
       'TRANSP:TRANSPARENT', 'END:VEVENT']),
     'END:VCALENDAR', ''].join('\r\n'); // il formato vuole righe chiuse da CRLF
+}
+
+// Un mese come testo semplice: il titolo e una riga per ogni tipo di giorno, es.
+//   Gennaio 2027
+//   Smart working: mar 5, gio 7, lun 11
+//   Ferie: ven 8
+// days come sopra (in ordine di data); lang = lingua dei nomi dei giorni
+export function toText(title, days, lang) {
+  const wd = new Intl.DateTimeFormat(lang, { weekday: 'short', timeZone: 'UTC' }), rows = new Map();
+  for (const [k, name] of days) rows.set(name, [...(rows.get(name) || []), `${wd.format(new Date(k))} ${+k.slice(8)}`]);
+  return [title, ...[...rows].map(([name, list]) => `${name}: ${list.join(', ')}`)].join('\n');
 }
