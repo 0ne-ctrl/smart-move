@@ -61,9 +61,16 @@ try {
   check('contatore di ottobre', await js(`document.querySelector('#current .count').textContent`) === 'smart 10/10 · ferie 1');
   await js(`document.getElementById('undo').click()`); await sleep(700);
   check('annulla col pulsante', await state('2026-10-13') === before, before);
+  // Lettori di schermo: voce attuale del menu, giorno della settimana, oggi
+  await js(`document.querySelector('#grid [data-key="2026-10-13"]').click()`); await sleep(200);
+  check('menu: voce attuale annunciata', await js(`document.querySelectorAll('#menu [aria-current="true"]').length`) === 1);
+  await js(`document.getElementById('menu').hidePopover()`); await sleep(200);
+  check('giorni: nome col giorno della settimana, oggi segnato', (await js(`document.querySelector('#grid [data-key="2026-10-13"]').getAttribute('aria-label')`)).startsWith('martedì 13 ottobre, ')
+    && await js(`document.querySelector('#grid [aria-current="date"]').dataset.key`) === '2026-10-10');
   await pick('2026-10-13', '[data-set="office"]');
   await js(`document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: 'z', ctrlKey: true, bubbles: true }))`); await sleep(700);
   check('annulla con Ctrl+Z', await state('2026-10-13') === before);
+  check('focus sul giorno dopo Ctrl+Z', await js(`document.activeElement.dataset.key`) === '2026-10-13');
 
   // GIORNO FISSO: ufficio ogni martedì, con un'eccezione "automatico"
   await pick('2026-10-13', '[data-weekly="office"]');
@@ -163,6 +170,10 @@ try {
   // EFFETTI VETRO (accesi all'inizio): su Chromium la lente piega lo sfondo; la pillola dello schema ha la copia delle scritte,
   // anche dopo il cambio di lingua; l'interruttore li spegne tutti (anche le sfocature) e la scelta resta salvata
   check('vetro: lente sullo sfondo della legenda', await js(`document.documentElement.dataset.lens === 'backdrop' && getComputedStyle(document.querySelector('body > .legend')).backdropFilter.includes('url(')`));
+  // aprendo e chiudendo la legenda le lenti non si accumulano, e a misura ferma la lente c'è
+  const nLens = () => js(`document.querySelectorAll('filter').length`), lens0 = await nLens();
+  for (let i = 0; i < 6; i++) { await js(`document.getElementById('legend').click()`); await sleep(700); }
+  check('vetro: le lenti non si accumulano', await nLens() <= lens0 + 2 && (await js(`document.getElementById('legend').style.getPropertyValue('--lens')`)).startsWith('url('), [lens0, await nLens()]);
   // anche su touch (telefono) la lente sullo sfondo c'è
   await cdp('Emulation.setTouchEmulationEnabled', { enabled: true }); await sleep(100);
   check('vetro: lente sullo sfondo anche su touch', (await js(`getComputedStyle(document.querySelector('body > .legend')).backdropFilter`)).includes('url('));

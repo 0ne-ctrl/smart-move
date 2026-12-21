@@ -1,6 +1,6 @@
 // ============================================================
 // CALENDARIO .ics: file da importare in Google, Outlook o Apple Calendar (formato iCalendar, RFC 5545).
-// Solo testo, niente pagina: la usano app.js (pulsante "Calendario") e test.js.
+// Solo testo, niente pagina: la usano files.js (pulsante "Calendario") e test.js.
 // ============================================================
 // days = [["AAAA-MM-GG", "Titolo"], ...]: un evento di un giorno intero per ogni data.
 // stamp = momento dell'esportazione come "AAAAMMGGTHHMMSSZ" (DTSTAMP, obbligatorio nel formato).

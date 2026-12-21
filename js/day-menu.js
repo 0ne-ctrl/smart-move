@@ -67,7 +67,7 @@ function openMenu(b) {
   const cur = ['smart-auto', 'weekend'].includes(b.dataset.state) ? 'auto' : b.dataset.state;
   menu.setAttribute('aria-label', b.getAttribute('aria-label'));
   // data-set nel menu = stato da dare al giorno (negli stepper delle impostazioni lo stesso attributo indica il limite)
-  menu.querySelectorAll('[data-set]').forEach(x => x.toggleAttribute('aria-current', x.dataset.set === cur));
+  menu.querySelectorAll('[data-set]').forEach(x => x.dataset.set === cur ? x.setAttribute('aria-current', 'true') : x.removeAttribute('aria-current')); // "true": vuoto varrebbe "no"
   // Interruttori del giorno fisso: "ufficio ogni martedì di ottobre" e "smart ogni martedì di ottobre"
   // (valgono solo nel mese del giorno cliccato), premuti se la regola c'è già (vedi store.weeklyOn)
   const d = dayOf(menuKey), mName = MONTHS[+menuKey.slice(5, 7) - 1];
