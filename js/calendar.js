@@ -1,9 +1,9 @@
 // ============================================================
-// DISEGNO DEL CALENDARIO: i 12 mesi dell'anno mostrato, la barra in alto e l'anteprima dell'onboarding.
+// DISEGNO DEL CALENDARIO: i mesi dell'anno mostrato, la barra in alto e l'anteprima dell'onboarding.
 // render() ricostruisce tutto da zero a ogni modifica: costa pochissimo ed evita di aggiornare i singoli pezzi.
 // ============================================================
-import { QUOTA, WEEK_MAX, iso, planMonth, smartWi, withWeekly } from './plan.js';
-import { store } from './store.js';
+import { QUOTA, WEEK_MAX, iso } from './plan.js';
+import { store, prefs, mKey } from './store.js';
 import { L, MONTHS, DOW, cap } from './lang.js';
 import { play } from './audio.js';
 
@@ -19,10 +19,19 @@ export function showLimits(q, w) {
   document.querySelectorAll('[data-q="week"]').forEach(e => e.textContent = w);
 }
 
+// Mesi mostrati per l'anno della vista: i suoi 12 e, a fine anno, i primi del prossimo, così quelli da pianificare
+// (mese corrente compreso) sono sempre almeno 3: a novembre arriva fino a gennaio, a dicembre fino a febbraio
+export function shownMonths(now = new Date()) {
+  return store.months(view.year, view.year === now.getFullYear() ? Math.max(12, now.getMonth() + 3) : 12);
+}
+
 // Ridisegna tutto. picked: il giorno appena scelto dal menu, che timbra subito e non entra nell'onda
 export function render(picked) {
   const now = new Date();
   const today = { y: now.getFullYear(), m: now.getMonth(), key: iso(now.getFullYear(), now.getMonth(), now.getDate()) };
+  // I mesi finiti si congelano com'erano (vedi store.freezePast), ma non prima della fine dell'onboarding:
+  // chi apre la pagina la prima volta sta ancora scegliendo le sue regole
+  if (prefs.get('tutorial')) store.freezePast(mKey(today.y, today.m));
   showBar(today);
   const grid = document.getElementById('grid');
   // Stato di ogni giorno prima di ridisegnare, per animare solo quelli cambiati (.land in style.css).
@@ -53,47 +62,33 @@ function showBar(today) {
   pastBtn.lastElementChild.textContent = L.past(showPast, MONTHS[0], today.m > 1 && MONTHS[today.m - 1]);
 }
 
-// ---------- HTML dei 12 mesi ----------
-function yearHtml(today) {
-  const { year } = view;
-  // ovAll = scelte manuali più i giorni fissi (ufficio o smart) di ogni settimana (le scelte manuali vincono)
-  const ovAll = withWeekly(store.ov, store.wd, year, store.ws);
-  // Per gennaio serve sapere gli smart di dicembre dell'anno prima (settimana a cavallo).
-  // Limite noto: dicembre dell'anno prima è calcolato senza il suo novembre, basta per la settimana a cavallo.
-  let prev = smartWi(planMonth(year - 1, 11, ovAll, store.flip, [], store.qOf(year - 1, 11), store.mode));
-  let html = '';
-  for (let m = 0; m < 12; m++) {
-    // Pianifica il mese passando gli smart del mese precedente, poi li aggiorna per il prossimo giro
-    const q = store.qOf(year, m);
-    const days = planMonth(year, m, ovAll, store.flip, prev, q, store.mode);
-    prev = smartWi(days);
-    html += monthHtml(m, days, q, prev.length, today);
-  }
-  return html;
-}
+// ---------- HTML dei mesi ----------
+const yearHtml = today => shownMonths().map(x => monthHtml(x, today)).join('');
 
-// Un mese: intestazione (nome, contatore, −/+ e Reset), iniziali dei giorni, caselle vuote, giorni.
-// nSmart = smart del mese (fissati + proposti)
-function monthHtml(m, days, q, nSmart, today) {
-  const { year, showPast } = view, mName = MONTHS[m];
+// Un mese (vedi store.months): intestazione (nome, contatore, −/+ e Reset), iniziali dei giorni, caselle vuote, giorni
+function monthHtml({ y, m, k, days, q, w, frozen }, today) {
+  const mName = MONTHS[m], nSmart = days.filter(x => x.state.startsWith('smart')).length;
   // Dati per il contatore in alto nel mese
   const overWeek = days.some(x => x.over);
   const nFerie = days.filter(x => x.state === 'ferie').length;
   // Mese in rosso: più smart della sua quota (anche ridotta con −) o una settimana oltre il massimo
   const cls = nSmart > q || overWeek ? 'over' : '';
   // Mese passato (anno precedente a oggi, o mese prima di quello attuale) e mese corrente
-  const past = year < today.y || (year === today.y && m < today.m);
+  const past = k < mKey(today.y, today.m);
   // id="current" (meta del link "Vai al mese corrente" e dello scorrimento): il mese di oggi, negli altri anni gennaio
-  const current = year === today.y ? m === today.m : m === 0;
+  const current = view.year === today.y ? k === mKey(today.y, today.m) : m === 0;
   // Nell'anno in corso i mesi passati restano nascosti finché non li apri (negli altri anni si vede tutto)
-  const hide = past && year === today.y && !showPast;
+  const hide = past && view.year === today.y && !view.showPast;
   // Quante caselle vuote prima del giorno 1, per allinearlo sotto la colonna giusta.
   // getUTCDay() dà 0 = domenica; "+ 6) % 7" lo trasforma in 0 = lunedì.
-  const offset = (new Date(Date.UTC(year, m, 1)).getUTCDay() + 6) % 7;
-  return `<div class="month ${cls} ${past ? 'past' : ''}" ${current ? 'id="current"' : ''} ${hide ? 'hidden' : ''}><div class="mh"><h2>${cap(mName)}</h2>
-      <span class="count ${nSmart < q ? 'under' : ''}">${L.count(nSmart, q, nFerie, overWeek && WEEK_MAX)}</span>
-      <span class="ctl"><span class="step"><button data-step="${m}:-1" aria-label="${L.less(mName)}" title="${L.lessT}" aria-disabled="${q <= 0}">−</button><button data-step="${m}:1" aria-label="${L.more(mName)}" title="${L.moreT}" aria-disabled="${q >= QUOTA}">+</button></span>
-      <button class="reset" data-reset="${m}" aria-label="${L.resetM(mName)}">${L.reset}</button></span></div><div class="days">`
+  const offset = (new Date(Date.UTC(y, m, 1)).getUTCDay() + 6) % 7;
+  // −/+ solo nei mesi non ancora finiti: in quelli congelati non c'è più niente da proporre
+  const step = frozen ? '' : `<span class="step"><button data-step="${k}:-1" aria-label="${L.less(mName)}" title="${L.lessT}" aria-disabled="${q <= 0}">−</button><button data-step="${k}:1" aria-label="${L.more(mName)}" title="${L.moreT}" aria-disabled="${q >= QUOTA}">+</button></span>`;
+  // I mesi dell'anno dopo, in fondo, portano anche l'anno nel nome
+  return `<div class="month ${cls} ${past ? 'past' : ''}" ${current ? 'id="current"' : ''} ${hide ? 'hidden' : ''}><div class="mh"><h2>${cap(mName)}${y === view.year ? '' : ' ' + y}</h2>
+      <span class="count ${nSmart < q ? 'under' : ''}">${L.count(nSmart, q, nFerie, overWeek && w)}</span>
+      <span class="ctl">${step}
+      <button class="reset" data-reset="${k}" aria-label="${L.resetM(mName)}">${L.reset}</button></span></div><div class="days">`
     + DOW.map(x => `<span class="dow">${x}</span>`).join('')
     + '<span></span>'.repeat(offset)
     + days.map(x => dayHtml(x, mName, today.key)).join('')

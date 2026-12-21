@@ -11,7 +11,7 @@
 //   glass.js      effetti vetro                   test.js       autoverifica
 // ============================================================
 import './test.js'; // per primo: controlla la logica con i limiti predefiniti 10/3, prima che si carichino quelli salvati
-import { store, prefs } from './store.js';
+import { store, prefs, KEY } from './store.js';
 import { L, startLang, browserCountry, setLang, showLang } from './lang.js';
 import { startSound, play } from './audio.js';
 import { view, render } from './calendar.js';
@@ -27,7 +27,8 @@ import { glassUp } from './glass.js';
 // ============================================================
 const lang = startLang();
 let saved = {};
-try { saved = JSON.parse(prefs.get('')) || {}; } catch {} // dati rovinati: si riparte da zero
+store.raw = prefs.get('');
+try { saved = JSON.parse(store.raw) || {}; } catch {} // dati rovinati: si riparte da zero
 store.load(saved, browserCountry(lang));
 store.onSaveFail = () => alert(L.saveFail);
 // La legenda delle finestre è una copia di quella della pagina:
@@ -96,6 +97,25 @@ car.addEventListener('close', () => { if (car.returnValue === 'si') location.hre
 // ============================================================
 render();
 openOnboardingIfFirst();
+
+// ------------------------------------------------------------
+// PAGINA LASCIATA APERTA: tenerla uguale ai dati salvati e al giorno di oggi.
+// ------------------------------------------------------------
+let day = new Date().toDateString();
+function refresh() {
+  const changed = store.sync(), now = new Date(), newDay = now.toDateString() !== day;
+  if (!changed && !newDay) return;
+  // A Capodanno chi guardava l'anno in corso passa a quello nuovo
+  if (newDay) { if (view.year === new Date(day).getFullYear()) view.year = now.getFullYear(); day = now.toDateString(); }
+  hideMenu(); showLang(); render();
+}
+// Un'altra scheda ha salvato: "storage" arriva solo alle altre, mai a chi scrive. Dati cancellati ("Reset tutto"): si riparte anche qui
+addEventListener('storage', e => { if (e.key === KEY && e.newValue === null) location.reload(); else if (e.key === KEY) refresh(); });
+// Pagina ripresa dopo un po' (telefono, altra finestra), e un controllo al minuto per quella rimasta in vista a mezzanotte
+document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
+addEventListener('focus', refresh);
+addEventListener('pageshow', refresh);
+setInterval(refresh, 60000);
 
 // ------------------------------------------------------------
 // APP INSTALLABILE (PWA): sw.js tiene una copia dei file del sito, così funziona anche senza rete.

@@ -165,6 +165,38 @@ function selfTest() {
   st.undo(); st.undo();
   assert(st.ws['2026-10'].join() === '2' && !st.mq['2026-10'] && st.undos.length === 4, 'store: undo');
   setLimits(10, 3); setCountry('IT');
+  // Mesi finiti: congelati com'erano. Cambiare schema, limiti o paese li lascia uguali e cambia solo quelli dopo
+  const disk = {}, st2 = new Store({ get: k => disk[k] ?? null, set: (k, v) => { disk[k] = v; return true; } });
+  const plan = y => st2.months(y).map(x => x.days.map(d => d.state).join());
+  st2.load({ ov: { '2026-03-10': 'ferie' }, country: 'IT' });
+  const was = plan(2026);
+  st2.freezePast('2026-10');
+  assert(Object.keys(st2.fz).length === 9 && !st2.canUndo && JSON.parse(disk['']).fz['2026-09'], 'congelati: gennaio–settembre, salvati, niente undo', Object.keys(st2.fz));
+  st2.setMode('weekend'); st2.stepLimit('quota', -2); st2.setCountry('US');
+  const now = plan(2026);
+  assert(was.slice(0, 9).join() === now.slice(0, 9).join() && was[9] !== now[9], 'congelati: schema, limiti e paese non li toccano, ottobre sì');
+  st2.freezePast('2026-11');                                     // finisce ottobre: si congela con le regole nuove
+  assert(plan(2026).join() === now.join() && st2.fz['2026-10'].q === 8, 'congelati: ottobre si aggiunge con le sue regole');
+  st2.setDay('2026-05-13', 'ferie');
+  const may = plan(2026)[4].split(','), may0 = was[4].split(',');
+  assert(may[12] === 'ferie' && may.every((s, i) => i === 12 || s === may0[i]), 'congelati: correggere un giorno cambia solo quello');
+  st2.undo(); st2.undo();                                        // annulla ferie e paese: i mesi congelati restano
+  assert(COUNTRY === 'IT' && st2.fz['2026-10'] && plan(2026)[4] === was[4], 'congelati: restano dopo undo');
+  st2.resetMonth(2026, 2);                                       // Reset di marzo: ripianificato con le regole di adesso (8 smart)
+  assert(st2.fz['2026-03'].q === 8 && st2.fz['2026-03'].s.length === 8, 'congelati: il Reset ripianifica il mese', st2.fz['2026-03']);
+  st2.freezePast('2027-03');                                     // app non aperta per mesi, a cavallo dell'anno
+  assert(['2026-11', '2026-12', '2027-01', '2027-02'].every(k => st2.fz[k]) && !st2.fz['2027-03'], 'congelati: recupera i mesi saltati');
+  st2.load({ fz: { '2026-01': { q: 99, w: '<b>', s: [1, '<b>', 40], h: 'x' }, '<b>': { s: [] }, '2026-02': 5 }, country: 'IT' });
+  assert(JSON.stringify(st2.fz) === '{"2026-01":{"q":23,"w":3,"s":[1],"h":[]}}', 'congelati: dati ostili ripuliti', st2.fz);
+  // Due schede sullo stesso browser: prima di modificare, la seconda rilegge quello che ha salvato la prima
+  const a = new Store(st2.storage), b = new Store(st2.storage);
+  delete disk['']; a.load({}); b.load({}); a.setDay('2026-10-12', 'ferie');
+  assert(b.sync() && !b.sync() && !b.canUndo, 'due schede: la seconda prende i dati nuovi, una volta sola');
+  b.setDay('2026-10-13', 'ferie');
+  assert(JSON.stringify(JSON.parse(disk['']).ov) === '{"2026-10-12":"ferie","2026-10-13":"ferie"}', 'due schede: restano le modifiche di entrambe');
+  // Gennaio è uguale visto in fondo all'anno prima o nel suo anno
+  assert(JSON.stringify(b.months(2026, 14).slice(12)) === JSON.stringify(b.months(2027).slice(0, 2)), 'gennaio e febbraio uguali dai due anni');
+  setLimits(10, 3); setCountry('IT');
   // Calendario .ics: evento di un giorno intero che finisce il giorno dopo (anche a cavallo d'anno), righe CRLF
   const cal = toIcs([['2026-12-31', 'Ferie']], '20261010T000000Z');
   assert(cal.includes('\r\nDTSTART;VALUE=DATE:20261231\r\nDTEND;VALUE=DATE:20270101\r\n') && cal.endsWith('END:VCALENDAR\r\n'), 'ics: 31 dicembre');

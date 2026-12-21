@@ -31,7 +31,7 @@ try {
   await cdp('Page.enable'); await cdp('Runtime.enable'); await cdp('Log.enable');
   await cdp('Browser.setDownloadBehavior', { behavior: 'allow', downloadPath: profile });
   // Data finta; alert = errore (nessun controllo lo aspetta); confirm = sì (Importa, Reset tutto)
-  await cdp('Page.addScriptToEvaluateOnNewDocument', { source: `{const R=Date,T=new R(2026,9,10,10).getTime();
+  await cdp('Page.addScriptToEvaluateOnNewDocument', { source: `{const R=Date;let T=new R(2026,9,10,10).getTime(); window.setNow=(...a)=>{T=new R(...a).getTime()};
     class D extends R{constructor(...a){a.length?super(...a):super(T)} static now(){return T}} Date=D;
     window.alert=m=>console.error('alert: '+m); window.confirm=()=>true;}` });
   // Prima apertura: nessun dato salvato, tranne lingua, paese e suoni, per non dipendere dal browser
@@ -79,7 +79,7 @@ try {
   check('tutti i venerdì di ottobre in smart', await js(`['02', '09', '16', '23', '30'].every(d => document.querySelector('#grid [data-key="2026-10-' + d + '"]').dataset.state === 'smart')`));
   check('smart solo in ottobre', await state('2026-09-25') !== 'smart' && await state('2026-11-06') !== 'smart');
   // Quota di ottobre ridotta a 4 con −: i 5 venerdì fissi la superano, il mese va in rosso; poi si annulla tutto
-  await js(`for (let i = 0; i < 6; i++) document.querySelector('#grid [data-step="9:-1"]').click()`); await sleep(300);
+  await js(`for (let i = 0; i < 6; i++) document.querySelector('#grid [data-step="2026-10:-1"]').click()`); await sleep(300);
   const octCount = await js(`document.querySelector('#current').classList.contains('over') && document.querySelector('#current .count').textContent`);
   check('ottobre in rosso sopra la quota ridotta', String(octCount).startsWith('smart 5/4'), octCount);
   await js(`for (let i = 0; i < 6; i++) document.getElementById('undo').click()`); await sleep(300);
@@ -87,7 +87,7 @@ try {
 
   // EXPORT: calendario .ics di ottobre e dati .json
   await js(`document.getElementById('ics').click()`); await sleep(300);
-  await js(`{ const d = document.getElementById('icsDlg'); document.getElementById('icsMonth').value = '9'; d.returnValue = 'ok'; d.close() }`);
+  await js(`{ const d = document.getElementById('icsDlg'); document.getElementById('icsMonth').value = '2026-10'; d.returnValue = 'ok'; d.close() }`);
   const ics = await downloaded('smart-move-2026-10.ics');
   const nEvents = await js(`[...document.querySelectorAll('#grid [data-key^="2026-10-"]')].filter(b => b.dataset.state.startsWith('smart') || b.dataset.state === 'ferie').length`);
   check('ics: un evento per ogni smart e ferie', ics.split('BEGIN:VEVENT').length - 1 === nEvents, nEvents);
@@ -108,9 +108,10 @@ try {
   check('lingua inglese', await js(`document.documentElement.lang + '|' + document.querySelector('#tutorial h2').textContent + '|' + document.querySelector('#current .count').textContent`) === 'en|How it works|WFH 10/10 · off 1');
   await select('lang', 'it'); await sleep(400);
   await select('country', 'US'); await sleep(700);
-  check('festività US: Thanksgiving festivo, Pasquetta no', await state('2026-11-26') === undefined && await state('2026-04-06') !== undefined);
+  // Pasquetta è in un mese finito, congelato con le festività italiane: resta festiva; l'8 dicembre no
+  check('festività US: Thanksgiving festivo, 8 dicembre no, mesi finiti uguali', await state('2026-11-26') === undefined && await state('2026-12-08') !== undefined && await state('2026-04-06') === undefined);
   await select('country', 'IT'); await sleep(700);
-  check('festività IT: Pasquetta festiva', await state('2026-04-06') === undefined);
+  check('festività IT: 8 dicembre festivo', await state('2026-12-08') === undefined);
 
   // Pagina fino ai bordi (barra dei gesti di Android, tacca dell'iPhone): viewport-fit=cover e fissi lontani dalle zone di sistema
   check('viewport-fit=cover', (await js(`document.querySelector('meta[name="viewport"]').content`)).includes('viewport-fit=cover'));
@@ -130,6 +131,34 @@ try {
   await js(`document.getElementById('theme').click()`); await sleep(200);
   const theme = await js(`document.documentElement.dataset.theme`);
   check('tema forzato con il suo theme-color', ['light', 'dark'].includes(theme) && await js(`[...document.querySelectorAll('meta[name="theme-color"]')].map(m => m.dataset.theme + ':' + m.media).join()`) === (theme === 'dark' ? 'light:not all,dark:all' : 'light:all,dark:not all'), theme);
+
+  // DUE SCHEDE: un'altra pagina dello stesso sito (qui un iframe) salva una ferie: questa la mostra, e salvando non la cancella
+  await js(`{ const f = document.createElement('iframe'); document.body.append(f); const s = f.contentWindow.localStorage, d = JSON.parse(s.getItem('smartmove.v1'));
+    d.ov['2026-11-16'] = 'ferie'; s.setItem('smartmove.v1', JSON.stringify(d)); }`); await sleep(400);
+  check('due schede: arriva la modifica dell\'altra', await state('2026-11-16') === 'ferie');
+  await pick('2026-11-17', '[data-set="ferie"]');
+  check('due schede: salvando restano entrambe', await js(`{ const o = JSON.parse(localStorage.getItem('smartmove.v1')).ov; o['2026-11-16'] + o['2026-11-17'] }`) === 'ferieferie');
+  await js(`document.querySelector('iframe').remove()`);
+
+  // PAGINA LASCIATA APERTA E MESI FINITI: passa il tempo, la pagina torna in primo piano
+  const months = `[...document.querySelectorAll('#grid .month:not([hidden]) h2')].map(h => h.textContent).join()`;
+  const statesOf = k => js(`[...document.querySelectorAll('#grid [data-key^="${k}-"]')].map(b => b.dataset.state).join()`);
+  const go = async (...d) => { await js(`setNow(${d.join()}); dispatchEvent(new Event('focus'))`); await sleep(400); };
+  const oct = await statesOf('2026-10');
+  await go(2026, 11, 21, 10);
+  check('cambio del giorno: oggi è il 21 dicembre', await js(`document.querySelector('#grid .today').dataset.key`) === '2026-12-21');
+  check('a dicembre si vedono tre mesi', await js(months) === 'Dicembre,Gennaio 2027,Febbraio 2027', await js(months));
+  await pick('2027-01-11', '[data-set="ferie"]');
+  await js(`document.querySelector('#grid [data-step="2027-01:-1"]').click()`); await sleep(300);
+  check('gennaio dell\'anno dopo si modifica da qui', await state('2027-01-11') === 'ferie' && await js(`JSON.parse(localStorage.getItem('smartmove.v1')).mq['2027-01']`) === 9);
+  await js(`document.querySelector('.seg [value="weekend"]').click()`); await sleep(300);
+  check('mesi finiti: cambiare schema non li tocca', await statesOf('2026-10') === oct && !(await js(`!!document.querySelector('#grid [data-step^="2026-10"]')`)));
+  await js(`document.querySelector('.seg [value="alterni"]').click()`); await sleep(1000);
+  await go(2027, 0, 1, 10);
+  check('Capodanno: passa al 2027', await js(`document.getElementById('year').textContent + document.querySelector('#current h2').textContent`) === '2027Gennaio' && await state('2027-01-11') === 'ferie');
+  // Si torna al 10 ottobre, coi dati di prima, per i controlli dopo
+  await js(`document.querySelector('#grid [data-reset="2027-01"]').click()`); await go(2026, 9, 10, 10);
+  await js(`document.getElementById('year').textContent === '2027' && document.getElementById('prev').click()`); await sleep(300);
 
   // EFFETTI VETRO (accesi all'inizio): su Chromium la lente piega lo sfondo; la pillola dello schema ha la copia delle scritte,
   // anche dopo il cambio di lingua; l'interruttore li spegne tutti (anche le sfocature) e la scelta resta salvata
@@ -179,6 +208,11 @@ try {
   // Il service worker controlla la pagina (ricaricata dopo la registrazione) e ha salvato la copia dei file
   check('service worker attivo', await js(`!!navigator.serviceWorker.controller`));
   check('service worker: copia di app.js in cache', await js(`caches.open('smart-move').then(c => c.match('js/app.js')).then(r => !!r)`));
+  // La copia si aggiorna a ogni visita: al posto di un file ne metto uno vecchio, e ricaricando deve tornare quello del sito
+  await js(`caches.open('smart-move').then(c => c.put('js/plan.js', new Response('vecchio')))`);
+  // (clearBrowserCache: ricaricando subito, Chromium riuserebbe i file che ha in memoria senza passare dal service worker)
+  await cdp('Network.enable'); await cdp('Network.clearBrowserCache'); await cdp('Page.reload'); await sleep(2000);
+  check('service worker: copia aggiornata ricaricando', await js(`caches.open('smart-move').then(c => c.match('js/plan.js')).then(r => r.text()).then(t => t.includes('planMonth'))`));
   // COMPONENTI: niente blu pieno; nelle finestre l'azione principale è vetro col testo blu, "Annulla" e "No" col testo normale
   const cs = (sel, p) => js(`getComputedStyle(document.querySelector('${sel}'))['${p}']`);
   const glassBg = await cs('#icsDlg button[value=""]', 'backgroundColor');

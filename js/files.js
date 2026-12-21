@@ -4,7 +4,7 @@
 import { toIcs } from './ics.js';
 import { store, prefs, mKey } from './store.js';
 import { L, MONTHS, cap } from './lang.js';
-import { view } from './calendar.js';
+import { shownMonths } from './calendar.js';
 
 // Fa scaricare un file di testo con il nome dato
 function download(name, type, text) {
@@ -36,15 +36,15 @@ function initBackup() {
 }
 
 // ---------- Calendario del mese (.ics) ----------
-// La finestra #icsDlg chiede il mese (dell'anno mostrato) e il testo degli eventi, poi scarica smart (fissati
+// La finestra #icsDlg chiede il mese (tra quelli mostrati) e il testo degli eventi, poi scarica smart (fissati
 // e proposti) e ferie di quel mese come smart-move-AAAA-MM.ics. I testi scelti restano in smartmove.v1.ics per la volta dopo.
 function initIcs() {
   const dlg = document.getElementById('icsDlg'), month = document.getElementById('icsMonth'),
         smartIn = document.getElementById('icsSmart'), ferieIn = document.getElementById('icsFerie');
   document.getElementById('ics').addEventListener('click', () => {
-    const now = new Date(), { year } = view;
-    month.innerHTML = MONTHS.map((n, m) => `<option value="${m}">${cap(n)} ${year}</option>`).join('');
-    month.value = year === now.getFullYear() ? now.getMonth() : 0; // di base il mese corrente
+    const now = new Date(), list = shownMonths(), cur = mKey(now.getFullYear(), now.getMonth());
+    month.innerHTML = list.map(x => `<option value="${x.k}">${cap(MONTHS[x.m])} ${x.y}</option>`).join('');
+    month.value = list.some(x => x.k === cur) ? cur : list[0].k; // di base il mese corrente
     let t = {};
     try { t = JSON.parse(prefs.get('ics')) || {}; } catch {}
     smartIn.value = typeof t.smart === 'string' ? t.smart : '';
@@ -58,7 +58,7 @@ function initIcs() {
     // Campo vuoto → il testo suggerito (placeholder)
     const smart = smartIn.value.trim() || smartIn.placeholder, ferie = ferieIn.value.trim() || ferieIn.placeholder;
     // I giorni li legge dalla griglia già disegnata da render(), in ordine di data
-    const ym = mKey(view.year, +month.value);
+    const ym = month.value;
     const days = [...document.querySelectorAll(`#grid [data-key^="${ym}-"]`)]
       .filter(b => b.dataset.state.startsWith('smart') || b.dataset.state === 'ferie')
       .map(b => [b.dataset.key, b.dataset.state === 'ferie' ? ferie : smart]);
