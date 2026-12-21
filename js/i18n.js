@@ -28,7 +28,7 @@ export const EN = {
   t2: '<b>Click a day</b> and pick from the menu: <b>WFH</b>, <b>office</b>, <b>time off</b> or <b>automatic</b> (the page decides). Days with no mark are office days. Working weekends? Saturdays and Sundays can be marked too.',
   t3: "The month's remaining WFH days <b>rearrange themselves</b> around time off and fixed days.",
   t4: "Each month's counter shows how many WFH days you're using. Want <b>fewer</b>? Press <b>−</b> next to the month's counter; <b>+</b> brings them back.",
-  t5: 'When you open the page you see the current month and the next ones; <b>past months</b> are hidden: show them with the button above the calendar.',
+  t5: 'When you open the page you see the current month and the next ones; <b>past months</b> are hidden: show them with the button above the calendar. They stay as they were even if you change pattern or limits; you can still correct single days.',
   t6: '<b>Going on a trip?</b> Mark your time off, then set the days around it as WFH (e.g. the Friday before and the Monday after).',
   t7: 'Public holidays of the chosen country (in the <b>settings</b>) are already excluded. Mark <b>local holidays</b> as time off.',
   t8: `<span data-mode="alterni">Prefer long weekends? Choose <b>Near the weekend</b> at the top.</span>

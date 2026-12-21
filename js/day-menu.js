@@ -16,20 +16,23 @@ let menuKey; // giorno a cui si riferisce il menu aperto
 const refocus = selector => document.querySelector(selector)?.focus();
 export const focusDay = key => refocus(`[data-key="${key}"]`);
 
+// "2026-10" → [2026, 9]: anno e mese (da 0) come li vuole lo store
+const ym = k => [+k.slice(0, 4), +k.slice(5) - 1];
+
 // ---------- Click sui mesi ----------
 // Un solo gestore per tutti i click ("event delegation"): invece di collegare ~365 pulsanti,
 // si guarda cosa è stato cliccato tramite gli attributi data-*.
 function onDayClick(e) {
-  const t = e.target, { year } = view;
+  const t = e.target;
   if (t.dataset.key) { play('click'); return openMenu(t); } // click su un giorno: si sceglie dal menu
   if (t.dataset.step) {
     // − / + sul mese: + più acuto, − più grave
-    const [m, d] = t.dataset.step.split(':').map(Number);
-    store.stepMonthQuota(year, m, d);
+    const [k, delta] = t.dataset.step.split(':'), d = +delta; // "2026-10:-1"
+    store.stepMonthQuota(...ym(k), d);
     play(d > 0 ? 'pop7' : 'pop2', 0.4);
     render(); refocus(`[data-step="${t.dataset.step}"]`);
   } else if (t.dataset.reset) {
-    store.resetMonth(year, +t.dataset.reset);
+    store.resetMonth(...ym(t.dataset.reset));
     play('whoosh', 0.3);
     render(); refocus(`[data-reset="${t.dataset.reset}"]`);
   }

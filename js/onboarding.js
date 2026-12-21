@@ -57,7 +57,8 @@ export function initOnboarding() {
   next.addEventListener('click', () => { if (step === panes.length - 1) onboard.close(); else go(step + 1); play('whoosh', 0.2); });
   document.getElementById('obFerie').addEventListener('click', addFerie);
   // Chiusura (Inizia o Esc): onboarding visto per sempre, anteprima svuotata
-  onboard.addEventListener('close', () => { prefs.set('tutorial', '1'); preview.replaceChildren(); });
+  // render(): da adesso i mesi finiti si congelano, con le regole appena scelte
+  onboard.addEventListener('close', () => { prefs.set('tutorial', '1'); preview.replaceChildren(); render(); });
 }
 
 // Alla prima visita (onboarding mai chiuso) lo apre in automatico

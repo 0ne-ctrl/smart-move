@@ -15,17 +15,23 @@ const FILES = ['./', 'index.html', 'style.css', 'manifest.webmanifest',
   'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png'];
 
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)));
+  // cache: 'reload' = scaricati davvero dal sito, non dalla cache normale del browser (che può averli vecchi di qualche minuto)
+  e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' })))));
   self.skipWaiting(); // il nuovo service worker entra in funzione subito, senza aspettare che si chiudano le schede
 });
 self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
 
 self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET' || !e.request.url.startsWith(self.location.origin)) return;
-  const net = fetch(e.request).then(res => {
+  // I video e le immagini di docs/ non fanno parte dell'app: niente copia (sono decine di MB)
+  if (new URL(e.request.url).pathname.includes('/docs/')) return;
+  // cache: 'no-cache' = chiede sempre al sito se il file è cambiato (se è uguale la risposta è vuota e veloce). Senza, per qualche
+  // minuto dopo un push la cache del browser darebbe moduli vecchi insieme alla pagina nuova, e la pagina si romperebbe
+  const net = fetch(e.request, { cache: 'no-cache' }).then(res => {
     // Copia aggiornata nella cache (solo risposte riuscite). waitUntil: il browser non ferma il service worker
     // (su telefono lo fa subito dopo la risposta) prima che la copia sia scritta
-    if (res.ok) e.waitUntil(caches.open(CACHE).then(c => c.put(e.request, res.clone())));
+    // Il clone va fatto subito: dopo l'attesa di caches.open la pagina sta già leggendo la risposta e non si può più copiare
+    if (res.ok) { const copy = res.clone(); e.waitUntil(caches.open(CACHE).then(c => c.put(e.request, copy))); }
     return res;
   });
   // Resta vivo finché la rete ha finito, anche se la pagina ha già avuto la copia salvata (rete lenta, sotto)

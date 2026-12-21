@@ -84,7 +84,9 @@ export const dowOf = wi => ((wi % 5) + 5) % 5;
 //   quota smart da fare in questo mese (di solito QUOTA, meno se l'utente l'ha ridotta con −)
 //   mode  'alterni' = smart e ufficio a giorni alterni, settimane lun-mer-ven / mar-gio (vedi alterna());
 //         'weekend' = smart attaccati a weekend, festivi, ferie e altri smart (blocchi lunghi fuori ufficio)
-export function planMonth(y, m, ov, flip, prev = [], quota = QUOTA, mode = 'alterni') {
+//   fz    mese finito e congelato (vedi freeze): { q, w, s: [giorni proposti], h: [festivi] }. Se c'è non si sceglie niente:
+//         valgono i giorni, i festivi e il massimo settimanale di allora, con sopra le scelte a mano
+export function planMonth(y, m, ov, flip, prev = [], quota = QUOTA, mode = 'alterni', fz = null) {
   // 1) Crea la lista dei giorni del mese con il loro stato iniziale.
   //    Date.UTC(y, m + 1, 0) = "giorno 0 del mese dopo" = ultimo giorno di questo mese → n = quanti giorni ha.
   const hol = holidays(y), days = [], n = new Date(Date.UTC(y, m + 1, 0)).getUTCDate();
@@ -92,7 +94,7 @@ export function planMonth(y, m, ov, flip, prev = [], quota = QUOTA, mode = 'alte
     const key = iso(y, m, d), wi = wIndex(y, m, d);
     // Ordine di priorità: weekend (salvo smart/ufficio/ferie scelti a mano) → festivo → scelta manuale → altrimenti "auto"
     if (wi === null) days.push(['smart', 'office', 'ferie'].includes(ov[key]) ? { d, key, wi: wiAny(y, m, d), state: ov[key] } : { d, key, wi, state: 'weekend' });
-    else days.push({ d, key, wi, state: hol.has(key) ? 'holiday' : ov[key] || 'auto' });
+    else days.push({ d, key, wi, state: (fz ? fz.h.includes(d) : hol.has(key)) ? 'holiday' : ov[key] || 'auto' });
   }
 
   // 2) Contatore degli smart per settimana: perWeek[numero settimana] = quanti smart.
@@ -115,14 +117,20 @@ export function planMonth(y, m, ov, flip, prev = [], quota = QUOTA, mode = 'alte
 
   // 3) Scelta degli smart da proporre, con lo schema scelto
   const left = quota - smart.length;
-  const picked = mode === 'alterni'
+  const picked = fz ? days.filter(x => x.state === 'auto' && fz.s.includes(x.d)) : mode === 'alterni'
     ? alterna(y, m, days, ov, prev, after, left, perWeek, flip)
     : vicinoWeekend(y, days, ov, prev, left, perWeek);
   picked.forEach(x => { x.state = 'smart-auto'; count(x.wi); });
 
   // 4) Segnala gli smart in settimane oltre il massimo (può succedere solo con smart fissati a mano)
-  days.forEach(x => { x.over = x.state.startsWith('smart') && perWeek[week(x.wi)] > WEEK_MAX; });
+  days.forEach(x => { x.over = x.state.startsWith('smart') && perWeek[week(x.wi)] > (fz ? fz.w : WEEK_MAX); });
   return days;
+}
+// Fotografia di un mese già pianificato (days da planMonth), da conservare quando il mese è finito:
+//   q = quota e w = massimo a settimana di allora, s = giorni proposti, h = festivi
+export function freeze(days, q) {
+  const of = state => days.filter(x => x.state === state).map(x => x.d);
+  return { q, w: WEEK_MAX, s: of('smart-auto'), h: of('holiday') };
 }
 
 // ============================================================
@@ -278,13 +286,13 @@ export function ferieRange(from, to = from) {
 }
 // Giorni fissi ogni settimana, mese per mese (1 = lunedì … 5 = venerdì):
 //   wd = sempre in ufficio, ws = sempre in smart, es. { "2026-10": [5] } = ogni venerdì di ottobre 2026
-// Restituisce una copia di ov con "office" o "smart" su ognuno di quei giorni, da dicembre dell'anno prima a gennaio
-// di quello dopo (render() guarda anche le settimane a cavallo). Le scelte del singolo giorno in ov vincono.
+// Restituisce una copia di ov con "office" o "smart" su ognuno di quei giorni, per l'anno y, quello prima e quello dopo
+// (Store.months parte dall'anno prima e può arrivare ai primi mesi di quello dopo). Le scelte del singolo giorno in ov vincono.
 // Per planMonth uno smart fisso è uguale a uno smart segnato a mano: conta nella quota e nella settimana.
 export function withWeekly(ov, wd, y, ws = {}) {
   if (!Object.keys(wd).length && !Object.keys(ws).length) return ov;
   const out = {};
-  for (let t = Date.UTC(y - 1, 11, 1); t <= Date.UTC(y + 1, 0, 31); t += 864e5) {
+  for (let t = Date.UTC(y - 1, 0, 1); t <= Date.UTC(y + 1, 11, 31); t += 864e5) {
     const d = new Date(t), k = d.toISOString().slice(0, 10), g = d.getUTCDay(), mk = k.slice(0, 7);
     if (wd[mk]?.includes(g)) out[k] = 'office';
     else if (ws[mk]?.includes(g)) out[k] = 'smart';
