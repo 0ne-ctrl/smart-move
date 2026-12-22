@@ -40,9 +40,9 @@ WFH days per month and max per week (10 and 3 by default), even in weeks split b
 <p align="center"><img src="docs/en/onboarding.png" width="420" alt="First step of the guide: language, public holidays, WFH days per month and max per week"></p>
 
 ### Mark your time off
-The plan recalculates itself. Click a day and choose: automatic, WFH, office or time off. Time off and public holidays don't reduce the month's quota.
+The plan recalculates itself. Click a day and choose: automatic, WFH, office or time off. For a longer break there's **several days off…**: pick the last day, weekends are skipped. Time off and public holidays don't reduce the month's quota.
 
-<p align="center"><img src="docs/en/menu.png" width="420" alt="Day menu: automatic, WFH, office, time off, office every Wednesday in October, WFH every Wednesday in October, following months too"></p>
+<p align="center"><img src="docs/en/menu.png" width="420" alt="Day menu: automatic, WFH, office, time off, several days off, office every Wednesday in October, WFH every Wednesday in October, following months too"></p>
 
 ### Two patterns
 - **Alternate days**: WFH and office on alternate days, Mon-Wed-Fri / Tue-Thu weeks, avoiding back-to-back WFH days and (as far as the quota allows) back-to-back office days; with fewer WFH days, office days are spread across the month.

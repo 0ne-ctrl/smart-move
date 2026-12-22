@@ -110,6 +110,19 @@ try {
   check('a dicembre la voce non c\'è', await js(`getComputedStyle(document.getElementById('toDec')).display`) === 'none');
   await js(`document.getElementById('menu').hidePopover()`);
 
+  // FERIE PER PIÙ GIORNI: dal menu di giovedì 5 novembre fino a martedì 10; il weekend si salta, un solo annulla le toglie
+  await js(`document.querySelector('#grid [data-key="2026-11-05"]').click()`); await sleep(200);
+  await js(`document.getElementById('toRange').click()`); await sleep(300);
+  check('ferie per più giorni: si apre dal giorno cliccato', await js(`[document.getElementById('ferieDlg').open, document.getElementById('feFrom').value, document.activeElement.id].join()`) === 'true,2026-11-05,feTo');
+  await js(`document.getElementById('feFrom').value = '2026-11-07'; document.getElementById('feTo').value = '2026-11-08'; document.getElementById('feMark').click()`); await sleep(200);
+  check('solo weekend: lo dice e resta aperta', await js(`document.getElementById('ferieDlg').open && document.getElementById('feMsg').textContent`).then(t => String(t).startsWith('In quel periodo non ci sono')));
+  await js(`document.getElementById('feFrom').value = '2026-11-05'; document.getElementById('feTo').value = '2026-11-10'; document.getElementById('feMark').click()`); await sleep(700);
+  const novFerie = () => js(`[...document.querySelectorAll('#grid [data-key^="2026-11"][data-state="ferie"]')].map(b => +b.textContent).join()`);
+  check('periodo segnato senza il weekend, finestra chiusa', await novFerie() === '5,6,9,10' && !(await js(`document.getElementById('ferieDlg').open`)));
+  check('focus sul giorno da cui sei partito', await js(`document.activeElement.dataset.key`) === '2026-11-05');
+  await js(`document.getElementById('undo').click()`); await sleep(700);
+  check('periodo annullato in un colpo', await novFerie() === '');
+
   // COPIA COME TESTO: finto clipboard, prima che funziona e poi che rifiuta
   await js(`Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async t => { window.copied = t; } } });
     document.getElementById('ics').click(); document.getElementById('icsMonth').value = '2026-10'; document.getElementById('icsCopy').click()`); await sleep(300);

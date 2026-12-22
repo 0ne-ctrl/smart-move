@@ -398,7 +398,7 @@ button.d:active { background: color-mix(in srgb, var(--print) 18%, transparent);
 /* Stato attuale del giorno: tinto, come la scelta attiva */
 #menu [aria-current="true"] { --press: var(--tint-bg); color: var(--tint); font-weight: 600; }
 /* Giorno fisso: separato dagli stati, con la spunta quando la regola è attiva */
-#menu :is([data-weekly], #toDec)[hidden] { display: none; } /* quando non servono (vedi openMenu e showWeekly) */
+#menu button[hidden] { display: none; } /* quando non servono (vedi openMenu e showWeekly) */
 /* Le due voci (ufficio ogni…, smart ogni…) stanno sotto una sola riga di separazione */
 #menu [data-weekly="office"] { margin-top: 13px; position: relative; overflow: visible; }
 #menu [data-weekly="office"]::before { content: ''; position: absolute; left: 12px; right: 12px; top: -7px; height: 1px; background: var(--highlight); }
@@ -450,7 +450,7 @@ dialog form button, .nav button { font: inherit; font-weight: 600; padding: 8px 
 /* Easter egg: tutto il resto della pagina oscurato */
 #car::backdrop { background: rgb(1 11 26 / .75); }
 /* "No", "Annulla" e "Indietro": testo normale, non blu come il pulsante principale */
-#car button[value="no"], #icsDlg button[value=""], #obBack { color: var(--text); font-weight: 400; }
+#car button[value="no"], dialog button[value=""], #obBack { color: var(--text); font-weight: 400; }
 /* ============================================================
    ONBOARDING (#onboard): procedura a passi, solo alla prima apertura
    ============================================================ */

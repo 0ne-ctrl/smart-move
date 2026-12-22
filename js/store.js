@@ -198,7 +198,7 @@ export class Store {
     else delete this.ov[key];
     this.save();
   }
-  // Segna come ferie i giorni dati (passo ferie dell'onboarding)
+  // Segna come ferie i giorni dati (un periodo, da js/ferie.js)
   markFerie(keys) { keys.forEach(k => this.ov[k] = 'ferie'); this.save(); }
   // Accende o spegne la regola fissa (kind = "smart" o "office") per il giorno della settimana di key, solo nel suo mese
   // o (toDec) anche nei successivi fino a dicembre: se in qualche mese manca la accende in tutti, se c'è in tutti la spegne.

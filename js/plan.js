@@ -271,7 +271,7 @@ function alterna(y, m, days, ov, prev, after, left, base, flip) {
 }
 
 // Giorni lavorativi (non weekend, non festivi) tra due date "AAAA-MM-GG", estremi compresi:
-// sono quelli da segnare come ferie nell'onboarding. Date al contrario vengono scambiate;
+// sono quelli da segnare come ferie (js/ferie.js). Date al contrario vengono scambiate;
 // al massimo un anno, per non bloccare la pagina con date assurde.
 export function ferieRange(from, to = from) {
   if (to < from) [from, to] = [to, from];

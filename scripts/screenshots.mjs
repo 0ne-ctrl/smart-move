@@ -60,9 +60,9 @@ try {
       writeFileSync(ROOT + 'icons/og.png', await capture('png'));
       await load({ lang, w: 1280, h: 760 }); // di nuovo la pagina, per il menu qui sotto
     }
-    // menu di mercoledì 28, nell'ultima riga: più in alto il menu esce dal ritaglio del mese
+    // menu di mercoledì 28, nell'ultima riga: più in alto il menu esce dal ritaglio del mese (24px di margine)
     await js(`document.querySelector('[data-key="2026-10-28"]').click()`); await sleep(1200);
-    writeFileSync(dir + 'menu.png', await capture('png', await rect('#current', 16)));
+    writeFileSync(dir + 'menu.png', await capture('png', await rect('#current', 24)));
     await load({ lang, w: 1280, h: 760 });
     await js(`document.getElementById('ics').click()`); await sleep(1200);
     writeFileSync(dir + 'export.png', await capture('png', await rect('#icsDlg')));

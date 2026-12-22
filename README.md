@@ -40,9 +40,9 @@ Smart al mese e massimo a settimana (di base 10 e 3), anche nelle settimane a ca
 <p align="center"><img src="docs/onboarding.png" width="420" alt="Primo passo della guida: giorni di smart al mese e massimo a settimana"></p>
 
 ### Segna le ferie
-Il piano si ricalcola da solo. Clicca un giorno e scegli: automatico, smart, ufficio o ferie. Le ferie e i festivi non riducono la quota del mese.
+Il piano si ricalcola da solo. Clicca un giorno e scegli: automatico, smart, ufficio o ferie. Per una vacanza intera c'è **ferie per più giorni…**: scegli l'ultimo giorno e i weekend si saltano da soli. Le ferie e i festivi non riducono la quota del mese.
 
-<p align="center"><img src="docs/menu.png" width="420" alt="Menu di un giorno: automatico, smart, ufficio, ferie, ufficio ogni mercoledì di ottobre, smart ogni mercoledì di ottobre, anche nei mesi dopo"></p>
+<p align="center"><img src="docs/menu.png" width="420" alt="Menu di un giorno: automatico, smart, ufficio, ferie, ferie per più giorni, ufficio ogni mercoledì di ottobre, smart ogni mercoledì di ottobre, anche nei mesi dopo"></p>
 
 ### Due schemi
 - **Giorni alterni**: smart e ufficio a giorni alterni, settimane lun-mer-ven / mar-gio, evitando due smart di fila e (finché la quota lo permette) due giorni di fila in ufficio; con meno smart i giorni in ufficio si distribuiscono nel mese.
