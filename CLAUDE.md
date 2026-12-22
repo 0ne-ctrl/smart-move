@@ -26,9 +26,9 @@ Sito statico senza dipendenze né build, a moduli ES: va aperto via http (`pytho
 - `js/store.js`: dati dell'utente (`Store`, istanza `store`) e `prefs`, unico punto che tocca `localStorage`.
 - `js/i18n.js` (testi inglesi e testi scritti dal JavaScript), `js/lang.js` (lingua attuale), `js/audio.js`.
 - `js/calendar.js`: `render()` ridisegna tutto a ogni modifica. `js/day-menu.js`: click e tastiera sui giorni, menu.
-- `js/legend.js`, `js/files.js`, `js/onboarding.js`, `js/settings.js`; `js/app.js` avvia tutto e contiene la barra in alto.
+- `js/legend.js`, `js/files.js`, `js/ferie.js` (ferie da un intervallo di date, usato anche dall'onboarding), `js/onboarding.js`, `js/settings.js`; `js/app.js` avvia tutto e contiene la barra in alto.
 - `js/test.js`: `selfTest()`. `sw.js`: service worker "prima la rete", con una copia per l'uso offline.
-- Le dipendenze vanno in una sola direzione: `store` → `lang`/`audio` → `calendar` → `day-menu`/`onboarding` → `settings` → `app`. Nessun modulo fa qualcosa all'import, salvo leggere elementi del DOM.
+- Le dipendenze vanno in una sola direzione: `store` → `lang`/`audio` → `calendar` → `ferie` → `day-menu`/`onboarding` → `settings` → `app`. Nessun modulo fa qualcosa all'import, salvo leggere elementi del DOM.
 
 ## Quando aggiungi qualcosa
 - **Un testo nell'HTML**: `data-i18n` e la voce in `EN` (`js/i18n.js`). I testi scritti dal JavaScript vanno in `T.it` e `T.en`.

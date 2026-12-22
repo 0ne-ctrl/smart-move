@@ -6,6 +6,7 @@ import { store, dayOf } from './store.js';
 import { L, MONTHS, DAYS } from './lang.js';
 import { play } from './audio.js';
 import { view, render } from './calendar.js';
+import { openFerie } from './ferie.js';
 
 const menu = document.getElementById('menu');
 let menuKey; // giorno a cui si riferisce il menu aperto
@@ -78,6 +79,7 @@ function openMenu(b) {
   // Con l'onboarding aperto il resto della pagina è inerte: il menu deve stare dentro la finestra
   const onboard = document.getElementById('onboard');
   (onboard.open ? onboard : document.body).append(menu);
+  document.getElementById('toRange').hidden = onboard.open; // lì i periodi si segnano nel passo delle ferie
   menu.showPopover();
   place(b);
   menu.querySelector('[aria-current="true"]').focus();
@@ -107,6 +109,7 @@ function place(b) {
 function onMenuClick(e) {
   // "Anche nei mesi dopo" cambia solo le due voci sopra: il menu resta aperto, si sceglie poi quale
   if (e.target.closest('#toDec')) { toDec = !toDec; showWeekly(); return play('switch'); }
+  if (e.target.closest('#toRange')) { hideMenu(); openFerie(menuKey); return play('click'); }
   const wb = e.target.closest('[data-weekly]');
   if (wb) {
     store.toggleWeekly(menuKey, wb.dataset.weekly, toDec);
@@ -129,6 +132,7 @@ export function initDayMenu() {
   menu.addEventListener('beforetoggle', e => {
     if (e.newState === 'closed' && menu.contains(document.activeElement)) setTimeout(focusDay);
   });
+  document.getElementById('ferieDlg').addEventListener('close', focusDay); // anche da lì si torna sul giorno
   // capture: prende anche lo scorrimento dentro una finestra (es. l'onboarding su telefono), che non arriva alla pagina
   addEventListener('scroll', hideMenu, { passive: true, capture: true });
   for (const id of ['grid', 'preview']) {

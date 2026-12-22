@@ -10,7 +10,7 @@ const CACHE = 'smart-move';
 const FILES = ['./', 'index.html', 'style.css', 'manifest.webmanifest',
   'js/app.js', 'js/plan.js', 'js/holidays.js', 'js/i18n.js', 'js/sounds.js', 'js/ics.js', 'js/glass.js',
   'js/store.js', 'js/lang.js', 'js/audio.js', 'js/calendar.js', 'js/day-menu.js', 'js/legend.js', 'js/files.js',
-  'js/onboarding.js', 'js/settings.js',
+  'js/ferie.js', 'js/onboarding.js', 'js/settings.js',
   'fonts/titillium-web-400.woff2', 'fonts/titillium-web-600.woff2', 'fonts/titillium-web-700.woff2',
   'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png'];
 

@@ -25,7 +25,7 @@ const EN = {
   t1: `The page suggests <b><span data-q="month">10</span> WFH days a month</b> by itself, at most <b><span data-q="week">3</span> a week</b>,
       <span data-mode="alterni">alternating with office days. If the alternation is the wrong way round, press <b>Swap weeks</b>.</span>
       <span data-mode="weekend">close to weekends, holidays and time off.</span>`,
-  t2: '<b>Click a day</b> to choose WFH, office, time off or automatic (the page decides): the other WFH days move by themselves. Days with no mark are office days.',
+  t2: '<b>Click a day</b> to choose WFH, office, time off or automatic (the page decides): the other WFH days move by themselves. For a longer break choose <b>several days off</b>. Days with no mark are office days.',
   t3: '<b>Fixed day:</b> in the same menu, <b>office every…</b> and <b>WFH every…</b> apply to the whole month, or until December if you first turn on <b>following months too</b>.',
   t4: 'Want fewer WFH days in a month? Press <b>−</b> next to its name. <b>Reset</b> removes all your choices for that month.',
   t5: 'Public holidays are already excluded. Mark <b>local holidays</b> as time off.',
@@ -79,7 +79,7 @@ const EN = {
   ob3Weekly: `Have a <b>fixed office day</b>, like the Tuesday meeting? Click one of those days and choose
       <b>office every Tuesday in…</b>, at the bottom of the menu: it applies to that month, or until December if you first turn on <b>following months too</b>. With <b>WFH every Tuesday in…</b> it's always at home instead (it counts toward the quota).`,
   ob4: 'Any time off already?',
-  ob4Text: 'Mark it now, so your WFH days arrange themselves around it. For a <b>local holiday</b> the first field is enough. You can skip this step and do it later from the calendar.',
+  ob4Text: 'Mark it now, so your WFH days arrange themselves around it. For a <b>local holiday</b> the first field is enough. You can skip this step and do it later from the menu of any day.',
   from: 'from',
   to: 'to (optional)',
   obFerie: 'Mark as time off',
@@ -90,6 +90,11 @@ const EN = {
   ob5Ics: `Want your WFH days in your calendar too? The <b>calendar</b> icon at the top downloads a month as an .ics file,
       to import into Google, Outlook or Apple Calendar.`,
   back: 'Back',
+
+  // Ferie di più giorni
+  feHead: 'Several days off',
+  feText: 'Weekends and public holidays in between are skipped.',
+  feTo: 'to',
 
   // Esporta in calendario
   icsHead: 'Export a month',
@@ -116,6 +121,7 @@ const EN = {
   mSmart: '<i class="smart"></i>WFH',
   mOffice: '<i class="office"></i>office',
   mFerie: '<i class="ferie"></i>time off',
+  mRange: '<i class="ferie"></i>several days off…',
   mToDec: 'following months too',
 };
 

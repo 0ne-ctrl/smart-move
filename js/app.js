@@ -7,8 +7,9 @@
 //   lang.js       lingua attuale                  audio.js      suoni (calcolati da sounds.js)
 //   calendar.js   disegno dei mesi (render)       day-menu.js   click e tastiera sui giorni, menu del giorno
 //   legend.js     legenda in basso                files.js      Esporta/Importa e calendario .ics
-//   onboarding.js prima apertura                  settings.js   impostazioni
-//   glass.js      effetti vetro                   test.js       autoverifica (solo in locale)
+//   ferie.js      ferie da un intervallo di date  onboarding.js prima apertura
+//   settings.js   impostazioni                    glass.js      effetti vetro
+//   test.js       autoverifica (solo in locale)
 // ============================================================
 import { store, prefs, KEY } from './store.js';
 import { L, startLang, browserCountry, setLang, showLang } from './lang.js';
@@ -17,6 +18,7 @@ import { view, render } from './calendar.js';
 import { initDayMenu, hideMenu } from './day-menu.js';
 import { initLegend } from './legend.js';
 import { initFiles } from './files.js';
+import { initFerie } from './ferie.js';
 import { initOnboarding, openOnboardingIfFirst } from './onboarding.js';
 import { initSettings } from './settings.js';
 import { glassUp } from './glass.js';
@@ -48,6 +50,7 @@ glassUp(); // riflessi e lenti (js/glass.js), solo a effetti accesi
 initLegend();
 initDayMenu();
 initFiles();
+initFerie();
 initOnboarding();
 
 // ============================================================

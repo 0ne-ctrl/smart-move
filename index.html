@@ -113,7 +113,7 @@
     <li data-i18n="t1">La pagina propone da sola <b><span data-q="month">10</span> smart al mese</b>, massimo <b><span data-q="week">3</span> a settimana</b>,
       <span data-mode="alterni">alternati ai giorni in ufficio. Se l'alternanza è al contrario, premi <b>Inverti settimane</b>.</span>
       <span data-mode="weekend">vicino a weekend, festivi e ferie.</span></li>
-    <li data-i18n="t2"><b>Clicca un giorno</b> per scegliere smart, ufficio, ferie o automatico (decide la pagina): gli altri smart si spostano da soli. I giorni senza segno sono in ufficio.</li>
+    <li data-i18n="t2"><b>Clicca un giorno</b> per scegliere smart, ufficio, ferie o automatico (decide la pagina): gli altri smart si spostano da soli. Per una vacanza scegli <b>ferie per più giorni</b>. I giorni senza segno sono in ufficio.</li>
     <li data-i18n="t3"><b>Giorno fisso:</b> nello stesso menu, <b>ufficio ogni…</b> e <b>smart ogni…</b> valgono per tutto il mese, o fino a dicembre se prima accendi <b>anche nei mesi dopo</b>.</li>
     <li data-i18n="t4">Vuoi meno smart in un mese? Premi <b>−</b> accanto al suo nome. <b>Reset</b> toglie tutte le tue scelte di quel mese.</li>
     <li data-i18n="t5">Le festività nazionali sono già escluse. Il <b>patrono</b> segnalo come ferie.</li>
@@ -199,7 +199,7 @@
 
   <section class="pane">
     <h2 tabindex="-1" data-i18n="ob4">Hai già delle ferie?</h2>
-    <p class="help" data-i18n="ob4Text">Segnale ora, così gli smart si organizzano attorno. Per il <b>patrono</b> basta il primo campo. Puoi saltare questo passo e farlo dopo dal calendario.</p>
+    <p class="help" data-i18n="ob4Text">Segnale ora, così gli smart si organizzano attorno. Per il <b>patrono</b> basta il primo campo. Puoi saltare questo passo e farlo dopo dal menu di un giorno.</p>
     <div class="range">
       <label><span data-i18n="from">dal</span> <input type="date" id="obFrom"></label>
       <label><span data-i18n="to">al (facoltativo)</span> <input type="date" id="obTo"></label>
@@ -238,6 +238,19 @@
   <form method="dialog"><button value="" data-i18n="cancel">Annulla</button> <button value="ok" autofocus data-i18n="download">Scarica</button></form>
 </dialog>
 
+<!-- Ferie di più giorni: si apre dal menu del giorno, col periodo che parte da lì (vedi js/ferie.js).
+     "Segna come ferie" chiude solo se ha segnato qualcosa, altrimenti dice perché. -->
+<dialog id="ferieDlg" aria-labelledby="ferieTitle">
+  <h2 id="ferieTitle" data-i18n="feHead">Ferie per più giorni</h2>
+  <p class="help" data-i18n="feText">Weekend e festivi in mezzo si saltano da soli.</p>
+  <div class="range">
+    <label><span data-i18n="from">dal</span> <input type="date" id="feFrom"></label>
+    <label><span data-i18n="feTo">al</span> <input type="date" id="feTo"></label>
+  </div>
+  <p class="help" id="feMsg" aria-live="polite"></p>
+  <form method="dialog"><button value="" data-i18n="cancel">Annulla</button> <button type="button" id="feMark" data-i18n="obFerie">Segna come ferie</button></form>
+</dialog>
+
 <!-- Easter egg: si apre cliccando 10 volte il titolo (vedi fondo di js/app.js).
      closedby="none": niente Esc né click fuori, si chiude solo con "Sì" o "No". -->
 <dialog id="car" closedby="none">
@@ -263,6 +276,8 @@
   <button data-set="office" data-i18n="mOffice"><i class="office"></i>ufficio</button>
   <button data-set="smart" data-i18n="mSmart"><i class="smart"></i>smart</button>
   <button data-set="ferie" data-i18n="mFerie"><i class="ferie"></i>ferie</button>
+  <!-- Apre #ferieDlg: un periodo intero, a partire da questo giorno -->
+  <button id="toRange" data-i18n="mRange"><i class="ferie"></i>ferie per più giorni…</button>
   <!-- Giorno fisso: tutti i giorni della settimana come questo sempre in ufficio o sempre in smart (testo e aria-pressed da showWeekly) -->
   <button data-weekly="office"><i class="office"></i><span></span></button>
   <button data-weekly="smart"><i class="smart"></i><span></span></button>
