@@ -86,6 +86,12 @@ try {
   check('tutti i venerdì di ottobre in smart', await js(`['02', '09', '16', '23', '30'].every(d => document.querySelector('#grid [data-key="2026-10-' + d + '"]').dataset.state === 'smart')`));
   check('smart solo in ottobre', await state('2026-09-25') !== 'smart' && await state('2026-11-06') !== 'smart');
   // Quota di ottobre ridotta a 4 con −: i 5 venerdì fissi la superano, il mese va in rosso; poi si annulla tutto
+  // "Reset" si vede solo nei mesi toccati; usato sparisce, e il focus va sul giorno del mese
+  const resetShown = k => js(`getComputedStyle(document.querySelector('#grid [data-reset="${k}"]')).visibility`);
+  check('reset: visibile a ottobre, non a dicembre mai toccato', await resetShown('2026-10') === 'visible' && await resetShown('2026-12') === 'hidden');
+  await js(`document.querySelector('#grid [data-step="2026-12:-1"]').click(); { const b = document.querySelector('#grid [data-reset="2026-12"]'); b.focus(); b.click(); }`); await sleep(300);
+  check('reset usato: sparisce e il focus resta nel mese', await resetShown('2026-12') === 'hidden' && (await js(`document.activeElement.dataset.key`))?.startsWith('2026-12-'));
+  await js(`document.getElementById('undo').click(); document.getElementById('undo').click()`); await sleep(300);
   await js(`for (let i = 0; i < 6; i++) document.querySelector('#grid [data-step="2026-10:-1"]').click()`); await sleep(300);
   const octCount = await js(`document.querySelector('#current').classList.contains('over') && document.querySelector('#current .count').textContent`);
   check('ottobre in rosso sopra la quota ridotta', String(octCount).startsWith('smart 5/4'), octCount);

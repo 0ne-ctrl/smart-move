@@ -172,7 +172,9 @@ function selfTest() {
   st3.toggleWeekly('2026-10-09', 'smart', true); st3.toggleWeekly('2026-10-09', 'smart', true);
   assert(!Object.keys(st3.ws).length, 'store: spento in tutti i mesi');
   setLimits(10, 3); setCountry('US');
+  assert(st.touched('2026-10') && st.touched('2026-11') && !st.touched('2026-12'), 'store: mesi toccati (giorni fissi)');
   st.stepMonthQuota(2026, 9, -1); st.resetMonth(2026, 9);
+  assert(!st.touched('2026-10') && st.touched('2026-11'), 'store: dopo il reset il mese non è più toccato');
   assert(!st.ws['2026-10'] && !st.mq['2026-10'] && st.wd['2026-11'], 'store: reset del mese toglie quota ridotta e giorni fissi solo di quel mese');
   st.undo(); st.undo();
   assert(st.ws['2026-10'].join() === '2' && !st.mq['2026-10'] && st.undos.length === 4, 'store: undo');

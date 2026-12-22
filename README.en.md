@@ -75,6 +75,8 @@ node js/test.js          # logic tests: no "Assertion failed" = all good
 node scripts/smoke.mjs   # UI check in headless Chromium (flatpak): PASS/FAIL for each flow
 ```
 
+The same tests run on GitHub on every pull request (`.github/workflows/test.yml`).
+
 - `js/plan.js`: the algorithm that picks the days (pure, no DOM); `js/holidays.js`: each country's public holidays
 - `js/app.js`: startup and top bar; each part of the interface has its own file in `js/` (`store.js` saved data, `calendar.js` drawing the months); `js/i18n.js`: English texts (Italian lives in `index.html`)
 - `video/`: the vertical trailer, made with [Remotion](https://www.remotion.dev/), with music and sound effects synthesized in code (instructions in `video/README.md`, in Italian)

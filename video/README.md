@@ -19,6 +19,12 @@ La GIF del README ora viene dal promo v2 (`../video-v2`, composizioni `DemoV2Wid
 - `src/scenes/`: domanda → logo → demo in 5 momenti → chiusura
 - `src/i18n.ts`: tutte le scritte, in italiano e inglese (la lingua arriva dalla prop `lang` della composizione)
 
+## Note per chi ci lavora
+
+Progetto Remotion a parte (React, ha le sue dipendenze; in git senza `node_modules`, `out` e `public/sfx`): trailer `SmartMovePromo`, verticale 1080×1920, ~32 s (17 battute), montato sulla musica: 1 battito = 14 fotogrammi (`video/src/timing.ts`, da tenere uguale a `BEAT` e `BARS` in `scripts/suoni.mjs`; `Root.tsx` usa `END`; ogni composizione esiste anche in inglese, `SmartMovePromoEN`/`SmartMoveDemoEN`, con tutte le scritte in `video/src/i18n.ts`). Scene: domanda → drop con logo → demo con un solo calendario fisso, in 5 momenti da 2 battute (limiti scelti con −/+ e smart che cadono, ferie, due schemi, giorno fisso in ufficio, export in calendario) → chiusura. `video/src/plan.ts` importa la logica da `../../js/plan.js` (`allowJs` in `video/tsconfig.json`) e aggiunge solo i tipi, `withWeekly` (l'ufficio fisso ripetuto su tutti i mesi, come serve al video), `monthPlan` e `pickOrder`. Se cambi la firma di `planMonth` o `withWeekly`, aggiorna il cast dei tipi lì. I comandi Node vanno lanciati nel distrobox `video-box` (Node 22, con accelerazione GPU: `--gl=angle`):
+`distrobox enter video-box -- bash -lc 'cd "…/Smart Move/video" && npx remotion studio'` (anteprima) oppure `npx remotion render SmartMovePromo out/smart-move.mp4`.
+Musica ed effetti sonori sono sintetizzati da `video/scripts/suoni.mjs` (`node scripts/suoni.mjs` → `video/public/sfx/*.wav`, nessun campione esterno; i `.wav` non sono in git, si rigenerano); dopo un nuovo render copiare il video in `docs/trailer.mp4` (linkato dal README; la versione inglese in `docs/trailer-en.mp4`, linkata da `README.en.md`, con gli screenshot inglesi in `docs/en/`); i momenti e i volumi stanno negli `<Audio>` di `Promo.tsx` e delle scene.
+
 Per alcune aziende Remotion richiede una licenza: [condizioni](https://github.com/remotion-dev/remotion/blob/main/LICENSE.md).
 
 Licenze: il codice di questa cartella è MIT come il resto del repo (`../LICENSE`); il font Titillium Web in `public/fonts/` è sotto SIL OFL (`public/fonts/OFL.txt`).
