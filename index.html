@@ -108,27 +108,20 @@
      <form method="dialog"> fa sì che il pulsante "Ho capito" chiuda la finestra senza JavaScript. -->
 <dialog id="tutorial">
   <h2 data-i18n="tHead">Come funziona</h2>
-  <ol>
-    <li data-i18n="t1">Ogni mese hai <b><span data-q="month">10</span> giorni di smart</b>, massimo <b><span data-q="week">3</span> a settimana</b>: la pagina li propone in automatico,<!-- il testo giusto lo mostra render() in base al menu Smart -->
-      <span data-mode="alterni">alternando smart e ufficio (settimane <b>lun‑mer‑ven</b> e <b>mar‑gio</b>): evita due smart di fila e, finché la quota lo permette, anche due giorni di fila in ufficio. Se la quota non basta, i giorni in ufficio si distribuiscono nel mese, senza buchi lunghi.</span>
-      <span data-mode="weekend">prima su <b>lunedì e venerdì</b>, poi attaccati a festivi, ferie e altri smart, per stare più giorni di fila lontano dall'ufficio.</span></li>
-    <li data-i18n="t2"><b>Clicca un giorno</b> e scegli dal menu: <b>smart</b>, <b>ufficio</b>, <b>ferie</b> o <b>automatico</b> (decide la pagina). I giorni senza segno sono in ufficio. Lavori nel weekend? Anche sabato e domenica si possono segnare.</li>
-    <li data-i18n="t3">Gli smart rimasti nel mese si <b>ridistribuiscono da soli</b> attorno a ferie e giorni fissati.</li>
-    <li data-i18n="t4">Il contatore di ogni mese ti dice quanti smart stai usando. Vuoi farne <b>meno</b>? Premi <b>−</b> accanto al contatore del mese; <b>+</b> li rimette.</li>
-    <li data-i18n="t5">All'apertura vedi il mese corrente e i successivi; i <b>mesi passati</b> sono nascosti: li apri col pulsante sopra il calendario. Restano com'erano anche se cambi schema o limiti; puoi correggere i singoli giorni.</li>
-    <li data-i18n="t6"><b>Devi partire per un viaggio?</b> Segna le ferie, poi fissa come smart i giorni attaccati (es. il venerdì prima e il lunedì dopo).</li>
-    <li data-i18n="t7">Le festività nazionali del paese scelto (nelle <b>impostazioni</b>) sono già escluse. Il <b>patrono</b> segnalo come ferie.</li>
-    <li data-i18n="t8"><span data-mode="alterni">Preferisci weekend lunghi? In alto scegli <b>Vicino al weekend</b>.</span>
-      <span data-mode="weekend">Preferisci smart distanziati? In alto scegli <b>Giorni alterni</b>.</span></li>
-    <li data-i18n="t9">Hai un <b>giorno fisso in ufficio</b> (es. la riunione del martedì)? Clicca uno di quei giorni e scegli <b>ufficio ogni martedì di…</b>:
-      vale per quel mese. Se prima accendi <b>anche nei mesi dopo</b>, vale fino a dicembre. Allo stesso modo, <b>smart ogni venerdì di…</b> fissa un giorno sempre da casa (conta nella quota). Per un'eccezione, scegli un altro stato su quel singolo giorno.</li>
-    <li data-i18n="t11">Sbagliato qualcosa? La <b>freccia</b> in alto (o <b>Ctrl+Z</b>) annulla l'ultima modifica.</li>
-    <li data-i18n="t12">Da tastiera: <b>Tab</b> passa da un mese all'altro, le <b>frecce</b> si spostano tra i giorni, <b>Invio</b> apre il menu.</li>
-    <li data-i18n="t10" data-mode="alterni">Se l'alternanza è al contrario, premi <b>"Inverti settimane"</b>.</li>
-  </ol>
-  <p class="help" data-i18n="icsHelp">Vuoi gli smart nel tuo calendario? L'icona del <b>calendario</b> in alto scarica smart e ferie di un mese
-    come file .ics, da importare in Google, Outlook o Apple Calendar. Se poi cambi il piano, scaricalo e importalo di nuovo.
-    Da lì puoi anche copiare il mese come testo, per mandarlo a qualcuno.</p>
+  <ul>
+    <!-- delle frasi con data-mode render() mostra solo quella dello schema scelto -->
+    <li data-i18n="t1">La pagina propone da sola <b><span data-q="month">10</span> smart al mese</b>, massimo <b><span data-q="week">3</span> a settimana</b>,
+      <span data-mode="alterni">alternati ai giorni in ufficio. Se l'alternanza è al contrario, premi <b>Inverti settimane</b>.</span>
+      <span data-mode="weekend">vicino a weekend, festivi e ferie.</span></li>
+    <li data-i18n="t2"><b>Clicca un giorno</b> per scegliere smart, ufficio, ferie o automatico (decide la pagina): gli altri smart si spostano da soli. I giorni senza segno sono in ufficio.</li>
+    <li data-i18n="t3"><b>Giorno fisso:</b> nello stesso menu, <b>ufficio ogni…</b> e <b>smart ogni…</b> valgono per tutto il mese, o fino a dicembre se prima accendi <b>anche nei mesi dopo</b>.</li>
+    <li data-i18n="t4">Vuoi meno smart in un mese? Premi <b>−</b> accanto al suo nome. <b>Reset</b> toglie tutte le tue scelte di quel mese.</li>
+    <li data-i18n="t5">Le festività nazionali sono già escluse. Il <b>patrono</b> segnalo come ferie.</li>
+    <li data-i18n="t6">L'icona del <b>calendario</b> scarica un mese per Google, Outlook o Apple Calendar, o lo copia come testo.</li>
+    <li data-i18n="t7">I <b>mesi passati</b> restano com'erano: li apri dal pulsante sopra il calendario.</li>
+    <li data-i18n="t8">Sbagliato qualcosa? La <b>freccia</b> (o <b>Ctrl+Z</b>) annulla l'ultima modifica.</li>
+  </ul>
+  <p class="help" data-i18n="tKeys">Da tastiera: <b>Tab</b> cambia mese, le <b>frecce</b> cambiano giorno, <b>Invio</b> apre il menu.</p>
   <form method="dialog"><button autofocus data-i18n="gotIt">Ho capito</button></form>
 </dialog>
 
@@ -166,14 +159,14 @@
 
 <!-- Onboarding: procedura a passi, si apre da sola alla prima visita (o dopo "Reset tutto").
      Ogni scelta viene applicata e salvata subito: il calendario dietro si aggiorna mentre si sceglie.
-     Deve stare prima di #grid: vedi il ripristino del focus in onDayClick. -->
+     Deve stare prima di #grid: vedi focusDay in js/day-menu.js. -->
 <dialog id="onboard" aria-label="Configurazione iniziale" data-i18n="onboard">
   <div class="dots" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><span id="obStep"></span></div>
 
   <section class="pane">
     <h2 tabindex="-1" data-i18n="ob1">Benvenuto in Smart Move</h2>
     <p class="help" data-i18n="ob1Text">La pagina propone da sola i giorni di smart di tutto l'anno. Tu dille le regole del tuo lavoro: il mese qui sotto cambia mentre scegli.</p>
-    <!-- Lingua e paese delle festività: di base dal browser, si cambiano qui o nella guida -->
+    <!-- Lingua e paese delle festività: di base dal browser, si cambiano qui o nelle impostazioni -->
     <div class="range"><label><span data-i18n="lang">Lingua</span> <select class="lang"><option value="it">Italiano</option><option value="en">English</option></select></label>
       <label><span data-i18n="country">Festività nazionali</span> <select class="country"></select></label></div>
     <div class="stepper"><span data-i18n="obQuota">Giorni di smart al mese</span>
@@ -219,7 +212,7 @@
     <h2 tabindex="-1" data-i18n="ob5">Tutto pronto</h2>
     <p data-i18n="ob5Summary"><b><span data-q="month">10</span> smart al mese</b>, massimo <b><span data-q="week">3</span> a settimana</b>,
       <span data-mode="alterni">a giorni alterni</span><span data-mode="weekend">vicino al weekend</span>.</p>
-    <p class="help" data-i18n="ob5Text">Lo schema si cambia in alto quando vuoi, limiti e lingua nelle <b>impostazioni</b>. Il pulsante <b>?</b> riapre la guida completa.</p>
+    <p class="help" data-i18n="ob5Text">Lo schema si cambia in alto quando vuoi, limiti e lingua nelle <b>impostazioni</b>. Il pulsante <b>?</b> apre la guida.</p>
     <p class="help" data-i18n="ob5Ics">Vuoi gli smart anche nel tuo calendario? L'icona del <b>calendario</b> in alto scarica un mese come file .ics,
       da importare in Google, Outlook o Apple Calendar.</p>
   </section>

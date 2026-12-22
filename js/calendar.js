@@ -45,7 +45,11 @@ export function render(picked) {
   setTabStops(grid);
   animateChanges(grid, was, picked);
   fillPreview();
-  if (attr) box.querySelector(`[${attr}="${at.getAttribute(attr)}"]`)?.focus({ preventScroll: true });
+  if (attr) {
+    let b = box.querySelector(`[${attr}="${at.getAttribute(attr)}"]`);
+    if (b?.hidden) b = b.closest('.month').querySelector('[tabindex="0"]'); // "Reset" appena usato sparisce: si va sul giorno del mese
+    b?.focus({ preventScroll: true });
+  }
 }
 
 // ---------- Barra in alto e testi che dipendono dallo stato ----------
@@ -89,11 +93,12 @@ function monthHtml({ y, m, k, days, q, w, frozen }, today) {
   const offset = (new Date(Date.UTC(y, m, 1)).getUTCDay() + 6) % 7;
   // −/+ solo nei mesi non ancora finiti: in quelli congelati non c'è più niente da proporre
   const step = frozen ? '' : `<span class="step"><button data-step="${k}:-1" aria-label="${L.less(mName)}" title="${L.lessT}" aria-disabled="${q <= 0}">−</button><button data-step="${k}:1" aria-label="${L.more(mName)}" title="${L.moreT}" aria-disabled="${q >= QUOTA}">+</button></span>`;
+  // "Reset" solo se c'è qualcosa da togliere (nascosto tiene il suo posto, così −/+ non si spostano sotto il dito).
   // I mesi dell'anno dopo, in fondo, portano anche l'anno nel nome
   return `<div class="month ${cls} ${past ? 'past' : ''}" ${current ? 'id="current"' : ''} ${hide ? 'hidden' : ''}><div class="mh"><h2>${cap(mName)}${y === view.year ? '' : ' ' + y}</h2>
       <span class="count ${nSmart < q ? 'under' : ''}">${L.count(nSmart, q, nFerie, overWeek && w)}</span>
       <span class="ctl">${step}
-      <button class="reset" data-reset="${k}" aria-label="${L.resetM(mName)}">${L.reset}</button></span></div><div class="days">`
+      <button class="reset" data-reset="${k}" ${store.touched(k) ? '' : 'hidden'} aria-label="${L.resetM(mName)}">${L.reset}</button></span></div><div class="days">`
     + DOW.map(x => `<span class="dow">${x}</span>`).join('')
     + '<span></span>'.repeat(offset)
     + days.map(x => dayHtml(x, mName, today.key)).join('')

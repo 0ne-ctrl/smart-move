@@ -22,22 +22,17 @@ const EN = {
 
   // Guida "?"
   tHead: 'How it works',
-  t1: `Every month you get <b><span data-q="month">10</span> WFH days</b>, at most <b><span data-q="week">3</span> a week</b>: the page suggests them automatically,
-      <span data-mode="alterni">alternating WFH and office (<b>Mon‑Wed‑Fri</b> and <b>Tue‑Thu</b> weeks): no two WFH days in a row and, as far as the quota allows, no two office days in a row either. If the quota is lower, office days are spread across the month, without long gaps.</span>
-      <span data-mode="weekend">first on <b>Mondays and Fridays</b>, then next to holidays, time off and other WFH days, for longer stretches away from the office.</span>`,
-  t2: '<b>Click a day</b> and pick from the menu: <b>WFH</b>, <b>office</b>, <b>time off</b> or <b>automatic</b> (the page decides). Days with no mark are office days. Working weekends? Saturdays and Sundays can be marked too.',
-  t3: "The month's remaining WFH days <b>rearrange themselves</b> around time off and fixed days.",
-  t4: "Each month's counter shows how many WFH days you're using. Want <b>fewer</b>? Press <b>−</b> next to the month's counter; <b>+</b> brings them back.",
-  t5: 'When you open the page you see the current month and the next ones; <b>past months</b> are hidden: show them with the button above the calendar. They stay as they were even if you change pattern or limits; you can still correct single days.',
-  t6: '<b>Going on a trip?</b> Mark your time off, then set the days around it as WFH (e.g. the Friday before and the Monday after).',
-  t7: 'Public holidays of the chosen country (in the <b>settings</b>) are already excluded. Mark <b>local holidays</b> as time off.',
-  t8: `<span data-mode="alterni">Prefer long weekends? Choose <b>Near the weekend</b> at the top.</span>
-      <span data-mode="weekend">Prefer spread-out WFH days? Choose <b>Alternate days</b> at the top.</span>`,
-  t9: `Have a <b>fixed office day</b> (e.g. the Tuesday meeting)? Click one of those days and choose <b>office every Tuesday in…</b>:
-      it applies to that month. Turn on <b>following months too</b> first and it applies until December. Likewise, <b>WFH every Friday in…</b> sets a day always at home (it counts toward the quota). For an exception, pick another state on that single day.`,
-  t11: 'Made a mistake? The <b>arrow</b> at the top (or <b>Ctrl+Z</b>) undoes the last change.',
-  t12: 'With the keyboard: <b>Tab</b> moves from month to month, the <b>arrows</b> move between days, <b>Enter</b> opens the menu.',
-  t10: 'If the alternation is the wrong way round, press <b>"Swap weeks"</b>.',
+  t1: `The page suggests <b><span data-q="month">10</span> WFH days a month</b> by itself, at most <b><span data-q="week">3</span> a week</b>,
+      <span data-mode="alterni">alternating with office days. If the alternation is the wrong way round, press <b>Swap weeks</b>.</span>
+      <span data-mode="weekend">close to weekends, holidays and time off.</span>`,
+  t2: '<b>Click a day</b> to choose WFH, office, time off or automatic (the page decides): the other WFH days move by themselves. Days with no mark are office days.',
+  t3: '<b>Fixed day:</b> in the same menu, <b>office every…</b> and <b>WFH every…</b> apply to the whole month, or until December if you first turn on <b>following months too</b>.',
+  t4: 'Want fewer WFH days in a month? Press <b>−</b> next to its name. <b>Reset</b> removes all your choices for that month.',
+  t5: 'Public holidays are already excluded. Mark <b>local holidays</b> as time off.',
+  t6: 'The <b>calendar</b> icon downloads a month for Google, Outlook or Apple Calendar, or copies it as text.',
+  t7: '<b>Past months</b> stay as they were: open them with the button above the calendar.',
+  t8: 'Made a mistake? The <b>arrow</b> (or <b>Ctrl+Z</b>) undoes the last change.',
+  tKeys: 'With the keyboard: <b>Tab</b> changes month, the <b>arrows</b> change day, <b>Enter</b> opens the menu.',
   // Impostazioni
   setHead: 'Settings',
   tLang: 'Language and holidays',
@@ -55,9 +50,6 @@ const EN = {
   export: 'Export',
   import: 'Import',
   done: 'Done',
-  icsHelp: `Want your WFH days in your calendar? The <b>calendar</b> icon at the top downloads a month's WFH days and time off
-    as an .ics file, to import into Google, Outlook or Apple Calendar. If you change the plan later, download and import it again.
-    From there you can also copy the month as text, to send it to someone.`,
   resetHelp: '<b>Reset all</b> deletes time off, fixed days and limits and reopens the initial setup.',
   resetAll: 'Reset all',
   source: 'Source code and feedback on <a href="https://github.com/0ne-ctrl/smart-move">GitHub</a>.',
@@ -94,7 +86,7 @@ const EN = {
   ob5: 'All set',
   ob5Summary: `<b><span data-q="month">10</span> WFH days a month</b>, at most <b><span data-q="week">3</span> a week</b>,
       <span data-mode="alterni">on alternate days</span><span data-mode="weekend">near the weekend</span>.`,
-  ob5Text: 'You can change the pattern at the top whenever you like, limits and language in the <b>settings</b>. The <b>?</b> button reopens the full guide.',
+  ob5Text: 'You can change the pattern at the top whenever you like, limits and language in the <b>settings</b>. The <b>?</b> button opens the guide.',
   ob5Ics: `Want your WFH days in your calendar too? The <b>calendar</b> icon at the top downloads a month as an .ics file,
       to import into Google, Outlook or Apple Calendar.`,
   back: 'Back',

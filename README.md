@@ -75,6 +75,8 @@ node js/test.js          # test della logica: nessun "Assertion failed" = tutto 
 node scripts/smoke.mjs   # prova dell'interfaccia in Chromium headless (flatpak): PASS/FAIL per ogni flusso
 ```
 
+Gli stessi test girano da soli su GitHub a ogni pull request (`.github/workflows/test.yml`).
+
 - `js/plan.js`: l'algoritmo che sceglie i giorni (puro, senza DOM); `js/holidays.js` le festività di ogni paese
 - `js/i18n.js`: i testi in inglese (l'italiano sta in `index.html`)
 - `js/app.js`: avvio e barra in alto; in `js/` ogni pezzo dell'interfaccia ha il suo file (`store.js` i dati salvati, `calendar.js` il disegno dei mesi)

@@ -72,7 +72,8 @@
    ============================================================ */
 /* Larghezze calcolate includendo bordo e padding (evita sorprese nei layout) */
 * { box-sizing: border-box; }
-body { margin: 0 auto; max-width: 1240px; padding: calc(40px + env(safe-area-inset-top)) calc(24px + env(safe-area-inset-right)) 64px calc(24px + env(safe-area-inset-left)); background: var(--bg); color: var(--text);
+/* In fondo 88px (più la barra dei gesti): spazio per la capsula della legenda, l'ultima riga di dicembre non le finisce sotto */
+body { margin: 0 auto; max-width: 1240px; padding: calc(40px + env(safe-area-inset-top)) calc(24px + env(safe-area-inset-right)) calc(88px + env(safe-area-inset-bottom)) calc(24px + env(safe-area-inset-left)); background: var(--bg); color: var(--text);
        font: 14px/1.6 "Titillium Web", "Helvetica Neue", system-ui, sans-serif;
        -webkit-font-smoothing: antialiased; }
 /* Sfondo sfumato: due aloni blu su fondo pieno, fissi mentre si scorre, con sopra una grana leggera
@@ -86,12 +87,11 @@ body::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-even
 /* Effetto vetro: fondo semitrasparente, bordo chiaro uguale su tutti i lati, ombra morbida tinta di blu.
    I mesi non sfocano: dietro c'è solo la sfumatura, e 12 sfocature costano a ogni scorrimento e animazione.
    La sfocatura resta dove passa sopra altro contenuto (legenda fissa, finestre, menu). */
-.month, dialog { background: var(--glass); } /* la legenda ha il vetro dei pulsanti */
-dialog { backdrop-filter: blur(18px) saturate(1.5); -webkit-backdrop-filter: blur(18px) saturate(1.5); }
+.month { background: var(--glass); } /* finestre e menu hanno --glass-strong, la legenda il vetro dei pulsanti */
 /* Numeri (contatori, anno, giorni) a cifre di uguale larghezza: le colonne restano allineate */
 #year, .count, .d, output { font-variant-numeric: tabular-nums; }
 /* Su telefono meno margine ai lati. env(safe-area-inset-*): zone dello schermo occupate dal sistema (tacca, barra dei gesti), 0 se non ce ne sono */
-@media (max-width: 640px) { body { padding: calc(24px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right)) 80px calc(16px + env(safe-area-inset-left)); } }
+@media (max-width: 640px) { body { padding-top: calc(24px + env(safe-area-inset-top)); padding-right: calc(16px + env(safe-area-inset-right)); padding-left: calc(16px + env(safe-area-inset-left)); } }
 
 /* Barra in alto, a griglia: sopra titolo e anno; sotto schema e "inverti settimane" a sinistra, icone a destra */
 header { display: grid; grid-template-columns: auto auto 1fr auto; align-items: center; gap: 16px 12px; margin-bottom: 28px;
@@ -102,7 +102,7 @@ h1 { grid-area: title; font-size: clamp(38px, 6vw, 60px); font-weight: 700; lett
 .logo-s { height: .69em; width: auto; vertical-align: baseline; margin-right: .03em; fill: currentColor; }
 /* Pulsanti della barra: vetro (fondo, bordo e stati nella sezione COMPONENTI più sotto) */
 header button { font: inherit; min-height: 32px; min-width: 32px; padding: 4px 12px; border-radius: var(--pill); color: var(--text); cursor: pointer; }
-/* Pulsanti con icona (frecce dell'anno, calendario, tema, suoni, guida): tutti quadrati della stessa misura */
+/* Pulsanti con icona (frecce dell'anno, annulla, calendario, impostazioni, guida): tutti quadrati della stessa misura */
 #prev, #next, #undo, #ics, #settings, #help { width: 32px; height: 32px; padding: 0; display: grid; place-items: center; }
 
 /* Anno: grande come il nome di un mese, è ciò che stai guardando; le frecce senza bordo finché non ci passi sopra */
@@ -113,7 +113,7 @@ header button { font: inherit; min-height: 32px; min-width: 32px; padding: 4px 1
 /* Schema: due segmenti dentro un solo contorno, quello scelto è una pillola di vetro tinto di blu (--tint-bg).
    I radio veri restano (tastiera e lettori di schermo) ma sono invisibili.
    Due colonne uguali (1fr 1fr: larghe quanto la scritta più lunga), così la pillola blu (::before) è metà dell'interno
-   e scorre da una metà all'altra come nel video (Demo.tsx: spring con damping 16, il testo cambia colore a metà corsa).
+   e scorre da una metà all'altra come nel video (Demo.tsx: spring con damping 16).
    2px di margine interno tra contorno e pillola: lo stesso anello di #flip premuto. */
 .seg { grid-area: seg; display: grid; grid-template-columns: 1fr 1fr; position: relative; margin: 0; padding: 2px; min-inline-size: 0;
        border-radius: var(--pill); }
@@ -122,11 +122,9 @@ header button { font: inherit; min-height: 32px; min-width: 32px; padding: 4px 1
                transition: translate .9s var(--seg-ease); }
 .seg:has([value="weekend"]:checked)::before { translate: 100%; }
 .seg .lens { display: none; }
-.seg legend { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .seg label { position: relative; display: flex; align-items: center; justify-content: center; padding: 2px 12px; min-height: 30px; gap: 6px; border-radius: var(--pill); /* + contorno e margine = 36px, come .tools e #flip; angoli concentrici: meno bordo + margine */
-             color: var(--text); white-space: nowrap; cursor: pointer; transition: color 0s .15s; } /* .15s: la pillola è a metà */
+             color: var(--text); background: var(--press, none); white-space: nowrap; cursor: pointer; transition: background-color .2s; }
 .seg input { position: absolute; opacity: 0; pointer-events: none; }
-.seg label { background: var(--press, none); transition: background-color .2s; }
 .seg label:has(:checked) { color: var(--tint); } /* niente grassetto: cambierebbe la larghezza della scritta a metà corsa */
 @media (prefers-reduced-motion: reduce) { .seg::before { transition: none; } } /* il "*" più sotto non prende i ::before */
 .seg label:has(:focus-visible) { outline: 2px solid var(--text); outline-offset: 2px; }
@@ -163,7 +161,7 @@ header button:disabled { opacity: .35; cursor: default; }
 /* Niente parola sola sull'ultima riga dei paragrafi */
 p, li, small { text-wrap: pretty; }
 
-/* Legenda: quadratini colorati (<i>) seguiti dalla descrizione */
+/* Legenda: segni colorati (<i>) seguiti dalla descrizione */
 .legend { display: flex; flex-wrap: wrap; gap: 6px 18px; margin-bottom: 28px; color: var(--muted); font-size: 13px; }
 /* Legenda della pagina: capsula di vetro che galleggia in basso al centro, fatta come gli altri pulsanti di vetro
    (stesso fondo --btn-glass, bordo --btn-edge, riflesso --rim, si illumina premuta o col mouse sopra: sezione COMPONENTI)
@@ -204,13 +202,10 @@ body > .legend:focus-visible .lg > span { max-width: 14em; }
                    max-width: calc(100% - 96px - env(safe-area-inset-left) - env(safe-area-inset-right)); font-size: 13px; }
   body > .legend.away { translate: 0 calc(100% + 24px); }
 }
-/* In fondo alla pagina c'è spazio per la capsula: l'ultima riga di dicembre non le finisce sotto */
-body { padding-bottom: calc(88px + env(safe-area-inset-bottom)); } /* più la barra dei gesti, se la pagina ci arriva sotto */
-/* Il quadratino usa gli stessi segni dei giorni (variabili --fill/--edge definite per ogni stato, più sotto).
-   Raggio ridotto in proporzione: con --r pieno su 14px diventava un cerchio, non la casella che rappresenta */
-/* Legenda: il festivo ha il bordo del suo numero rosso */
+/* I segni di legenda e menu sono quelli dei giorni, in piccolo (variabili --fill/--edge definite per ogni stato, più sotto).
+   Legenda: il festivo ha il bordo del suo numero rosso */
 .legend i.holiday { --edge: var(--holiday-text); }
-/* "automatico" nel menu: casella tratteggiata vuota, decide la pagina */
+/* "automatico" nel menu: segno tratteggiata vuota, decide la pagina */
 #menu [data-set="auto"] i { --edge: var(--muted); --dash: dashed; }
 .legend i, #menu i { display: inline-block; flex: none; width: 14px; height: 14px; border-radius: 50%; vertical-align: -2px; margin-right: 6px;
                     background: var(--fill, none); border: 1px var(--dash, solid) var(--edge, transparent); }
@@ -247,7 +242,7 @@ body { padding-bottom: calc(88px + env(safe-area-inset-bottom)); } /* più la ba
   :where(header button, .step button, .stepper button, .range button, .cards label, dialog form button, .nav button):hover { --press: var(--btn-glass-on); }
   :where(.tools button, #prev, #next, .seg label:not(:has(:checked)), #past, #menu button):hover { --press: var(--highlight); }
 }
-:where(header button, .tools button, .step button, .stepper button):disabled { --press: initial; }
+:where(header button):disabled { --press: initial; } /* solo "annulla", con niente da annullare */
 /* Link per saltare i comandi in alto con la tastiera: nascosto finché non riceve il focus */
 .skip { position: absolute; left: 16px; top: 8px; z-index: 2; padding: 6px 14px; border-radius: var(--pill);
         font-weight: 600; text-decoration: none; translate: 0 -200%; }
@@ -298,8 +293,8 @@ body { padding-bottom: calc(88px + env(safe-area-inset-bottom)); } /* più la ba
          background: var(--fill); border: 1px solid var(--edge, transparent); }
 .cnt i.mix { background: linear-gradient(90deg, var(--smart) 50%, var(--smart-auto) 50%); border-color: var(--smart); }
 .cnt i.ferie { width: 14px; height: 8px; vertical-align: 0; border-radius: var(--pill); }
-/* Testo che leggono solo i lettori di schermo (e che resta nel testo copiato) */
-.vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+/* Testo che leggono solo i lettori di schermo (e che resta nel testo copiato), e il titolo dello schema */
+.vh, .seg legend { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 /* Meno smart della quota nel mese: contatore ambra (quota non sfruttata) */
 .count.under { color: var(--warn); }
 .month.over .count { color: var(--over); font-weight: 600; }
@@ -310,13 +305,14 @@ body { padding-bottom: calc(88px + env(safe-area-inset-bottom)); } /* più la ba
 /* Al limite (0 o quota normale) il pulsante resta raggiungibile da tastiera ma appare spento */
 .step button[aria-disabled="true"] { opacity: .35; cursor: default; --press: initial; }
 .reset { font: inherit; font-size: 12px; font-weight: 600; border: 0; background: none; color: var(--tint); cursor: pointer; padding: 3px 0; margin: -3px 0; } /* alto 24px, stesso posto nel testo; testo blu senza fondo, il pulsante "semplice" di Glisse */
+.reset[hidden] { display: inline-block; visibility: hidden; } /* mese mai toccato: tiene il posto */
 .reset:active { opacity: .6; }
 @media (hover: hover) and (pointer: fine) { .reset:hover { text-decoration: underline; } }
 /* Su telefono tutto ciò che si tocca è alto almeno 40–44px, la misura comoda per il dito
    (barra in alto, −/+ e reset dei mesi, menu del giorno, finestre) */
 @media (max-width: 640px) {
   header button { min-height: 44px; }
-  #undo, #ics, #settings, #help { width: 44px; height: 44px; }
+  #ics, #settings, #help { width: 44px; height: 44px; }
   #prev, #next { width: 32px; height: 44px; }   /* strette: a 360px titolo e anno devono stare su una riga */
   .seg label { min-height: 42px; }              /* + contorno e margine interno = 48px, come .tools (44 + 2 + 2) */
   #flip { min-height: 48px; }
@@ -324,11 +320,9 @@ body { padding-bottom: calc(88px + env(safe-area-inset-bottom)); } /* più la ba
   .reset { padding: 12px 6px; margin: -12px -6px; } /* area da toccare più grande, stesso posto nel testo */
   #menu button, .toggle, .range button, .range input, .range select, dialog form button, .nav button { min-height: 44px; }
   .stepper button { width: 44px; height: 44px; }
-}
-/* Telefono: "annulla" esce dalla barra in alto e resta in basso a destra mentre scorri (lì non c'è Ctrl+Z).
-   Copre solo la colonna della domenica, la meno toccata; compare solo quando c'è qualcosa da annullare. */
-@media (max-width: 640px) {
-  /* vetro che galleggia sopra il calendario: sfoca quello che passa sotto, icona blu */
+  /* "Annulla" esce dalla barra in alto e resta in basso a destra mentre scorri (lì non c'è Ctrl+Z).
+     Copre solo la colonna della domenica, la meno toccata; compare solo quando c'è qualcosa da annullare.
+     Vetro che galleggia sopra il calendario: sfoca quello che passa sotto, icona blu */
   #undo { position: fixed; right: calc(16px + env(safe-area-inset-right)); bottom: calc(16px + env(safe-area-inset-bottom)); z-index: 2; width: 48px; height: 48px; border-radius: 50%; color: var(--tint);
           background-color: var(--press, var(--btn-glass)); border: 1px solid var(--btn-edge);
           backdrop-filter: blur(12px) saturate(1.6); -webkit-backdrop-filter: blur(12px) saturate(1.6);
@@ -352,8 +346,7 @@ body { padding-bottom: calc(88px + env(safe-area-inset-bottom)); } /* più la ba
 .d::before { content: ""; position: absolute; inset: 4px; z-index: -1; border-radius: 50%;
              background: var(--fill, none); border: 1px var(--dash, solid) var(--edge, transparent); }
 /* I giorni cliccabili sono <button>, i festivi sono <span> */
-button.d { cursor: pointer; scroll-margin-top: 80px; } /* non finire sotto la legenda fissa */
-button.d { transition: background-color .2s; }
+button.d { cursor: pointer; scroll-margin-bottom: 80px; /* con le frecce non finire sotto la legenda in basso */ transition: background-color .2s; }
 @media (hover: hover) and (pointer: fine) { button.d:hover { background: color-mix(in srgb, var(--print) 10%, transparent); } }
 button.d:active { background: color-mix(in srgb, var(--print) 18%, transparent); transition-duration: 0s; }
 /* Oggi: anello blu sottile (1,5px: non deve gridare più degli stati), un cerchio come i segni. Sta 1px dentro la casella,
@@ -365,9 +358,9 @@ button.d:active { background: color-mix(in srgb, var(--print) 18%, transparent);
 /* Un segno per ogni stato del giorno. Il nome della classe è lo stesso
    nome di stato usato nel JavaScript (vedi planMonth in js/plan.js).
    Ogni stato imposta solo variabili: --fill (fondo), --edge/--dash (bordo), --fg (numero);
-   le usano le caselle, la legenda e il fumetto. */
+   le usano le caselle, la legenda e il menu. */
 /* .auto (ufficio automatico): nessun segno, solo il numero (e niente voce in legenda) */
-.weekend { --fg: color-mix(in srgb, var(--muted) 85%, transparent); }  /* 85%: almeno 4,5:1 anche nel tema chiaro */  /* weekend: numero spento */
+.weekend { --fg: color-mix(in srgb, var(--muted) 85%, transparent); }  /* numero spento; 85%: almeno 4,5:1 anche nel tema chiaro */
 .holiday { --fill: var(--holiday); --fg: var(--holiday-text); font-weight: 700; }
 .smart-auto { --fill: var(--smart-auto); --edge: color-mix(in srgb, var(--smart-auto-text) 55%, transparent); --dash: dashed; --fg: var(--smart-auto-text); } /* a matita */
 .smart { --fill: var(--smart); --fg: var(--smart-text); font-weight: 700; }                     /* timbro */
@@ -427,10 +420,11 @@ label { color: var(--muted); }
 }
 
 /* ============================================================
-   TUTORIAL: <dialog> è la finestra modale nativa del browser
+   FINESTRE (guida, impostazioni, onboarding, calendario): <dialog> è la finestra modale nativa del browser
    ============================================================ */
 dialog { max-width: 460px; width: calc(100% - 32px); border: 1px solid var(--glass-edge); border-radius: var(--r);
-         background: var(--glass-strong); color: var(--text); padding: 28px;
+         background: var(--glass-strong); backdrop-filter: blur(18px) saturate(1.5); -webkit-backdrop-filter: blur(18px) saturate(1.5);
+         color: var(--text); padding: 28px;
          box-shadow: 0 24px 48px -16px rgb(1 11 26 / .35); } /* ombra tinta di navy, non nera */
 /* Le finestre entrano con un piccolo rimbalzo, lo sfondo dietro sfuma (all'apertura; la chiusura resta secca) */
 dialog[open] { animation: dlgIn .22s cubic-bezier(.3, 1.4, .5, 1); }
@@ -441,7 +435,7 @@ dialog[open]::backdrop { animation: fadeIn .2s ease-out; }
 /* ::backdrop è lo sfondo dietro la finestra aperta, leggermente sfocato */
 dialog::backdrop { background: rgb(1 11 26 / .45); backdrop-filter: blur(2px); }
 dialog h2 { margin: 0 0 16px; font-size: 24px; font-weight: 600; letter-spacing: -0.02em; }
-dialog ol { padding-left: 20px; margin: 0 0 20px; }
+dialog ul { padding-left: 20px; margin: 0 0 20px; }
 /* Titoli di sezione nella guida (es. "I tuoi dati") */
 dialog h3 { margin: 24px 0 6px; font-size: 17px; font-weight: 600; }
 dialog li { margin-bottom: 8px; }
@@ -451,12 +445,12 @@ dialog form { text-align: right; }
 /* Pulsanti in fondo alle finestre: se il contenuto scorre restano incollati in basso (-28px = margine interno della finestra) */
 dialog > form:last-child, #onboard .nav { position: sticky; bottom: -28px; margin: 0 -28px -28px; padding: 12px 28px 28px;
   background: var(--glass-strong); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); }
-/* Pulsante principale: vetro col testo blu (sezione COMPONENTI) */
-dialog form button { font: inherit; font-weight: 600; padding: 8px 18px; border-radius: var(--pill); cursor: pointer; }
+/* Pulsanti in fondo: vetro, il principale col testo blu (sezione COMPONENTI) */
+dialog form button, .nav button { font: inherit; font-weight: 600; padding: 8px 18px; border-radius: var(--pill); cursor: pointer; }
 /* Easter egg: tutto il resto della pagina oscurato */
 #car::backdrop { background: rgb(1 11 26 / .75); }
-/* "No" e "Annulla" (finestra del calendario): testo normale, non blu come il pulsante principale */
-#car button[value="no"], #icsDlg button[value=""] { color: var(--text); font-weight: 400; }
+/* "No", "Annulla" e "Indietro": testo normale, non blu come il pulsante principale */
+#car button[value="no"], #icsDlg button[value=""], #obBack { color: var(--text); font-weight: 400; }
 /* ============================================================
    ONBOARDING (#onboard): procedura a passi, solo alla prima apertura
    ============================================================ */
@@ -519,18 +513,16 @@ dialog form button { font: inherit; font-weight: 600; padding: 8px 18px; border-
 #icsMsg:empty { display: none; }
 /* Copia del mese corrente dentro la procedura (anteprima cliccabile) */
 #preview .month { margin-bottom: 20px; }
-/* Indietro (spento) a sinistra, Avanti/Inizia (pieno) a destra */
+/* Indietro a sinistra, Avanti/Inizia a destra */
 .nav { display: flex; justify-content: space-between; }
-.nav button { font: inherit; font-weight: 600; padding: 8px 18px; border-radius: var(--pill); cursor: pointer; }
-.nav #obBack { color: var(--text); font-weight: 400; } /* secondario: testo normale */
-.nav #obBack[hidden] { display: inline-block; visibility: hidden; } /* tiene il posto: "Avanti" resta a destra */
+#obBack[hidden] { display: inline-block; visibility: hidden; } /* tiene il posto: "Avanti" resta a destra */
 
 /* ============================================================
    EFFETTI VETRO (interruttore "Effetti vetro" nelle impostazioni; data-glass e data-lens li scrive lo script nell'<head>)
    Alla Liquid Glass di Glisse: js/glass.js disegna i filtri delle lenti (piegano verso l'interno la fascia del bordo,
    con i colori un po' separati) per la misura di ogni elemento e li mette nelle variabili --lens e --pill-lens,
    e le immagini del riflesso sul bordo (--rim-light|dark).
-   - data-lens="backdrop" (Chromium): la lente piega lo sfondo vero, in backdrop-filter (legenda e menu, solo con mouse)
+   - data-lens="backdrop" (Chromium): la lente piega lo sfondo vero, in backdrop-filter (legenda e menu)
      e le scritte della pillola dello schema.
    - data-lens="copy" (WebKit: Safari, iPhone): backdrop-filter non accetta url(); solo la pillola, che contiene una
      copia delle due scritte (.seg .lens) piegata con filter.
@@ -566,17 +558,15 @@ dialog form button { font: inherit; font-weight: 600; padding: 8px 18px; border-
 /* Anche sui telefoni (prova del 5/11/2026: prima era solo col mouse, perché sul Pixel 10a la lente sulla legenda,
    allora una barra a tutta larghezza fissa in alto, faceva scattare lo scorrimento; ora la legenda è una capsula piccola).
    Se torna a scattare: rimettere questo blocco dentro @media (hover: hover) and (pointer: fine) e la stessa condizione in glassUp(). */
-@media all {
-  :root[data-glass="on"][data-lens="backdrop"] {
-    /* Più trasparenti, sennò la piega del calendario sotto non si vede. Le finestre restano piene: trasparenti,
-       nel tema chiaro diventavano grigie e la barra dei pulsanti in fondo tornava a vedersi come una striscia.
-       Prima una sfocatura leggera e poi la lente (come Glisse); finché js/glass.js non l'ha disegnata, solo la sfocatura. */
-    #menu { background: var(--glass-clear); backdrop-filter: blur(3px) var(--lens, saturate(1)) saturate(1.5); }
-    /* la legenda resta del vetro dei pulsanti, ma piega quello che le passa sotto invece di sfocarlo tanto */
-    body > .legend { backdrop-filter: blur(3px) var(--lens, saturate(1)) saturate(1.5); }
-    /* pallino sollevato: la sua lente piega il binario e il bordo del binario sotto di sé */
-    .toggle:active i::after { backdrop-filter: var(--knob-lens, none); }
-  }
+:root[data-glass="on"][data-lens="backdrop"] {
+  /* Prima una sfocatura leggera e poi la lente (come Glisse); finché js/glass.js non l'ha disegnata, solo la sfocatura.
+     La legenda resta del vetro dei pulsanti, il menu è più trasparente, sennò la piega del calendario sotto non si vede.
+     Le finestre restano piene: trasparenti, nel tema chiaro diventavano grigie e la barra dei pulsanti in fondo tornava
+     a vedersi come una striscia. */
+  #menu, body > .legend { backdrop-filter: blur(3px) var(--lens, saturate(1)) saturate(1.5); }
+  #menu { background: var(--glass-clear); }
+  /* pallino sollevato: la sua lente piega il binario e il bordo del binario sotto di sé */
+  .toggle:active i::after { backdrop-filter: var(--knob-lens, none); }
 }
 /* Riflesso sul bordo, disegnato da js/glass.js come Glisse (luce in alto a sinistra, riflesso in basso a destra,
    con la linea del bordo nel colore di --glass-edge): un'immagine piccola tagliata in 9 pezzi da border-image,
@@ -588,8 +578,7 @@ dialog form button { font: inherit; font-weight: 600; padding: 8px 18px; border-
 :root[data-glass="on"] {
   .month, #menu, dialog { border-image: var(--rim-img) var(--rim-cut) / var(--rim-w) stretch; } /* la capsula della legenda ha l'ombra --rim */
   .month.over { border-image: none; } /* il bordo rosso del mese oltre i limiti resta quello normale */
-  .toggle i::after { box-shadow: var(--rim), 0 1px 2px var(--shadow); }
-  .toggle i::after { transition: transform .2s cubic-bezier(.16, 1, .3, 1), scale .35s cubic-bezier(.3, 1.6, .5, 1), background-color .2s; }
+  .toggle i::after { box-shadow: var(--rim), 0 1px 2px var(--shadow); transition: transform .2s cubic-bezier(.16, 1, .3, 1), scale .35s cubic-bezier(.3, 1.6, .5, 1), background-color .2s; }
   /* "lift" come in Glisse: premendo, il pallino si gonfia oltre il binario e diventa vetro quasi trasparente */
   .toggle:active i::after { scale: 1.5 1.3; background: color-mix(in srgb, var(--knob) 30%, transparent); }
   .stepper button { transition: scale .3s cubic-bezier(.3, 1.6, .5, 1); }

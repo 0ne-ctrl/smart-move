@@ -186,6 +186,9 @@ export class Store {
   }
   rule(kind) { return kind === 'smart' ? this.ws : this.wd; }
 
+  // L'utente ha cambiato qualcosa nel mese k ("AAAA-MM")? Un giorno, la quota o un giorno fisso: è ciò che toglie "Reset"
+  touched(k) { return [this.mq, this.wd, this.ws].some(o => k in o) || Object.keys(this.ov).some(d => d.startsWith(k + '-')); }
+
   // ---------- Modifiche ----------
   // Scelta dal menu del giorno. "auto" = nessuna scelta manuale, quindi si cancella;
   // ma su un giorno con una regola fissa resta "auto" scritto, come eccezione alla regola.
