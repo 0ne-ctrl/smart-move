@@ -7,15 +7,15 @@
 // Cambiano solo le scritte sopra, con un colpo sul primo battito di ogni momento.
 import { Audio } from '@remotion/media';
 import { AbsoluteFill, Easing, interpolate, spring, staticFile, useCurrentFrame, useVideoConfig } from 'remotion';
+import { lerp } from '../anim';
 import { Calendar } from '../Calendar';
 import { useT } from '../i18n';
-import { monthPlan, QUOTA, withWeekly } from '../plan';
+import { isSmart, monthPlan, QUOTA, withWeekly } from '../plan';
 import { Cursor, Menu, menuRow } from '../Pointer';
 import { C, FONT, K, R, ROUND, SHADOW } from '../theme';
 import { Button, Count, pressed, Schemes, SIGN } from '../ui';
 import { BAR, BEAT, punch } from '../timing';
 
-const clamp = { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' } as const;
 const DAY = '2026-10-13', FERIE = { [DAY]: 'ferie' as const };
 // I quattro piani mostrati, calcolati con la vera logica dell'app
 const alterni = monthPlan(2026, 9), order = alterni.filter(x => x.state === 'smart-auto').map(x => x.key);
@@ -23,7 +23,7 @@ const conFerie = monthPlan(2026, 9, FERIE), weekend = monthPlan(2026, 9, FERIE, 
 // D: ogni lunedì di ottobre in ufficio (1 = lunedì, come wd nell'app); E: gli stessi giorni senza segni, per la vista calendario
 const MON = '2026-10-19', fisso = monthPlan(2026, 9, withWeekly(FERIE, { '2026-10': [1] }, 2026), 'weekend');
 const plain = fisso.map(x => ({ ...x, state: x.state === 'weekend' ? x.state : 'auto' as const }));
-const events = fisso.filter(x => x.state.startsWith('smart') || x.state === 'ferie');
+const events = fisso.filter(x => isSmart(x.state) || x.state === 'ferie');
 const row = (key: string) => Math.floor((3 + +key.slice(8) - 1) / 7); // riga della griglia (ottobre 2026 parte di giovedì)
 
 // Inizio dei tre momenti e degli eventi (fotogrammi della scena, tutti su battiti o ottavi)
@@ -42,14 +42,14 @@ const SEG = 460, SEG_H = 120; // un segmento dello schema: ci sta la scritta pi�
 
 // Comparsa dei comandi sotto il calendario, centrati: salgono di poco mentre si accendono
 const rise = (frame: number): React.CSSProperties => ({
-  opacity: interpolate(frame, [0, 6], [0, 1], clamp), translate: `-50% ${interpolate(frame, [0, 8], [40, 0], clamp)}px`,
+  opacity: lerp(frame, [0, 6], [0, 1]), translate: `-50% ${lerp(frame, [0, 8], [40, 0])}px`,
 });
 
 // Titolo e sottotitolo di un momento: le parole entrano a colpi, all'uscita salgono e spariscono
 const Caption: React.FC<{ frame: number; from: number; to: number; i: number }> = ({ frame, from, to, i: n }) => {
   const [title, sub] = useT().captions[n];
   if (frame < from || frame >= to) return null;
-  const out = interpolate(frame, [to - 7, to], [0, 1], clamp);
+  const out = lerp(frame, [to - 7, to], [0, 1]);
   return (
     <div style={{ position: 'absolute', top: 210, left: 40, right: 40, textAlign: 'center', whiteSpace: 'nowrap', opacity: 1 - out, translate: `0px ${-50 * out}px` }}>
       <div style={{ fontSize: 100, fontWeight: 700, lineHeight: 1.05, letterSpacing: '-0.02em', ...ROUND }}>
@@ -58,8 +58,8 @@ const Caption: React.FC<{ frame: number; from: number; to: number; i: number }> 
         ))}
       </div>
       <div style={{ fontSize: 48, fontWeight: 500, color: C.muted, marginTop: 18,
-        opacity: interpolate(frame, [from + 10, from + 16], [0, 1], clamp),
-        translate: `0px ${interpolate(frame, [from + 10, from + 18], [24, 0], { ...clamp, easing: Easing.out(Easing.cubic) })}px` }}>{sub}</div>
+        opacity: lerp(frame, [from + 10, from + 16], [0, 1]),
+        translate: `0px ${lerp(frame, [from + 10, from + 18], [24, 0], Easing.out(Easing.cubic))}px` }}>{sub}</div>
     </div>
   );
 };
@@ -95,11 +95,10 @@ export const DemoScene: React.FC = () => {
   }
 
   // Telecamera: entra con un piccolo zoom, si avvicina al 13 durante il click, esce alla fine
-  const enter = sp(0, 200), leave = interpolate(frame, [LEN - 8, LEN], [0, 1], { ...clamp, easing: Easing.in(Easing.quad) });
-  const push = interpolate(frame, [B, CLICK1, CLICK2 + BEAT, CC, D, CLICK3, CLICK4 + BEAT, E], [1, 1.08, 1.08, 1, 1, 1.08, 1.08, 1],
-    { ...clamp, easing: Easing.inOut(Easing.cubic) });
+  const enter = sp(0, 200), leave = lerp(frame, [LEN - 8, LEN], [0, 1], Easing.in(Easing.quad));
+  const push = lerp(frame, [B, CLICK1, CLICK2 + BEAT, CC, D, CLICK3, CLICK4 + BEAT, E], [1, 1.08, 1.08, 1, 1, 1.08, 1.08, 1], Easing.inOut(Easing.cubic));
   // Finestra dell'export: si apre dopo il click sull'icona, si chiude dopo "Scarica" (come Menu)
-  const dlg = sp(CLICK5 + 2, 18) * interpolate(frame, [CLICK6 + 3, CLICK6 + 10], [1, 0], clamp);
+  const dlg = sp(CLICK5 + 2, 18) * lerp(frame, [CLICK6 + 3, CLICK6 + 10], [1, 0]);
   // Overlay sui giorni: menu e cursore in B e D, etichette degli eventi in E
   const overlay: Record<string, React.ReactNode> =
     frame >= B && frame < CC ? { [DAY]: <><Menu frame={frame} c1={CLICK1} c2={CLICK2} weekday={t.tuesday} pick={3} /><Cursor frame={frame} c1={CLICK1} c2={CLICK2} b={[110, menuRow(3)]} /></> }

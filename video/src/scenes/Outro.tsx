@@ -1,7 +1,8 @@
 // SCENA 4 (battute 15–16): chiusura. Sul taglio entra l'icona dell'app e la sua "S" si accende giorno per giorno,
 // poi nome e frase a colpi; sul colpo finale della musica (battuta 16) arriva l'indirizzo del sito con un piccolo accordo.
 import { Audio } from '@remotion/media';
-import { AbsoluteFill, interpolate, staticFile, useCurrentFrame } from 'remotion';
+import { AbsoluteFill, staticFile, useCurrentFrame } from 'remotion';
+import { lerp } from '../anim';
 import { useT } from '../i18n';
 import { Shape } from '../shapes';
 import { C, FONT, SPRING } from '../theme';
@@ -9,14 +10,13 @@ import { BAR, BEAT, punch } from '../timing';
 import { AppIcon, Button, land, Title } from '../ui';
 
 const HIT = BAR; // colpo finale = inizio della battuta 16
-const clamp = { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' } as const;
 
 const ICON = 330; // diametro dell'icona in px
 
 export const OutroScene: React.FC = () => {
   const frame = useCurrentFrame();
   const t = useT();
-  const burst = interpolate(frame, [HIT, HIT + 12], [0, 1], { ...clamp, easing: SPRING });
+  const burst = lerp(frame, [HIT, HIT + 12], [0, 1], SPRING);
   return (
     <AbsoluteFill style={{ fontFamily: FONT, color: C.onPrimaryContainer, colorScheme: 'light', alignItems: 'center', justifyContent: 'center', gap: 50, padding: '100px 80px' }}>
       {/* Accordo do-mi-la sul colpo finale */}

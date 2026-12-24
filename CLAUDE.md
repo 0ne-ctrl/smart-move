@@ -23,21 +23,22 @@ Qui ci sono regole, decisioni e trappole. **Il come sta nei commenti del codice*
 Sito statico senza dipendenze né build, a moduli ES: va aperto via http (`python3 -m http.server`), non da `file://`.
 - `index.html`: markup, testi in italiano e il piccolo script nell'`<head>` che applica il tema prima del disegno.
 - `style.css`: tutti gli stili; font Google Sans Flex in `fonts/` (un file variabile: peso e punte arrotondate `ROND`).
-- Moduli puri, senza DOM: `js/plan.js` (algoritmo: `planMonth`, `withWeekly`, `freeze`, `ferieRange`…; lo importano anche i video), `js/holidays.js`, `js/ics.js`, `js/sounds.js`.
+- Moduli puri, senza DOM: `js/dates.js` (chiavi "AAAA-MM-GG" e "AAAA-MM": le date si fanno solo da qui), `js/plan.js` (algoritmo: `planMonth`, `withWeekly`, `freeze`, `ferieRange`…; lo importano anche i video), `js/holidays.js`, `js/ics.js`, `js/sounds.js`.
 - `js/store.js`: dati dell'utente (`Store`, istanza `store`) e `prefs`, unico punto che tocca `localStorage`.
 - `js/i18n.js` (testi inglesi e testi scritti dal JavaScript), `js/lang.js` (lingua attuale), `js/audio.js`.
 - `js/calendar.js`: `render()` ridisegna tutto a ogni modifica. `js/day-menu.js`: click e tastiera sui giorni, menu.
-- `js/today.js` (riga e pulsante "Oggi"), `js/snackbar.js` (avviso con "Annulla"), `js/ask.js` (domande al posto di `confirm`/`alert`), `js/files.js`, `js/ferie.js` (ferie da un intervallo di date, usato anche dall'onboarding), `js/onboarding.js`, `js/settings.js`; `js/app.js` avvia tutto e contiene la barra in alto.
+- `js/today.js` (riga e pulsante "Oggi"), `js/snackbar.js` (avviso con "Annulla"), `js/ask.js` (domande al posto di `confirm`/`alert`, e `openDialog` per le finestre con OK/Annulla), `js/files.js`, `js/ferie.js` (ferie da un intervallo di date, usato anche dall'onboarding), `js/onboarding.js`, `js/settings.js`; `js/app.js` avvia tutto e contiene la barra in alto.
 - `js/test.js`: `selfTest()`. `sw.js`: service worker "prima la rete", con una copia per l'uso offline.
-- Le dipendenze vanno in una sola direzione: `store` → `lang`/`audio` → `today`/`snackbar`/`ask` → `calendar` → `ferie` → `day-menu`/`onboarding` → `settings` → `app`. Nessun modulo fa qualcosa all'import, salvo leggere elementi del DOM.
+- Le dipendenze vanno in una sola direzione: moduli puri → `store` → `lang`/`audio` → `today`/`snackbar`/`ask` → `calendar` → `ferie` → `day-menu`/`onboarding` → `settings` → `app`. Nessun modulo fa qualcosa all'import, salvo leggere elementi del DOM.
 
 ## Quando aggiungi qualcosa
 - **Un testo nell'HTML**: `data-i18n` e la voce in `EN` (`js/i18n.js`). I testi scritti dal JavaScript vanno in `T.it` e `T.en`.
+- **Un blocco HTML che serve in due finestre** (limiti, lingua e paese, legenda): si scrive una volta sola, e l'altra ne prende una copia con `data-copy="selettore"` (`js/app.js`).
 - **Un file del sito**: anche in `FILES` di `sw.js`. Non ci vanno `js/test.js`, `docs/` e `scripts/`.
 - **Una modifica al piano**: un metodo di `Store` che finisce con `save()`, così si salva e si annulla da sola.
 - **Un dato salvato**: `load()` deve controllarlo, perché può arrivare da un file importato e finisce nell'HTML. L'ordine delle chiavi in `data()` conta per l'undo.
-- **Una modifica all'algoritmo**: un caso in `selfTest()`, e i testi di guida (`#tutorial`) e onboarding in italiano e inglese se cambiano le regole. Se cambia la firma di `planMonth` o `withWeekly`, aggiorna anche `video/src/plan.ts` e `video-v2/src/plan.ts`.
-- **Un flusso nell'interfaccia**: un controllo in `scripts/smoke.mjs`.
+- **Una modifica all'algoritmo**: un caso in `selfTest()`, e i testi di guida (`#tutorial`) e onboarding in italiano e inglese se cambiano le regole. Se cambia la firma di `planMonth` o `withWeekly`, aggiorna i tipi in `video/src/plan.ts` (`ferieRange`: `video-v2/src/plan.ts`).
+- **Un flusso nell'interfaccia**: un controllo in `scripts/smoke.mjs` (data finta e clic stanno in `scripts/chromium.mjs`).
 - **Una modifica visibile**: rifai gli screenshot del README.
 - **La guida "?"** resta corta: solo quello che non si capisce guardando la pagina (accorciata il 22/12/2026).
 

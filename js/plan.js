@@ -39,7 +39,7 @@ export const holidayOn = key => holidays(+key.slice(0, 4)).get(key);
 //   settimana e mar-gio (6,8) nella successiva. Succede perché la settimana lavorativa ha
 //   5 giorni (dispari), quindi la parità si inverte da una settimana all'altra.
 const EPOCH = Date.UTC(2024, 0, 1); // lunedì 1 gennaio 2024
-export function wIndex(y, m, d) {
+function wIndex(y, m, d) {
   // n = giorni di calendario trascorsi da EPOCH
   const n = Math.round((Date.UTC(y, m, d) - EPOCH) / DAY_MS);
   // w = numero della settimana, dow = giorno della settimana (0 = lunedì ... 6 = domenica)

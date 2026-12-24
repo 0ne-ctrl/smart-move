@@ -16,21 +16,19 @@ import { AbsoluteFill, Easing, interpolate, spring, staticFile, useCurrentFrame,
 import { ink, Mark, type Look } from '../fx/Mark';
 import { useT } from '../i18n';
 import { useLayout, type Layout } from '../layout';
-import { type Day, ferieRange, flights, monthPlan, withWeekly } from '../plan';
+import { type Day, FERIE, flights, isSmart, monthPlan, withWeekly } from '../plan';
 import { Shape } from '../../../video/src/shapes';
 import { C, FONT, K, mix, R, ROUND, SHADOW } from '../../../video/src/theme';
-import { bold, Count, pressed, Schemes, SIGN, veil } from '../../../video/src/ui';
+import { Arrow, bold, Count, pressed, Schemes, SIGN, veil } from '../../../video/src/ui';
 import { BAR, BEAT, EIGHTH, lerp, ease, out, punch } from '../timing';
 
 // ---------- I PIANI (ottobre 2026: inizia di giovedì, 5 righe) ----------
 const OFFSET = 3, ROWS = 5;
-const FERIE = Object.fromEntries(ferieRange('2026-10-12', '2026-10-16').map(k => [k, 'ferie' as const]));
 const alterni = monthPlan(2026, 9), conFerie = monthPlan(2026, 9, FERIE);
 const weekend = monthPlan(2026, 9, FERIE, 'weekend'), fisso = monthPlan(2026, 9, withWeekly(FERIE, { '2026-10': [1] }, 2026), 'weekend');
 const col = (d: number) => (OFFSET + d - 1) % 7, row = (d: number) => Math.floor((OFFSET + d - 1) / 7);
 // Settimane del ritmo: la riga del 19 (lun-mer-ven) e quella del 26 (mar-gio), lo stesso schema che suona la musica
 const BEATS = 3, inRhythm = (d: number) => row(d) >= BEATS;
-const isSmart = (s: Look) => s.startsWith('smart');
 
 // ---------- I TEMPI (fotogrammi della scena, 0 = battuta 5) ----------
 const RH = 0, FE = 2 * BAR, WK = 4 * BAR, FX = 6 * BAR, EX = 7 * BAR, LEN = 9 * BAR;
@@ -315,10 +313,7 @@ const Pointer: React.FC<{ x: number; y: number; down: boolean; cell: number; opa
   <div style={{ position: 'absolute', left: x, top: y, zIndex: 9, opacity }}>
     {down && <div style={{ position: 'absolute', width: cell * 0.7, height: cell * 0.7, left: -cell * 0.35, top: -cell * 0.35, borderRadius: '50%',
       border: `5px solid ${C.primary}` }} />}
-    <svg width={cell * 0.62} height={cell * 0.62} viewBox="0 0 24 24" style={{ position: 'absolute', left: -cell * 0.1, top: -cell * 0.05,
-      scale: String(down ? 0.86 : 1), transformOrigin: '4px 2px', filter: 'drop-shadow(0 4px 6px rgb(0 0 0 / .3))' }}>
-      <path d="M4 2l16 11.5-7 1.3L9 22z" style={{ fill: C.text, stroke: C.surface }} strokeWidth="1.4" strokeLinejoin="round" />
-    </svg>
+    <Arrow size={cell * 0.62} press={down ? 0.86 : 1} style={{ left: -cell * 0.1, top: -cell * 0.05, transformOrigin: '4px 2px' }} />
   </div>
 );
 

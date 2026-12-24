@@ -1,7 +1,8 @@
 // SCENA 2 (battuta 4, il drop): "Smart Move" sbatte sullo schermo, sopra i tre segni dell'app,
 // poi l'inquadratura ci passa attraverso per entrare nella demo.
 import { Audio } from '@remotion/media';
-import { AbsoluteFill, Easing, interpolate, spring, staticFile, useCurrentFrame, useVideoConfig } from 'remotion';
+import { AbsoluteFill, Easing, spring, staticFile, useCurrentFrame, useVideoConfig } from 'remotion';
+import { lerp } from '../anim';
 import { Mark } from '../Calendar';
 import type { State } from '../plan';
 import { useT } from '../i18n';
@@ -21,7 +22,7 @@ export const LogoScene: React.FC = () => {
   const t = useT();
   const { fps } = useVideoConfig();
   // Ultimi 8 fotogrammi: zoom dentro il logo verso la demo
-  const through = interpolate(frame, [BAR - 8, BAR], [0, 1], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp', easing: Easing.in(Easing.quad) });
+  const through = lerp(frame, [BAR - 8, BAR], [0, 1], Easing.in(Easing.quad));
   return (
     <AbsoluteFill style={{ fontFamily: FONT, color: C.onPrimaryContainer, colorScheme: 'light', alignItems: 'center', justifyContent: 'center', gap: 70,
       scale: String(1 + 1.6 * through), opacity: 1 - through }}>

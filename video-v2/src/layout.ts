@@ -37,3 +37,9 @@ export function useLayout() {
   };
 }
 export type Layout = ReturnType<typeof useLayout>;
+
+// L'anno in griglia: angolo in alto a sinistra del mese m del 2026 e colonna del suo primo giorno (0 = lunedì)
+export const monthSlot = (Y: Layout['year'], m: number) => ({
+  x: Y.x0 + (m % Y.cols) * (7 * Y.cell + Y.gapX), y: Y.y0 + Math.floor(m / Y.cols) * (Y.title + 6 * Y.cell + Y.gapY),
+  offset: (new Date(Date.UTC(2026, m, 1)).getUTCDay() + 6) % 7,
+});

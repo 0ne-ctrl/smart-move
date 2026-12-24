@@ -1,16 +1,15 @@
 // ============================================================
-// COMPONENTI DELL'APP disegnati in Material 3 Expressive: pulsanti, schemi, contatore, segni, titolo e icona.
+// COMPONENTI DELL'APP disegnati in Material 3 Expressive: pulsanti, schemi, contatore, segni, titolo, icona e freccia del mouse.
 // Li usano tutti e due i trailer (video e video-v2).
 // ============================================================
 import { interpolate } from 'remotion';
+import { lerp } from './anim';
 import type { State } from './plan';
 import { C, K, mix, R, ROUND, SPRING } from './theme';
 
-const clamp = { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' } as const;
-
 // Quanto è premuto un pulsante cliccato nel fotogramma "at": 0 → 1 e ritorno
 export const pressed = (frame: number, at: number) =>
-  interpolate(frame, [at - 3, at, at + 5, at + 12], [0, 1, 1, 0], clamp);
+  lerp(frame, [at - 3, at, at + 5, at + 12], [0, 1, 1, 0]);
 // Velo degli stati di Material: il colore del testo steso sul fondo, 12% da premuto
 export const veil = (press: number) => `linear-gradient(color-mix(in srgb, currentColor ${12 * press}%, transparent) 0 0)`;
 
@@ -48,8 +47,8 @@ export const Schemes: React.FC<{ labels: string[]; frame: number; at: number; w:
     <div style={{ display: 'flex', gap: 2 * K, ...style }}>
       {labels.map((label, i) => {
         const range = i ? [0, 1] : [1, 0];
-        const chosen = interpolate(frame, [at, at + 10], range, clamp), outer = h / 2;
-        const inner = interpolate(interpolate(frame, [at, at + 10], range, { ...clamp, easing: SPRING }), [0, 1], [R.sm, outer]);
+        const chosen = lerp(frame, [at, at + 10], range), outer = h / 2;
+        const inner = interpolate(lerp(frame, [at, at + 10], range, SPRING), [0, 1], [R.sm, outer]);
         return (
           <div key={label} style={{ width: w, height: h, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: font * 0.38, whiteSpace: 'nowrap',
             fontSize: font, fontWeight: 500, borderRadius: i ? `${inner}px ${outer}px ${outer}px ${inner}px` : `${outer}px ${inner}px ${inner}px ${outer}px`,
@@ -71,6 +70,13 @@ export const Count: React.FC<{ n: number; q: number; ferie?: number; size: numbe
     </span>
   );
 };
+
+// Freccia del mouse, larga size; press = quanto è rimpicciolita mentre clicca (1 = per niente). La punta è a 4/24 da sinistra e 2/24 dall'alto
+export const Arrow: React.FC<{ size: number; press: number; style: React.CSSProperties }> = ({ size, press, style }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" style={{ position: 'absolute', scale: String(press), filter: 'drop-shadow(0 4px 6px rgb(0 0 0 / .3))', ...style }}>
+    <path d="M4 2l16 11.5-7 1.3L9 22z" style={{ fill: C.text, stroke: C.surface }} strokeWidth="1.4" strokeLinejoin="round" />
+  </svg>
+);
 
 // Segni dei giorni in piccolo, per il menu e la legenda (lì le ferie sono un cerchio, come nell'app)
 export const SIGN = {
@@ -101,7 +107,7 @@ export const Title: React.FC<{ size: number; style?: React.CSSProperties }> = ({
 
 // Comparsa di un segno, come il "timbro" dell'app: cresce, supera un poco la misura e torna
 export const land = (frame: number, at: number): React.CSSProperties => ({
-  opacity: interpolate(frame, [at, at + 2], [0, 1], clamp), scale: String(interpolate(frame, [at, at + 7], [0.4, 1], { ...clamp, easing: SPRING })),
+  opacity: lerp(frame, [at, at + 2], [0, 1]), scale: String(lerp(frame, [at, at + 7], [0.4, 1], SPRING)),
 });
 
 // Icona dell'app, copiata da icons/icon.svg (se cambi quella, aggiorna qui): un mese di giorni (7 colonne × 5 settimane),

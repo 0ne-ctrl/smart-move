@@ -9,23 +9,25 @@ npx remotion studio                    # anteprima
 npx remotion render SmartMovePromo out/smart-move.mp4
 cp out/smart-move.mp4 ../docs/trailer.mp4   # il video linkato dal README principale
 
-# Versione inglese (README.en.md): stesse composizioni con "EN", testi in src/i18n.ts
+# Versione inglese (README.en.md): stessa composizione con "EN", testi in src/i18n.ts
 npx remotion render SmartMovePromoEN out/smart-move-en.mp4 && cp out/smart-move-en.mp4 ../docs/trailer-en.mp4
 ```
 
-La GIF del README ora viene dal promo v2 (`../video-v2`, composizioni `DemoV2Wide`/`DemoV2WideEN`).
+La GIF del README viene dal promo v2 (`../video-v2`, composizioni `DemoV2Wide`/`DemoV2WideEN`).
 
 - `src/timing.ts`: tempo sulla musica (1 battito = 14 fotogrammi), da tenere uguale a `BEAT`/`BARS` in `scripts/suoni.mjs`
 - `src/scenes/`: domanda → logo → demo in 5 momenti → chiusura
 - `src/theme.tsx`: colori, font e misure di Material 3 Expressive, copiati da `../style.css` (se cambi la tinta là, aggiorna anche `C`)
 - `src/ui.tsx`: pulsanti, segni dei giorni, titolo con la S di pallini e icona
 - `src/shapes.tsx` e `src/Background.tsx`: forme ufficiali di Material, che cambiano il colore dello sfondo sul battere e si trasformano a ogni momento della demo
-- `theme.tsx`, `ui.tsx`, `shapes.tsx`, `Background.tsx` e `plan.ts` li usa anche `../video-v2`: se li cambi, riguarda tutti e due i trailer
+- `src/anim.ts`: le funzioni di base delle animazioni (`lerp`, il "colpo" sui battiti)
+- `scripts/strumenti.mjs`: gli strumenti con cui i due `suoni.mjs` compongono musica ed effetti
+- `anim.ts`, `theme.tsx`, `ui.tsx`, `shapes.tsx`, `Background.tsx`, `plan.ts`, `COMMON` in `i18n.ts` e `strumenti.mjs` li usa anche `../video-v2`: se li cambi, riguarda tutti e due i trailer
 - `src/i18n.ts`: tutte le scritte, in italiano e inglese (la lingua arriva dalla prop `lang` della composizione)
 
 ## Note per chi ci lavora
 
-Progetto Remotion a parte (React, ha le sue dipendenze; in git senza `node_modules`, `out` e `public/sfx`): trailer `SmartMovePromo`, verticale 1080×1920, ~32 s (17 battute), montato sulla musica: 1 battito = 14 fotogrammi (`video/src/timing.ts`, da tenere uguale a `BEAT` e `BARS` in `scripts/suoni.mjs`; `Root.tsx` usa `END`; ogni composizione esiste anche in inglese, `SmartMovePromoEN`/`SmartMoveDemoEN`, con tutte le scritte in `video/src/i18n.ts`). Scene: domanda → drop con logo → demo con un solo calendario fisso, in 5 momenti da 2 battute (limiti scelti con −/+ e smart che cadono, ferie, due schemi, giorno fisso in ufficio, export in calendario) → chiusura. `video/src/plan.ts` importa la logica da `../../js/plan.js` (`allowJs` in `video/tsconfig.json`) e aggiunge solo i tipi e `monthPlan` (il mese come lo mostra l'app). Se cambi la firma di `planMonth` o `withWeekly`, aggiorna il cast dei tipi lì. I comandi Node vanno lanciati nel distrobox `video-box` (Node 22, con accelerazione GPU: `--gl=angle`):
+Progetto Remotion a parte (React, ha le sue dipendenze; in git senza `node_modules`, `out` e `public/sfx`): trailer `SmartMovePromo`, verticale 1080×1920, ~32 s (17 battute), montato sulla musica: 1 battito = 14 fotogrammi (`video/src/timing.ts`, da tenere uguale a `BEAT` e `BARS` in `scripts/suoni.mjs`; `Root.tsx` usa `END`; la versione inglese è `SmartMovePromoEN`, con tutte le scritte in `video/src/i18n.ts`). Scene: domanda → drop con logo → demo con un solo calendario fisso, in 5 momenti da 2 battute (limiti scelti con −/+ e smart che cadono, ferie, due schemi, giorno fisso in ufficio, export in calendario) → chiusura. `video/src/plan.ts` importa la logica da `../../js/plan.js` (`allowJs` in `video/tsconfig.json`) e aggiunge solo i tipi, `yearPlan` e `monthPlan` (l'anno e il mese come li mostra l'app). Se cambi la firma di `planMonth` o `withWeekly`, aggiorna il cast dei tipi lì. I comandi Node vanno lanciati nel distrobox `video-box` (Node 22, con accelerazione GPU: `--gl=angle`):
 `distrobox enter video-box -- bash -lc 'cd "…/Smart Move/video" && npx remotion studio'` (anteprima) oppure `npx remotion render SmartMovePromo out/smart-move.mp4`.
 Musica ed effetti sonori sono sintetizzati da `video/scripts/suoni.mjs` (`node scripts/suoni.mjs` → `video/public/sfx/*.wav`, nessun campione esterno; i `.wav` non sono in git, si rigenerano); dopo un nuovo render copiare il video in `docs/trailer.mp4` (linkato dal README; la versione inglese in `docs/trailer-en.mp4`, linkata da `README.en.md`, con gli screenshot inglesi in `docs/en/`); i momenti e i volumi stanno negli `<Audio>` di `Promo.tsx` e delle scene.
 

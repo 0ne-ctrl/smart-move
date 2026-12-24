@@ -1,18 +1,19 @@
 // ============================================================
-// TESTI DEL PROMO v2 in italiano e inglese (la lingua arriva dalla composizione, come in v1)
+// TESTI DEL PROMO v2 in italiano e inglese (la lingua arriva dalla composizione, come nel primo trailer,
+// con cui ha in comune i testi di COMMON)
 // ============================================================
-import { createContext, useContext } from 'react';
+import { useContext } from 'react';
+import { COMMON, LangContext } from '../../video/src/i18n';
 
-export type Lang = 'it' | 'en';
+export { type Lang, LangContext } from '../../video/src/i18n';
 
 const it = {
+  ...COMMON.it,
   // Conteggio: i numeri veri del 2026 (calcolati in plan.ts)
   workdays: 'giorni di lavoro nel 2026',
   smartDays: 'da fare in smart',
   which: 'Quali?',
   tagline: 'Lo smart working si pianifica da solo',
-  months: ['Gennaio', 'Febbraio', 'Marzo', 'Aprile', 'Maggio', 'Giugno', 'Luglio', 'Agosto', 'Settembre', 'Ottobre', 'Novembre', 'Dicembre'],
-  dow: ['L', 'M', 'M', 'G', 'V', 'S', 'D'],
   // Titolo e sottotitolo di ogni momento del mese
   rhythm: ['Ha un ritmo', 'lun-mer-ven, poi mar-gio: mai due di fila'],
   ferie: ['Segna le ferie', 'il piano si riscrive da solo'],
@@ -22,20 +23,16 @@ const it = {
   year: ['Tutto il 2026', 'già pianificato'],
   week: (n: number) => `${n}/3 questa settimana`,
   days: (n: number) => `${n} giorni`,
-  events: (n: number) => `${n} eventi`,
-  seg: ['Giorni alterni', 'Vicino al weekend'],
   weekly: 'ufficio ogni lunedì fino a dicembre', // come la voce del menu dell'app
   smart: 'Smart', ferieEv: 'Ferie',
-  outro: ['Gratis, senza account.', 'I dati restano nel tuo browser.'],
 };
 
 const en: typeof it = {
+  ...COMMON.en,
   workdays: 'workdays in 2026',
   smartDays: 'of them from home',
   which: 'Which ones?',
   tagline: 'WFH days that plan themselves',
-  months: ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'],
-  dow: ['M', 'T', 'W', 'T', 'F', 'S', 'S'],
   rhythm: ['It has a rhythm', 'Mon-Wed-Fri, then Tue-Thu, never in a row'],
   ferie: ['Mark your time off', 'the plan rewrites itself'],
   weekend: ['Long weekends', 'WFH next to Saturday and Sunday'],
@@ -44,12 +41,8 @@ const en: typeof it = {
   year: ['All of 2026', 'already planned'],
   week: n => `${n}/3 this week`,
   days: n => `${n} days`,
-  events: n => `${n} events`,
-  seg: ['Alternate days', 'Near the weekend'],
   weekly: 'office every Monday until December',
   smart: 'WFH', ferieEv: 'Time off',
-  outro: ['Free, no account.', 'Your data stays in your browser.'],
 };
 
-export const LangContext = createContext<Lang>('it');
 export const useT = () => ({ it, en })[useContext(LangContext)];

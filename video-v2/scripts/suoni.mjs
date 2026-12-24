@@ -1,34 +1,10 @@
 // ============================================================
 // MUSICA ED EFFETTI SONORI del promo v2, sintetizzati da zero (nessun campione, nessuna licenza).
-// Uso (nel distrobox remotion-box, dentro video-v2/):  node scripts/suoni.mjs  → public/sfx/*.wav
-// Parte dagli stessi strumenti di video/scripts/suoni.mjs (wav, saw, lp, riverbero), con un brano nuovo:
+// Uso (nel distrobox video-box, dentro video-v2/):  node scripts/suoni.mjs  → public/sfx/*.wav
+// Gli strumenti sono quelli del primo trailer (../video/scripts/strumenti.mjs), il brano è nuovo:
 // future house in Re minore a 120 BPM (1 battito = 15 fotogrammi a 30 fps, uguale a src/timing.ts).
 // ============================================================
-import fs from 'node:fs';
-
-const SR = 44100;
-const OUT = new URL('../public/sfx/', import.meta.url);
-fs.mkdirSync(OUT, { recursive: true });
-
-// Rumore con seme fisso: lo script dà sempre lo stesso risultato
-let seed = 11;
-const rnd = () => { seed = (seed + 0x6d2b79f5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t ^= t + Math.imul(t ^ (t >>> 7), 61 | t); return ((t ^ (t >>> 14)) >>> 0) / 4294967296 * 2 - 1; };
-const hz = midi => 440 * 2 ** ((midi - 69) / 12);
-const TAU = 2 * Math.PI;
-
-function wav(name, L, R = L) {
-  const n = L.length, b = Buffer.alloc(44 + n * 4);
-  b.write('RIFF', 0); b.writeUInt32LE(36 + n * 4, 4); b.write('WAVEfmt ', 8);
-  b.writeUInt32LE(16, 16); b.writeUInt16LE(1, 20); b.writeUInt16LE(2, 22); b.writeUInt32LE(SR, 24);
-  b.writeUInt32LE(SR * 4, 28); b.writeUInt16LE(4, 32); b.writeUInt16LE(16, 34); b.write('data', 36); b.writeUInt32LE(n * 4, 40);
-  const s = x => Math.round(Math.max(-1, Math.min(1, x)) * 32767);
-  for (let i = 0; i < n; i++) { b.writeInt16LE(s(L[i]), 44 + i * 4); b.writeInt16LE(s(R[i]), 46 + i * 4); }
-  fs.writeFileSync(new URL(name, OUT), b);
-}
-const normalize = (peak, ...chs) => {
-  const m = Math.max(...chs.map(c => c.reduce((a, x) => Math.max(a, Math.abs(x)), 0)));
-  chs.forEach(c => c.forEach((x, i) => { c[i] = x / m * peak; }));
-};
+import { drumRoll, hz, lp, normalize, saturate, smooth, SR, studio, TAU } from '../../video/scripts/strumenti.mjs';
 
 // ============================================================
 // STRUTTURA (battute da 2 s, come le scene in src/timing.ts)
@@ -44,28 +20,9 @@ const CH = { Dm: [38, [57, 62, 65, 69]], Bb: [34, [58, 62, 65, 70]], F: [41, [57
 const BARCH = ['Dm', 'Dm', 'Bb', 'C', 'Dm', 'Bb', 'F', 'C', 'Dm', 'Bb', 'F', 'C', 'Dm', 'Bb', 'C', 'Dm'];
 const chordOf = b => CH[BARCH[b]];
 
-const bus = () => ({ L: new Float32Array(N), R: new Float32Array(N) });
-const pad = bus(), stabs = bus(), bass = bus(), lead = bus(), drums = bus(), hits = bus(), send = bus();
-function add(b, t0, len, fn, pan = 0.5, rev = 0) {
-  const i0 = Math.round(t0 * SR), n = Math.min(Math.round(len * SR), N - i0);
-  for (let j = 0; j < n; j++) {
-    const v = fn(j / SR), l = v * (1 - pan), r = v * pan;
-    b.L[i0 + j] += l; b.R[i0 + j] += r;
-    if (rev) { send.L[i0 + j] += l * rev; send.R[i0 + j] += r * rev; }
-  }
-}
-const saw = f => {
-  let ph = (rnd() + 1) / 2; const dt = f / SR;
-  return () => {
-    ph += dt; if (ph >= 1) ph -= 1;
-    let v = 2 * ph - 1;
-    if (ph < dt) { const x = ph / dt; v -= x + x - x * x - 1; } else if (ph > 1 - dt) { const x = (ph - 1) / dt; v -= x * x + x + x + 1; }
-    return v;
-  };
-};
-const lp = () => { let y = 0; return (x, fc) => { y += (1 - Math.exp(-TAU * fc / SR)) * (x - y); return y; }; };
-const hiss = () => { let p = 0; return () => { const x = rnd(), y = x - p; p = x; return y; }; };
-const smooth = x => x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x);
+const OUT = new URL('../public/sfx/', import.meta.url);
+const { rnd, hiss, saw, wav, bus, add, reverb, fx, tick, pops, clicks } = studio({ out: OUT, seed: 11, n: N });
+const pad = bus(), stabs = bus(), bass = bus(), lead = bus(), drums = bus(), hits = bus();
 
 // ---------- PAD (supersaw) nella salita e nella pausa, filtrato più sotto ----------
 const DET = [-0.11, -0.04, 0, 0.04, 0.11], PAN = [0.1, 0.3, 0.5, 0.7, 0.9];
@@ -158,14 +115,8 @@ for (let b = 0; b < BARS; b++) {
   if (b === DROP || b === HIT) { impact(t0); kick(t0); }
   if (b === HIT) crash(t0);
 }
-// Rullata della battuta 3 (ottavi → sedicesimi → trentaduesimi), poi silenzio
-{
-  const t0 = 3 * BAR, roll = [];
-  for (let s = 0; s < 4; s++) roll.push(s * BEAT / 2);
-  for (let s = 0; s < 4; s++) roll.push(2 * BEAT + s * BEAT / 4);
-  for (let s = 0; s < 4; s++) roll.push(3 * BEAT + s * BEAT / 8);
-  roll.forEach(h => snare(t0 + h, 0.3 + 0.7 * h / (3.5 * BEAT)));
-}
+// Rullata della battuta 3, poi silenzio
+drumRoll(BEAT).forEach(h => snare(3 * BAR + h, 0.3 + 0.7 * h / (3.5 * BEAT)));
 // Rullata breve in fondo alla battuta 13, verso la pausa
 for (let s = 0; s < 4; s++) snare(13 * BAR + 3 * BEAT + s * BEAT / 4, 0.3 + 0.15 * s);
 // Salite: rumore che si schiarisce + nota che sale; battute 2–3 (verso il drop) e 14 (verso il finale)
@@ -193,23 +144,13 @@ for (const [bar0, notes] of MELODY) notes.forEach((m, s) => {
   });
 });
 
-// ---------- RIVERBERO (Schroeder) ----------
-const reverb = (x, delays) => {
-  const y = new Float32Array(N);
-  delays.forEach(ms => { const D = Math.round(ms * SR / 1000), buf = new Float32Array(N); let d = 0;
-    for (let i = 0; i < N; i++) { const fb = i >= D ? buf[i - D] : 0; d += 0.4 * (fb - d); buf[i] = x[i] + 0.8 * d; y[i] += fb / delays.length; } });
-  for (const ms of [5, 1.7]) { const D = Math.round(ms * SR / 1000), z = Float32Array.from(y);
-    for (let i = 0; i < N; i++) y[i] = -0.7 * z[i] + (i >= D ? z[i - D] + 0.7 * y[i - D] : 0); }
-  return y;
-};
-const revL = reverb(send.L, [29.7, 37.1, 41.1, 43.7]), revR = reverb(send.R, [31.3, 35.9, 42.7, 45.1]);
-
-// ---------- MIX ----------
+// ---------- MIX: somma, riverbero, saturazione ----------
+const rev = reverb(0.8);
 const L = new Float32Array(N), R = new Float32Array(N);
 const mix = (o, k) => 0.5 * pad[k][o] + 0.75 * stabs[k][o] + 0.75 * bass[k][o] + 0.45 * lead[k][o] + 0.85 * drums[k][o] + 0.6 * hits[k][o];
-for (let i = 0; i < N; i++) { L[i] = mix(i, 'L') + 0.5 * revL[i]; R[i] = mix(i, 'R') + 0.5 * revR[i]; }
+for (let i = 0; i < N; i++) { L[i] = mix(i, 'L') + 0.5 * rev.L[i]; R[i] = mix(i, 'R') + 0.5 * rev.R[i]; }
 normalize(1, L, R);
-for (const c of [L, R]) c.forEach((x, i) => { c[i] = Math.tanh(1.7 * x) / Math.tanh(1.7); });
+saturate(1.7, L, R);
 // sfumata negli ultimi 0,3 s
 for (const c of [L, R]) for (let i = N - Math.round(0.3 * SR); i < N; i++) c[i] *= (N - i) / (0.3 * SR);
 normalize(0.9, L, R);
@@ -218,17 +159,7 @@ wav('music.wav', L, R);
 // ============================================================
 // EFFETTI SONORI (mono)
 // ============================================================
-const fx = (len, fn) => { const a = new Float32Array(Math.round(len * SR)); a.forEach((_, i) => { a[i] = fn(i / SR); }); normalize(0.9, a); return a; };
-const tick = (t, f, a) => t < 0 ? 0 : a * Math.exp(-t * 400) * (Math.sin(TAU * f * t) + 0.5 * rnd());
-
-// Pop sulla pentatonica di Re minore: una fila di pop suona come una melodia
-[74, 77, 79, 81, 84, 86, 89, 91, 93, 96].forEach((m, i) => {
-  const f = hz(m);
-  wav(`pop-${i}.wav`, fx(0.25, t => {
-    const ph = TAU * f * (t + 0.5 * 0.015 * (1 - Math.exp(-t / 0.015)));
-    return Math.exp(-t * 22) * Math.min(1, t / 0.002) * (Math.sin(ph) + 0.3 * Math.sin(2 * ph));
-  }));
-});
+pops([74, 77, 79, 81, 84, 86, 89, 91, 93, 96]); // scala pentatonica di Re minore
 // Contachilometri: uno scatto a ogni decina, veloce all'inizio e sempre più lento (come l'easing del numero).
 // roll: 0 → 254 in 1,5 s; rolldown: 254 → 120 in 0,45 s
 const roll = (len, steps, ease) => fx(len, t => {
@@ -238,8 +169,7 @@ const roll = (len, steps, ease) => fx(len, t => {
 });
 wav('roll.wav', roll(1.5, 25, u => 1 - Math.cbrt(1 - u)));
 wav('rolldown.wav', roll(0.45, 13, u => u));
-wav('click.wav', fx(0.12, t => tick(t, 2800, 1) + tick(t - 0.07, 3400, 0.4)));
-wav('switch.wav', fx(0.2, t => tick(t, 1400, 1) + tick(t - 0.035, 1900, 0.7) + (t > 0.035 ? 0.4 * Math.exp(-(t - 0.035) * 30) * Math.sin(TAU * 520 * t) : 0)));
+clicks();
 // Timbro: tonfo grave + schiocco di carta
 wav('stamp.wav', fx(0.3, t => 0.9 * Math.exp(-t * 28) * Math.sin(TAU * (90 * t + 60 * (1 - Math.exp(-t * 60)) / 60)) + 0.35 * Math.exp(-t * 90) * rnd()));
 const swish = (len, f0, f1, shape) => { let y = 0, z = 0; return fx(len, t => {

@@ -1,36 +1,9 @@
 // ============================================================
 // GENERA MUSICA ED EFFETTI SONORI del video, da zero (nessun campione, nessuna licenza).
-// Uso (nel distrobox remotion-box, dentro video/):  node scripts/suoni.mjs
-// Scrive file WAV in public/sfx/. Rilancialo dopo aver cambiato questo script.
+// Uso (nel distrobox video-box, dentro video/):  node scripts/suoni.mjs
+// Scrive file WAV in public/sfx/. Rilancialo dopo aver cambiato questo script o strumenti.mjs.
 // ============================================================
-import fs from 'node:fs';
-
-const SR = 44100;          // campioni al secondo
-const OUT = new URL('../public/sfx/', import.meta.url);
-fs.mkdirSync(OUT, { recursive: true });
-
-// Rumore pseudo-casuale con seme fisso: lo script dà sempre lo stesso risultato
-let seed = 7;
-const rnd = () => { seed = (seed + 0x6d2b79f5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t ^= t + Math.imul(t ^ (t >>> 7), 61 | t); return ((t ^ (t >>> 14)) >>> 0) / 4294967296 * 2 - 1; };
-const hz = midi => 440 * 2 ** ((midi - 69) / 12); // nota MIDI → frequenza (69 = La 440)
-const TAU = 2 * Math.PI;
-
-// Scrive un WAV 16 bit stereo; L e R sono Float32Array con valori tra -1 e 1
-function wav(name, L, R = L) {
-  const n = L.length, b = Buffer.alloc(44 + n * 4);
-  b.write('RIFF', 0); b.writeUInt32LE(36 + n * 4, 4); b.write('WAVEfmt ', 8);
-  b.writeUInt32LE(16, 16); b.writeUInt16LE(1, 20); b.writeUInt16LE(2, 22); b.writeUInt32LE(SR, 24);
-  b.writeUInt32LE(SR * 4, 28); b.writeUInt16LE(4, 32); b.writeUInt16LE(16, 34); b.write('data', 36); b.writeUInt32LE(n * 4, 40);
-  const s = x => Math.round(Math.max(-1, Math.min(1, x)) * 32767);
-  for (let i = 0; i < n; i++) { b.writeInt16LE(s(L[i]), 44 + i * 4); b.writeInt16LE(s(R[i]), 46 + i * 4); }
-  fs.writeFileSync(new URL(name, OUT), b);
-}
-
-// Porta il picco a "peak" (es. 0.9), così nessun file satura
-const normalize = (peak, ...chs) => {
-  const m = Math.max(...chs.map(c => c.reduce((a, x) => Math.max(a, Math.abs(x)), 0)));
-  chs.forEach(c => c.forEach((x, i) => { c[i] = x / m * peak; }));
-};
+import { drumRoll, hz, lp, normalize, saturate, smooth, SR, studio, TAU } from './strumenti.mjs';
 
 // ============================================================
 // MUSICA: electro-pop, La minore, giro Lam – Fa – Do – Sol (un accordo per battuta).
@@ -46,34 +19,9 @@ const PROG = ['Am', 'F', 'C', 'G'];
 const CH = { Am: [45, [57, 60, 64, 69]], F: [41, [57, 60, 65, 69]], C: [48, [55, 60, 64, 67]], G: [43, [55, 59, 62, 67]] };
 const chordOf = b => CH[b === END ? 'Am' : PROG[b % 4]];
 
-// "Bus" = tracce separate, così filtro e sidechain si applicano solo agli accordi
-const bus = () => ({ L: new Float32Array(N), R: new Float32Array(N) });
-const chords = bus(), bass = bus(), lead = bus(), drums = bus(), hits = bus(), send = bus();
-// Somma un suono (fn: tempo in s → campione) nella traccia b, a partire da t0; rev = quanto va al riverbero
-function add(b, t0, len, fn, pan = 0.5, rev = 0) {
-  const i0 = Math.round(t0 * SR), n = Math.min(Math.round(len * SR), N - i0);
-  for (let j = 0; j < n; j++) {
-    const v = fn(j / SR), l = v * (1 - pan), r = v * pan;
-    b.L[i0 + j] += l; b.R[i0 + j] += r;
-    if (rev) { send.L[i0 + j] += l * rev; send.R[i0 + j] += r * rev; }
-  }
-}
-
-// Onda a dente di sega senza "fruscio digitale" (polyBLEP); restituisce un generatore campione per campione
-const saw = f => {
-  let ph = (rnd() + 1) / 2; const dt = f / SR;
-  return () => {
-    ph += dt; if (ph >= 1) ph -= 1;
-    let v = 2 * ph - 1;
-    if (ph < dt) { const x = ph / dt; v -= x + x - x * x - 1; } else if (ph > 1 - dt) { const x = (ph - 1) / dt; v -= x * x + x + x + 1; }
-    return v;
-  };
-};
-// Filtro passa-basso semplice (un polo), con stato: const f = lp(); f(campione, frequenza di taglio)
-const lp = () => { let y = 0; return (x, fc) => { y += (1 - Math.exp(-TAU * fc / SR)) * (x - y); return y; }; };
-// Rumore filtrato passa-alto (per piatti e charleston)
-const hiss = () => { let p = 0; return () => { const x = rnd(), y = x - p; p = x; return y; }; };
-const smooth = x => x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x);
+const OUT = new URL('../public/sfx/', import.meta.url);
+const { rnd, hiss, saw, wav, bus, add, reverb, fx, pops, clicks } = studio({ out: OUT, seed: 7, n: N });
+const chords = bus(), bass = bus(), lead = bus(), drums = bus(), hits = bus();
 
 // ---------- ACCORDI (supersaw: 5 seghe un po' stonate tra loro, allargate in stereo) ----------
 const DET = [-0.12, -0.05, 0, 0.05, 0.12], PAN = [0.1, 0.3, 0.5, 0.7, 0.9];
@@ -149,14 +97,8 @@ for (let b = 0; b < BARS; b++) {
   if (b === DROP || b === 8 || b === 12) crash(t0);           // un piatto ogni 4 battute
   if (b === DROP || b === END) { impact(t0); kick(t0); }
 }
-// Rullata della battuta 3: ottavi, poi sedicesimi, poi trentaduesimi, sempre più forte; si ferma a 3 battiti e mezzo
-{
-  const t0 = 3 * BAR, roll = [];
-  for (let s = 0; s < 4; s++) roll.push(s * BEAT / 2);
-  for (let s = 0; s < 4; s++) roll.push(2 * BEAT + s * BEAT / 4);
-  for (let s = 0; s < 4; s++) roll.push(3 * BEAT + s * BEAT / 8);
-  roll.forEach(h => snare(t0 + h, 0.35 + 0.65 * h / (3.5 * BEAT)));
-}
+// Rullata della battuta 3, sempre più forte; si ferma a 3 battiti e mezzo
+drumRoll(BEAT).forEach(h => snare(3 * BAR + h, 0.35 + 0.65 * h / (3.5 * BEAT)));
 // Salita (riser): rumore che si schiarisce + nota che sale di due ottave, battute 2–3, si ferma prima del drop
 {
   const t0 = 2 * BAR, len = BAR + 3.5 * BEAT, f = lp();
@@ -181,49 +123,23 @@ for (const [bar0, notes] of MELODY) notes.forEach((m, s) => {
   });
 });
 
-// ---------- RIVERBERO (Schroeder: 4 eco paralleli + 2 diffusori) ----------
-const reverb = (x, delays) => {
-  const y = new Float32Array(N);
-  delays.forEach(ms => { const D = Math.round(ms * SR / 1000), buf = new Float32Array(N); let d = 0;
-    for (let i = 0; i < N; i++) { const fb = i >= D ? buf[i - D] : 0; d += 0.4 * (fb - d); buf[i] = x[i] + 0.78 * d; y[i] += fb / delays.length; } });
-  for (const ms of [5, 1.7]) { const D = Math.round(ms * SR / 1000), z = Float32Array.from(y);
-    for (let i = 0; i < N; i++) y[i] = -0.7 * z[i] + (i >= D ? z[i - D] + 0.7 * y[i - D] : 0); }
-  return y;
-};
-const revL = reverb(send.L, [29.7, 37.1, 41.1, 43.7]), revR = reverb(send.R, [31.3, 35.9, 42.7, 45.1]);
-
-// ---------- MIX: somma, normalizza, leggera saturazione per più "volume" percepito ----------
+// ---------- MIX: somma, riverbero, saturazione ----------
+const rev = reverb(0.78);
 const L = new Float32Array(N), R = new Float32Array(N);
 for (let i = 0; i < N; i++) {
-  L[i] = 0.55 * chords.L[i] + 0.7 * bass.L[i] + 0.5 * lead.L[i] + 0.8 * drums.L[i] + 0.6 * hits.L[i] + 0.5 * revL[i];
-  R[i] = 0.55 * chords.R[i] + 0.7 * bass.R[i] + 0.5 * lead.R[i] + 0.8 * drums.R[i] + 0.6 * hits.R[i] + 0.5 * revR[i];
+  L[i] = 0.55 * chords.L[i] + 0.7 * bass.L[i] + 0.5 * lead.L[i] + 0.8 * drums.L[i] + 0.6 * hits.L[i] + 0.5 * rev.L[i];
+  R[i] = 0.55 * chords.R[i] + 0.7 * bass.R[i] + 0.5 * lead.R[i] + 0.8 * drums.R[i] + 0.6 * hits.R[i] + 0.5 * rev.R[i];
 }
 normalize(1, L, R);
-for (const c of [L, R]) c.forEach((x, i) => { c[i] = Math.tanh(1.8 * x) / Math.tanh(1.8); });
+saturate(1.8, L, R);
 normalize(0.9, L, R);
 wav('music.wav', L, R);
 
 // ============================================================
 // EFFETTI SONORI (mono)
 // ============================================================
-const fx = (len, fn) => { const a = new Float32Array(Math.round(len * SR)); a.forEach((_, i) => { a[i] = fn(i / SR); }); normalize(0.9, a); return a; };
-
-// "Pop" di uno smart che cade: nota che scende di un poco nei primi 15 ms, coda corta.
-// Dieci altezze sulla scala pentatonica di Do, così una fila di pop suona come una melodia.
-[72, 74, 76, 79, 81, 84, 86, 88, 91, 93].forEach((m, i) => {
-  const f = hz(m);
-  wav(`pop-${i}.wav`, fx(0.25, t => {
-    const ph = TAU * f * (t + 0.5 * 0.015 * (1 - Math.exp(-t / 0.015))); // glissando da 1,5×f a f
-    return Math.exp(-t * 22) * Math.min(1, t / 0.002) * (Math.sin(ph) + 0.3 * Math.sin(2 * ph));
-  }));
-});
-
-// Clic del mouse: pressione (scatto secco) e rilascio più debole 70 ms dopo
-const tick = (t, f, a) => t < 0 ? 0 : a * Math.exp(-t * 400) * (Math.sin(TAU * f * t) + 0.5 * rnd());
-wav('click.wav', fx(0.12, t => tick(t, 2800, 1) + tick(t - 0.07, 3400, 0.4)));
-
-// Interruttore: due scatti più gravi e un piccolo "toc"
-wav('switch.wav', fx(0.2, t => tick(t, 1400, 1) + tick(t - 0.035, 1900, 0.7) + (t > 0.035 ? 0.4 * Math.exp(-(t - 0.035) * 30) * Math.sin(TAU * 520 * t) : 0)));
+pops([72, 74, 76, 79, 81, 84, 86, 88, 91, 93]); // scala pentatonica di Do
+clicks();
 
 // Rumore filtrato con taglio che si sposta: base per fruscio di transizione ed evidenziatore
 const swish = (len, f0, f1, shape) => { let y = 0; return fx(len, t => {
