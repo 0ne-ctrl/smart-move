@@ -73,7 +73,6 @@ const EN = {
   mini1: '<span class="d smart-auto">M</span><span class="d auto">T</span><span class="d smart-auto">W</span><span class="d auto">T</span><span class="d smart-auto">F</span>',
   mini2: '<span class="d auto">M</span><span class="d smart-auto">T</span><span class="d auto">W</span><span class="d smart-auto">T</span><span class="d auto">F</span>',
   cardAltText: 'One day at home, one at the office: never two WFH days in a row and, if the quota allows, never two office days in a row.',
-  cardWeek: 'Near the weekend',
   mini3: '<span class="d smart-auto">M</span><span class="d auto">T</span><span class="d auto">W</span><span class="d auto">T</span><span class="d smart-auto">F</span>',
   cardWeekText: 'Long weekends and bridges next to holidays and time off.',
   ob3: 'Try it: pick a day',
@@ -120,7 +119,6 @@ const EN = {
   mAuto: '<i></i>automatic',
   mSmart: '<i class="smart"></i>WFH',
   mOffice: '<i class="office"></i>office',
-  mFerie: '<i class="ferie"></i>time off',
   mRange: 'several days off…',
   mToDec: 'until December',
 };
@@ -132,6 +130,10 @@ const cnt = (k, title, n, word = k) => `<span class="cnt" title="${title}"><i cl
 
 // Prima lettera maiuscola: in italiano mesi e giorni sono minuscoli
 export const cap = s => s[0].toUpperCase() + s.slice(1);
+
+// Festività col nome uguale nelle due lingue: quelle di Stati Uniti e Regno Unito (chiavi: vedi holidays qui sotto)
+const HOLIDAYS = { '05:-1:1': 'Memorial Day', '07-04': 'Independence Day', '09:1:1': 'Labor Day', '11:4:4': 'Thanksgiving',
+  '05:1:1': 'Early May bank holiday', 'GB 05:-1:1': 'Spring bank holiday', '08:-1:1': 'Summer bank holiday' };
 
 export const T = {
   it: {
@@ -167,11 +169,9 @@ export const T = {
     noDays: 'In quel periodo non ci sono giorni lavorativi (solo weekend o festivi).',
     marked: (a, b, n) => `${n === 1 ? a + ' segnato' : `${a} – ${b}: ${n} giorni segnati`} come ferie`, addMore: 'Puoi aggiungerne altre.',
     // Nomi delle festività, per regola (vedi COUNTRIES in holidays.js); con il paese davanti dove il nome cambia
-    holidays: { '01-01': 'Capodanno', '01-06': 'Epifania', 'E-2': 'Venerdì santo', 'E+1': 'Pasquetta', 'E+39': 'Ascensione', 'E+50': 'Lunedì di Pentecoste',
+    holidays: { ...HOLIDAYS, '01-01': 'Capodanno', '01-06': 'Epifania', 'E-2': 'Venerdì santo', 'E+1': 'Pasquetta', 'E+39': 'Ascensione', 'E+50': 'Lunedì di Pentecoste',
       '04-25': 'Festa della Liberazione', '05-01': 'Festa del lavoro', '06-02': 'Festa della Repubblica', '08-15': 'Assunzione', 'IT 08-15': 'Ferragosto', '10-04': 'San Francesco',
       '11-01': 'Ognissanti', '12-08': 'Immacolata', '12-25': 'Natale', '12-26': 'Santo Stefano',
-      '05:-1:1': 'Memorial Day', '07-04': 'Independence Day', '09:1:1': 'Labor Day', '11:4:4': 'Thanksgiving',
-      '05:1:1': 'Early May bank holiday', 'GB 05:-1:1': 'Spring bank holiday', '08:-1:1': 'Summer bank holiday',
       '10-03': 'Giorno dell\'unità tedesca', '05-08': 'Vittoria del 1945', '07-14': 'Festa nazionale francese', '11-11': 'Armistizio del 1918',
       '10-12': 'Festa nazionale spagnola', '12-06': 'Giorno della Costituzione',
       'O-48': 'Lunedì puro', '03-25': 'Festa dell\'Indipendenza greca', 'O-2': 'Venerdì santo', 'O+1': 'Pasquetta', '10-28': 'Giorno del No' },
@@ -202,11 +202,9 @@ export const T = {
     noFrom: 'First pick a date in the "from" field.', badDate: 'Invalid date: check the year.',
     noDays: 'There are no working days in that period (only weekends or holidays).',
     marked: (a, b, n) => `${n === 1 ? a : `${a} – ${b}: ${n} days`} marked as time off`, addMore: 'You can add more.',
-    holidays: { '01-01': "New Year's Day", '01-06': 'Epiphany', 'E-2': 'Good Friday', 'E+1': 'Easter Monday', 'E+39': 'Ascension Day', 'E+50': 'Whit Monday',
+    holidays: { ...HOLIDAYS, '01-01': "New Year's Day", '01-06': 'Epiphany', 'E-2': 'Good Friday', 'E+1': 'Easter Monday', 'E+39': 'Ascension Day', 'E+50': 'Whit Monday',
       '04-25': 'Liberation Day', '05-01': 'Labour Day', '06-02': 'Republic Day', '08-15': 'Assumption Day', '10-04': 'Saint Francis',
       '11-01': "All Saints' Day", '12-08': 'Immaculate Conception', '12-25': 'Christmas Day', '12-26': "St Stephen's Day", 'GB 12-26': 'Boxing Day',
-      '05:-1:1': 'Memorial Day', '07-04': 'Independence Day', '09:1:1': 'Labor Day', '11:4:4': 'Thanksgiving',
-      '05:1:1': 'Early May bank holiday', 'GB 05:-1:1': 'Spring bank holiday', '08:-1:1': 'Summer bank holiday',
       '10-03': 'German Unity Day', '05-08': 'Victory in Europe Day', '07-14': 'Bastille Day', '11-11': 'Armistice Day',
       '10-12': 'National Day of Spain', '12-06': 'Constitution Day',
       'O-48': 'Clean Monday', '03-25': 'Greek Independence Day', 'O-2': 'Good Friday', 'O+1': 'Easter Monday', '10-28': 'Ohi Day' },

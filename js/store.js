@@ -2,7 +2,8 @@
 // DATI DELL'UTENTE: salvataggio nel browser, pulizia dei dati letti, modifiche al piano e undo.
 // Niente pagina (DOM): lo usano i moduli dell'interfaccia e lo controlla anche test.js.
 // ============================================================
-import { QUOTA, WEEK_MAX, setLimits, COUNTRY, setCountry, pad, inPattern, cleanOv, planMonth, smartWi, withWeekly, freeze, freezeDays, isWhole } from './plan.js';
+import { dayOf, isKey, mKey, pad } from './dates.js';
+import { QUOTA, WEEK_MAX, setLimits, COUNTRY, setCountry, inPattern, planMonth, smartWi, withWeekly, freeze, freezeDays, isWhole } from './plan.js';
 import { COUNTRIES } from './holidays.js';
 
 // ============================================================
@@ -22,37 +23,43 @@ export const prefs = {
 };
 
 // ============================================================
-// PICCOLE UTILITÀ
+// CONTROLLO DEI DATI LETTI (dal browser o da un file importato, che potrebbero essere sporchi)
 // ============================================================
-// Riporta un numero intero dentro [lo, hi]; se non è un numero valido usa il predefinito.
-// Serve per i valori scritti dall'utente e per quelli letti dal browser o da un file (potrebbero essere sporchi).
+// Legge un testo JSON; null se è rovinato
+export const parse = text => { try { return JSON.parse(text); } catch { return null; } };
+// È un oggetto { … }? (non un elenco, né null)
+export const isObject = o => !!o && typeof o === 'object' && !Array.isArray(o);
+// Il testo è la chiave di un mese, "AAAA-MM"?
+const isMonth = k => /^\d{4}-\d\d$/.test(k);
+// Tiene solo le voci [chiave, valore] che superano il controllo ok; se o non è un oggetto, non ne resta nessuna
+const only = (o, ok) => Object.fromEntries(Object.entries(isObject(o) ? o : {}).filter(([k, v]) => ok(k, v)));
+// Riporta un numero intero dentro [lo, hi]; se non è un numero valido usa il predefinito. Serve anche ai − / + dell'utente
 const clampInt = (v, lo, hi, def) => Number.isFinite(v) ? Math.min(hi, Math.max(lo, Math.round(v))) : def;
-// Chiave di un mese, "AAAA-MM" (mese da 0, come in tutto il codice): (2026, 9) → "2026-10"
-export const mKey = (y, m) => `${y}-${pad(m + 1)}`;
-// Giorno della settimana di una chiave "AAAA-MM-GG": "2026-10-13" → 2 (martedì; 0 = domenica)
-export const dayOf = key => new Date(key).getUTCDay();
+// Scelte dei singoli giorni: solo chiavi "AAAA-MM-GG" con uno stato valido, perché lo stato finisce nell'HTML (classe e data-state)
+const cleanOv = o => only(o, (k, v) => isKey(k) && ['smart', 'office', 'ferie', 'auto'].includes(v));
 // Elenco di giorni della settimana validi per le regole fisse (1 = lunedì … 5 = venerdì), senza doppioni
 const weekdays = a => Array.isArray(a) ? [...new Set(a.filter(n => [1, 2, 3, 4, 5].includes(n)))] : [];
-// Mesi finiti e giorni congelati letti dal browser o da un file: solo chiavi "20AA-MM" con numeri validi
+// Mesi finiti e giorni congelati: solo chiavi "20AA-MM" con numeri validi (monthDays = giorni del mese)
 // (vedi freeze e freezeDays in plan.js: q e w ci sono solo nei mesi finiti; t, f e o solo se il mese è stato modificato mentre era in corso)
-const ints = (a, hi) => Array.isArray(a) ? a.filter(n => Number.isInteger(n) && n >= 1 && n <= hi) : [];
-const cleanFz = o => Object.fromEntries(Object.entries(isObject(o) ? o : {})
-  .filter(([k, v]) => /^20\d\d-(0[1-9]|1[0-2])$/.test(k) && isObject(v) && Array.isArray(v.s))
-  .map(([k, v]) => {
+const monthDays = a => Array.isArray(a) ? a.filter(n => Number.isInteger(n) && n >= 1 && n <= 31) : [];
+function cleanFz(o) {
+  const out = only(o, (k, v) => /^20\d\d-(0[1-9]|1[0-2])$/.test(k) && isObject(v) && Array.isArray(v.s));
+  for (const [k, v] of Object.entries(out)) {
     const t = clampInt(v.t, 0, 31, 0);
-    return [k, { ...(t && { t, f: ints(v.f, 31), o: ints(v.o, 31) }), ...((isWhole(v) || !t) && { q: clampInt(v.q, 0, 23, QUOTA), w: clampInt(v.w, 1, 5, WEEK_MAX) }),
-      s: ints(v.s, 31), h: ints(v.h, 31) }];
-  }));
-const isObject = o => !!o && typeof o === 'object' && !Array.isArray(o);
+    out[k] = { ...(t && { t, f: monthDays(v.f), o: monthDays(v.o) }), ...((isWhole(v) || !t) && { q: clampInt(v.q, 0, 23, QUOTA), w: clampInt(v.w, 1, 5, WEEK_MAX) }),
+      s: monthDays(v.s), h: monthDays(v.h) };
+  }
+  return out;
+}
 // Legge una regola fissa salvata o importata (wd o ws). skip = l'altra regola: un giorno già lì viene scartato.
 // Dati di prima delle regole per mese: un elenco valido tutto l'anno ([2]) diventa la stessa regola
 // su ogni mese dell'anno in corso, così il calendario di quest'anno resta com'era (old = true: va salvata subito,
 // altrimenti riaperta l'anno dopo si sposterebbe sul nuovo anno).
 // Altrimenti restano solo chiavi "AAAA-MM" con almeno un giorno valido (il file importato potrebbe essere sporco).
 function rules(v, skip = {}) {
-  const out = {}, add = (k, days) => { const ok = weekdays(days).filter(n => !skip[k]?.includes(n)); if (ok.length) out[k] = ok; };
+  const out = {}, add = (k, a) => { const ok = weekdays(a).filter(n => !skip[k]?.includes(n)); if (ok.length) out[k] = ok; };
   if (Array.isArray(v)) for (let m = 0; m < 12; m++) add(mKey(new Date().getFullYear(), m), v);
-  else if (isObject(v)) for (const [k, days] of Object.entries(v)) if (/^\d{4}-\d\d$/.test(k)) add(k, days);
+  else for (const [k, a] of Object.entries(only(v, isMonth))) add(k, a);
   return { out, old: Array.isArray(v) };
 }
 
@@ -95,8 +102,7 @@ export class Store {
     this.flip = !!saved.flip;
     this.mode = saved.mode === 'weekend' ? 'weekend' : 'alterni';
     // Quote dei mesi: solo chiavi "AAAA-MM" con un numero; i valori fuori dai limiti li sistema qOf
-    this.mq = isObject(saved.mq)
-      ? Object.fromEntries(Object.entries(saved.mq).filter(([k, v]) => /^\d{4}-\d\d$/.test(k) && Number.isFinite(v))) : {};
+    this.mq = only(saved.mq, (k, v) => isMonth(k) && Number.isFinite(v));
     // Giorni fissi: un giorno in entrambe le regole dello stesso mese resta solo in ufficio
     const wd = rules(saved.wd), ws = rules(saved.ws, wd.out);
     this.wd = wd.out; this.ws = ws.out;
@@ -109,6 +115,11 @@ export class Store {
     this.last = JSON.stringify(this.data()); // stato di partenza per l'undo
     if (migrated) this.write(this.last);
   }
+  // Prima lettura, all'apertura della pagina (dati rovinati: si riparte da zero). country = come in load
+  start(country) {
+    this.raw = this.storage.get('');
+    this.load(parse(this.raw), country);
+  }
   // Rilegge i dati se li ha cambiati un'altra scheda (o l'app installata): altrimenti il prossimo salvataggio di questa
   // cancellerebbe quelle modifiche. Restituisce true se è cambiato qualcosa. L'undo riparte vuoto, perché i suoi stati
   // di prima non contengono le modifiche dell'altra scheda.
@@ -116,7 +127,8 @@ export class Store {
     const raw = this.storage.get('');
     if (!raw || raw === this.raw) return false;
     this.raw = raw;
-    let d; try { d = JSON.parse(raw); } catch { return false; }
+    const d = parse(raw);
+    if (!d) return false;
     this.load(d); this.undos = [];
     return true;
   }
@@ -181,11 +193,11 @@ export class Store {
     }
     return out;
   }
-  // I giorni del mese in corso già passati non si spostano più da soli. month = il mese in corso (da months), t = ultimo giorno da
-  // tenere fermo, day = la data di oggi. Qui si prepara solo la fotografia: finché non cambi niente il piano resta uguale da solo,
+  // I giorni del mese in corso fino a oggi compreso non si spostano più da soli. Primo parametro = il mese in corso (da months),
+  // day = la chiave di oggi. Qui si prepara solo la fotografia: finché non cambi niente il piano resta uguale da solo,
   // e save() la conserva insieme alla prima modifica
-  hold({ k, days }, t, day) {
-    this.held = t ? { k, day, fz: freezeDays(days, t, this.ov, this.fz[k]) } : null;
+  hold({ k, days }, day) {
+    this.held = { k, day, fz: freezeDays(days, +day.slice(8), this.ov, this.fz[k]) };
   }
   // Congela i mesi finiti prima del mese cur ("AAAA-MM") che non lo sono ancora: dal primo dopo l'ultimo congelato,
   // o da gennaio la prima volta. Non è una modifica dell'utente, quindi si salva ma non si annulla.

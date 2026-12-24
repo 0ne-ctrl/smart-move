@@ -2,6 +2,7 @@
 // FERIE DA UN INTERVALLO DI DATE: finestra #ferieDlg, aperta da "ferie per più giorni…" nel menu del giorno.
 // Lo stesso controllo (markRange) serve al passo 4 dell'onboarding, che ha i suoi due campi.
 // ============================================================
+import { isKey } from './dates.js';
 import { ferieRange } from './plan.js';
 import { store } from './store.js';
 import { lang, L } from './lang.js';
@@ -15,7 +16,7 @@ export function markRange(fromIn, toIn, msg) {
   const from = fromIn.value, to = toIn.value || from;
   if (!from) { msg.textContent = L.noFrom; return null; }
   // Anno a 5-6 cifre (Chrome lo permette): il confronto tra date come testo segnerebbe mesi di ferie
-  if (![from, to].every(v => /^\d{4}-\d\d-\d\d$/.test(v))) { msg.textContent = L.badDate; return null; }
+  if (![from, to].every(isKey)) { msg.textContent = L.badDate; return null; }
   const keys = ferieRange(from, to);
   if (!keys.length) { msg.textContent = L.noDays; return null; }
   store.markFerie(keys);

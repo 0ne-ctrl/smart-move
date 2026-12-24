@@ -2,8 +2,8 @@
 // LINGUA DELLA PAGINA: testi scelti, nomi di mesi e giorni, tendine di lingua e paese.
 // I testi stanno in i18n.js; qui c'è la lingua attuale, che gli altri moduli leggono.
 // ============================================================
-import { COUNTRY } from './plan.js';
-import { COUNTRIES, holidayRule } from './holidays.js';
+import { COUNTRY, holidayOn } from './plan.js';
+import { COUNTRIES } from './holidays.js';
 import { T, applyLang } from './i18n.js';
 export { cap } from './i18n.js';
 import { prefs } from './store.js';
@@ -39,7 +39,7 @@ export function setLang(l) {
 
 // Nome della festività di un giorno nel paese scelto ("Natale"), se si sa: un mese congelato può avere quelle di un altro paese
 export function holidayName(key) {
-  const rule = holidayRule(key, COUNTRY);
+  const rule = holidayOn(key);
   return L.holidays[`${COUNTRY} ${rule}`] ?? L.holidays[rule];
 }
 

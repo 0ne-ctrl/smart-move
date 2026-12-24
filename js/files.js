@@ -2,11 +2,13 @@
 // FILE: Esporta/Importa dei dati (.json) e calendario del mese (.ics).
 // ============================================================
 import { toIcs, toText } from './ics.js';
-import { store, prefs, mKey } from './store.js';
+import { todayKey } from './dates.js';
+import { isSmart } from './plan.js';
+import { store, prefs, parse, isObject } from './store.js';
 import { lang, L, MONTHS, cap } from './lang.js';
 import { play } from './audio.js';
 import { shownMonths } from './calendar.js';
-import { ask, tell } from './ask.js';
+import { ask, openDialog, tell } from './ask.js';
 
 // Fa scaricare un file di testo con il nome dato
 function download(name, type, text) {
@@ -29,9 +31,8 @@ function initBackup() {
     const f = importFile.files[0];
     importFile.value = ''; // così si può reimportare lo stesso file
     if (!f || !await ask(L.importAsk, L.importOk)) return;
-    let d;
-    try { d = JSON.parse(await f.text()); } catch {}
-    if (!d || typeof d !== 'object' || Array.isArray(d)) return tell(L.badFile);
+    const d = parse(await f.text().catch(() => '')); // '' = file che non si riesce a leggere
+    if (!isObject(d)) return tell(L.badFile);
     if (!prefs.set('', JSON.stringify(d)) || !prefs.set('tutorial', '1')) return tell(L.noStorage);
     location.reload();
   });
@@ -43,18 +44,6 @@ function initBackup() {
 function initIcs() {
   const dlg = document.getElementById('icsDlg'), month = document.getElementById('icsMonth'),
         smartIn = document.getElementById('icsSmart'), ferieIn = document.getElementById('icsFerie'), msg = document.getElementById('icsMsg');
-  document.getElementById('ics').addEventListener('click', () => {
-    const now = new Date(), list = shownMonths(), cur = mKey(now.getFullYear(), now.getMonth());
-    month.innerHTML = list.map(x => `<option value="${x.k}">${cap(MONTHS[x.m])} ${x.y}</option>`).join('');
-    month.value = list.some(x => x.k === cur) ? cur : list[0].k; // di base il mese corrente
-    let t = {};
-    try { t = JSON.parse(prefs.get('ics')) || {}; } catch {}
-    smartIn.value = typeof t.smart === 'string' ? t.smart : '';
-    ferieIn.value = typeof t.ferie === 'string' ? t.ferie : '';
-    msg.textContent = '';
-    dlg.returnValue = ''; // Esc chiude senza cambiarlo: senza questo resterebbe "ok" dalla volta prima
-    dlg.showModal();
-  });
   // Salva i testi dei campi per la volta dopo
   const saveTexts = () => prefs.set('ics', JSON.stringify({ smart: smartIn.value.trim(), ferie: ferieIn.value.trim() }));
   // I giorni del mese scelto coi testi dei campi, [["AAAA-MM-GG", testo], …]
@@ -63,9 +52,22 @@ function initIcs() {
     const smart = smartIn.value.trim() || smartIn.placeholder, ferie = ferieIn.value.trim() || ferieIn.placeholder;
     // I giorni li legge dalla griglia già disegnata da render(), in ordine di data
     return [...document.querySelectorAll(`#grid [data-key^="${month.value}-"]`)]
-      .filter(b => b.dataset.state.startsWith('smart') || b.dataset.state === 'ferie')
+      .filter(b => isSmart(b.dataset) || b.dataset.state === 'ferie')
       .map(b => [b.dataset.key, b.dataset.state === 'ferie' ? ferie : smart]);
   }
+  // Apre la finestra: mese corrente e testi della volta prima. "Scarica" (ok) crea il file
+  document.getElementById('ics').addEventListener('click', async () => {
+    month.innerHTML = shownMonths().map(x => `<option value="${x.k}">${cap(MONTHS[x.m])} ${x.y}</option>`).join('');
+    month.value = todayKey().slice(0, 7); // il mese corrente c'è sempre
+    const t = parse(prefs.get('ics')) || {};
+    smartIn.value = typeof t.smart === 'string' ? t.smart : '';
+    ferieIn.value = typeof t.ferie === 'string' ? t.ferie : '';
+    msg.textContent = '';
+    if (!await openDialog(dlg)) return;
+    saveTexts();
+    const stamp = new Date().toISOString().replace(/[-:]|\.\d+/g, ''); // "20261010T083000Z"
+    download(`smart-move-${month.value}.ics`, 'text/calendar', toIcs(chosenDays(), stamp));
+  });
   // Copia come testo: la finestra resta aperta e mostra cosa è stato copiato. Se il browser non lascia copiare, si seleziona da lì
   document.getElementById('icsCopy').addEventListener('click', async () => {
     saveTexts();
@@ -79,12 +81,6 @@ function initIcs() {
     play('pop5', 0.4);
   });
   for (const e of [month, smartIn, ferieIn]) e.addEventListener('input', () => msg.textContent = ''); // non è più quello copiato
-  dlg.addEventListener('close', () => {
-    if (dlg.returnValue !== 'ok') return;
-    saveTexts();
-    const stamp = new Date().toISOString().replace(/[-:]|\.\d+/g, ''); // "20261010T083000Z"
-    download(`smart-move-${month.value}.ics`, 'text/calendar', toIcs(chosenDays(), stamp));
-  });
 }
 
 export function initFiles() { initBackup(); initIcs(); }

@@ -2,10 +2,10 @@
 // OGGI: la riga sopra il calendario ("Oggi smart. Prossimo ufficio: mar 29") e il pulsante flottante "Oggi",
 // che riporta al mese corrente quando non si vede.
 // ============================================================
+import { isSmart } from './plan.js';
 import { L, lang, holidayName } from './lang.js';
 
 const row = document.getElementById('now'), btn = document.getElementById('toToday');
-const isSmart = x => x.state.startsWith('smart');
 // Giorno di lavoro: in smart o in ufficio (fissato o automatico)
 const isWork = x => isSmart(x) || ['office', 'auto'].includes(x.state);
 // "2026-12-29" → "mar 29", col mese se non è quello di oggi

@@ -2,7 +2,8 @@
 // CLICK E TASTIERA SUI MESI: menu del giorno (su telefono un pannello dal basso), −/+ e "Reset" del mese, frecce tra i giorni.
 // Funziona sia sulla griglia (#grid) sia sull'anteprima dell'onboarding (#preview), che è una copia del mese.
 // ============================================================
-import { store, dayOf } from './store.js';
+import { dayOf, keyAt } from './dates.js';
+import { store } from './store.js';
 import { L, MONTHS, DAYS, cap } from './lang.js';
 import { play } from './audio.js';
 import { view, render, scrollMode } from './calendar.js';
@@ -48,7 +49,7 @@ function onDayClick(e) {
 
 // ---------- Frecce sui giorni ----------
 // ←/→ un giorno, ↑/↓ una settimana, anche passando al mese vicino.
-// I festivi non sono pulsanti: si saltano. Si cerca dentro il contenitore (griglia o anteprima dell'onboarding).
+// I festivi non si modificano (niente data-key): si saltano. Si cerca dentro il contenitore (griglia o anteprima dell'onboarding).
 function onDayKey(e) {
   const step = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7 }[e.key];
   if (!step || !e.target.dataset.key) return;
@@ -56,7 +57,7 @@ function onDayKey(e) {
   const d = new Date(e.target.dataset.key);
   for (let i = 0; i < 10; i++) { // 10 passi: più festivi di fila non ce ne sono; fuori dai mesi mostrati ci si ferma
     d.setUTCDate(d.getUTCDate() + step);
-    const b = e.currentTarget.querySelector(`[data-key="${d.toISOString().slice(0, 10)}"]`);
+    const b = e.currentTarget.querySelector(`[data-key="${keyAt(d)}"]`);
     if (!b) continue;
     b.closest('.days').querySelector('[tabindex="0"]').tabIndex = -1;
     b.tabIndex = 0; b.focus(); view.focusKey = b.dataset.key;
@@ -75,7 +76,7 @@ function openMenu(b) {
   menu.setAttribute('aria-label', b.getAttribute('aria-label'));
   document.getElementById('menuDay').textContent = cap(dayName(menuKey));
   b.setAttribute('aria-expanded', true); // segna il giorno finché il menu è aperto (anche in style.css)
-  // data-set nel menu = stato da dare al giorno (negli stepper delle impostazioni lo stesso attributo indica il limite)
+  // data-set = stato da dare al giorno
   menu.querySelectorAll('[data-set]').forEach(x => x.setAttribute('aria-current', x.dataset.set === cur));
   showWeekly();
   // Con l'onboarding aperto il resto della pagina è inerte: il menu deve stare dentro la finestra

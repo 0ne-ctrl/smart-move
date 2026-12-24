@@ -14,12 +14,11 @@ import { ask } from './ask.js';
 const root = document.documentElement;
 
 // Interruttore (aria-pressed): isOn() dice se è acceso, flip() lo cambia e salva la scelta.
-// Al click cambia, si ridisegna e fa lo scatto.
+// Al click cambia, si aggiorna e fa lo scatto.
 function toggle(id, isOn, flip) {
   const btn = document.getElementById(id), show = () => btn.setAttribute('aria-pressed', isOn());
   btn.addEventListener('click', () => { flip(); show(); play('switch'); });
   show();
-  return show;
 }
 
 // ---------- Tema chiaro/scuro ----------
@@ -48,10 +47,10 @@ export function initSettings() {
   showThemeColor();
   toggle('sound', () => soundOn, toggleSound);
 
-  // − / + dei limiti (impostazioni e passo 1 dell'onboarding): data-set="quota:-1", "week:1"…
-  // I numeri accanto li riscrive render() (showLimits).
-  document.querySelectorAll('.stepper [data-set]').forEach(b => b.addEventListener('click', () => {
-    const [what, d] = b.dataset.set.split(':');
+  // − / + dei limiti (impostazioni e passo 1 dell'onboarding): data-limit="quota:-1", "week:1"…
+  // I numeri accanto li riscrive render() (showBar in calendar.js).
+  document.querySelectorAll('[data-limit]').forEach(b => b.addEventListener('click', () => {
+    const [what, d] = b.dataset.limit.split(':');
     store.stepLimit(what, +d);
     render(); play(+d > 0 ? 'pop7' : 'pop2', 0.4);
   }));

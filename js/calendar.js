@@ -2,8 +2,9 @@
 // DISEGNO DEL CALENDARIO: i mesi mostrati, la barra in alto e l'anteprima dell'onboarding.
 // render() ricostruisce tutto da zero a ogni modifica: costa pochissimo ed evita di aggiornare i singoli pezzi.
 // ============================================================
-import { QUOTA, WEEK_MAX, iso, thisMonday } from './plan.js';
-import { store, prefs, mKey, dayOf } from './store.js';
+import { dayOf, todayKey } from './dates.js';
+import { QUOTA, WEEK_MAX, isSmart, thisMonday } from './plan.js';
+import { store, prefs } from './store.js';
 import { L, MONTHS, DAYS, DOW, cap, holidayName } from './lang.js';
 import { play } from './audio.js';
 import { showToday, showToToday } from './today.js';
@@ -17,12 +18,6 @@ const abs = (y, m) => y * 12 + m;
 //   ctl       mese ("AAAA-MM") coi comandi aperti sotto l'intestazione: −/+ e Reset (si aprono dal contatore)
 //   focusKey  ultimo giorno usato: è la fermata di Tab del suo mese (vedi onDayKey in day-menu.js)
 export const view = { first: null, ahead: 12, ctl: null, focusKey: null };
-
-// Scrive i limiti (smart al mese, massimo a settimana) nei testi di aiuto e nei campi −/+ (impostazioni, onboarding)
-function showLimits(q, w) {
-  document.querySelectorAll('[data-q="month"]').forEach(e => e.textContent = q);
-  document.querySelectorAll('[data-q="week"]').forEach(e => e.textContent = w);
-}
 
 // Mesi mostrati, in ordine: dal primo aperto (di base quello corrente) ai prossimi 12 o più
 export function shownMonths(now = new Date()) {
@@ -43,15 +38,14 @@ export const scrollMode = () => matchMedia('(prefers-reduced-motion: reduce)').m
 // Ridisegna tutto. picked: il giorno appena scelto dal menu, che timbra subito e non entra nell'onda.
 // Restituisce quanti altri giorni sono diventati smart proposti, per l'avviso in basso (snackChange)
 export function render(picked) {
-  const now = new Date();
-  const today = { y: now.getFullYear(), m: now.getMonth(), key: iso(now.getFullYear(), now.getMonth(), now.getDate()) };
+  const now = new Date(), key = todayKey(now), today = { y: now.getFullYear(), k: key.slice(0, 7), key }; // k = il mese, "AAAA-MM"
   // I mesi finiti si congelano com'erano (vedi store.freezePast), ma non prima della fine dell'onboarding:
   // chi apre la pagina la prima volta sta ancora scegliendo le sue regole
   const ready = !!prefs.get('tutorial');
-  if (ready) store.freezePast(mKey(today.y, today.m));
-  const months = shownMonths(now), cur = months.findIndex(x => x.k === mKey(today.y, today.m));
+  if (ready) store.freezePast(today.k);
+  const months = shownMonths(now), cur = months.findIndex(x => x.k === today.k);
   // Tiene fermi i giorni del mese fino a oggi compreso (vedi store.hold)
-  if (ready) store.hold(months[cur], now.getDate(), today.key);
+  if (ready) store.hold(months[cur], today.key);
   showBar();
   showToday(months.slice(cur), today.key);
   const grid = document.getElementById('grid');
@@ -84,7 +78,8 @@ function showBar() {
   document.getElementById('altWeek').textContent = L.altWeek(monday.d, MONTHS[monday.m]);
   document.querySelector(`[name="altWeek"][value="${store.isMwf(monday.wi) ? 'mwf' : 'tt'}"]`).checked = true;
   document.getElementById('undo').disabled = !store.canUndo;
-  showLimits(QUOTA, WEEK_MAX);
+  // I limiti nei testi di aiuto e tra i − / + (impostazioni, onboarding)
+  document.querySelectorAll('[data-q]').forEach(e => e.textContent = e.dataset.q === 'month' ? QUOTA : WEEK_MAX);
   // Nei testi mostra solo le frasi dello schema scelto (elementi con data-mode)
   document.querySelectorAll('[data-mode]').forEach(e => e.hidden = e.dataset.mode !== store.mode);
   // Pulsanti dei mesi passati e dell'anno prima
@@ -98,14 +93,14 @@ function showBar() {
 // ---------- HTML dei mesi ----------
 // Un mese (vedi store.months): intestazione (nome e contatore, che apre −/+ e Reset), iniziali dei giorni, caselle vuote, giorni
 function monthHtml({ y, m, k, days, q, w, frozen }, today) {
-  const mName = MONTHS[m], nSmart = days.filter(x => x.state.startsWith('smart')).length;
+  const mName = MONTHS[m], nSmart = days.filter(isSmart).length;
   // Dati per il contatore in alto nel mese
   const overWeek = Math.max(...days.map(x => x.over)); // smart nella settimana più piena oltre il massimo, 0 se vanno bene tutte
   const nFerie = days.filter(x => x.state === 'ferie').length;
   // Mese in rosso: più smart della sua quota (anche ridotta con −) o una settimana oltre il massimo
   const cls = nSmart > q || overWeek ? 'over' : '';
   // Mese passato, e mese corrente: id="current" è la meta del link "Vai al mese corrente" e del pulsante "Oggi"
-  const past = k < mKey(today.y, today.m), current = k === mKey(today.y, today.m);
+  const past = k < today.k, current = k === today.k;
   // Quante caselle vuote prima del giorno 1, per allinearlo sotto la colonna giusta.
   // getUTCDay() dà 0 = domenica; "+ 6) % 7" lo trasforma in 0 = lunedì.
   const offset = (new Date(Date.UTC(y, m, 1)).getUTCDay() + 6) % 7;
@@ -122,15 +117,15 @@ function monthHtml({ y, m, k, days, q, w, frozen }, today) {
       ${why && `<p class="why">${why}</p>`}<div class="days">`
     + DOW.map(x => `<span class="dow">${x}</span>`).join('')
     + '<span></span>'.repeat(offset)
-    + days.map(x => dayHtml(x, mName, today.key)).join('')
+    + days.map(x => dayHtml(x, mName, today)).join('')
     + '</div></div>';
 }
 
 // Un giorno. Le classi CSS corrispondono allo stato del giorno (vedi i colori in style.css).
 // Tutti sono pulsanti, weekend compreso (per chi ci lavora), e portano con sé data e stato (data-key, data-state) per il
 // gestore dei click. I festivi hanno solo il nome (data-holiday), da mostrare al tocco: non si modificano e le frecce li saltano.
-function dayHtml(x, mName, todayKey) {
-  const c = `d ${x.state} ${x.key === todayKey ? 'today' : ''} ${x.over ? 'over' : ''}`;
+function dayHtml(x, mName, today) {
+  const c = `d ${x.state} ${x.key === today.key ? 'today' : ''} ${x.over ? 'over' : ''}`;
   const day = L.day(DAYS[dayOf(x.key)], x.d, mName);
   if (x.state === 'holiday') {
     const label = `${day}: ${holidayName(x.key) ?? L.states.holiday}`;
@@ -138,7 +133,7 @@ function dayHtml(x, mName, todayKey) {
   }
   // aria-label: "venerdì 9 ottobre, smart proposto", per chi usa un lettore di schermo (aria-current="date" = oggi)
   const name = `${day}, ${L.states[x.state]}${x.over ? L.over : ''}`;
-  return `<button class="${c}" data-key="${x.key}" data-state="${x.state}" aria-label="${name}"${x.key === todayKey ? ' aria-current="date"' : ''} tabindex="-1">${x.d}</button>`;
+  return `<button class="${c}" data-key="${x.key}" data-state="${x.state}" aria-label="${name}"${x.key === today.key ? ' aria-current="date"' : ''} tabindex="-1">${x.d}</button>`;
 }
 
 // ---------- Dopo il disegno ----------
@@ -173,7 +168,7 @@ function animateChanges(grid, was, picked) {
 // Durante l'onboarding: copia il mese corrente nell'anteprima cliccabile (senza id, per non duplicarlo)
 function fillPreview() {
   if (!document.getElementById('onboard').open) return;
-  const copy = document.getElementById('current')?.cloneNode(true);
-  copy?.removeAttribute('id');
-  document.getElementById('preview').replaceChildren(...(copy ? [copy] : []));
+  const copy = document.getElementById('current').cloneNode(true);
+  copy.removeAttribute('id');
+  document.getElementById('preview').replaceChildren(copy);
 }

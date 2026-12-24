@@ -46,7 +46,7 @@
        sembrava "≡"), alta quanto le maiuscole.
        Il nome intero sta in aria-label, così il lettore di schermo non legge "mart Move". -->
   <h1 aria-label="Smart Move"><svg class="logo-s" viewBox="0 0 234 294" aria-hidden="true"><circle cx="87" cy="27" r="27"/><circle cx="147" cy="27" r="27"/><circle cx="207" cy="27" r="27"/><circle cx="27" cy="87" r="27"/><circle cx="87" cy="147" r="27"/><circle cx="147" cy="147" r="27"/><circle cx="207" cy="207" r="27"/><circle cx="27" cy="267" r="27"/><circle cx="87" cy="267" r="27"/><circle cx="147" cy="267" r="27"/></svg>mart Move</h1>
-  <!-- Icone dello schema e delle impostazioni (nel colore del testo), riusate con <use>:
+  <!-- Icone usate più volte o insieme al testo (nel colore del testo), richiamate con <use>:
        giorni alterni = scacchiera di giorni (pieni e vuoti a turno), vicino al weekend = blocchi attaccati ai bordi
        della settimana (come la capsula delle ferie) -->
   <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -54,6 +54,8 @@
       <g fill="none" stroke="currentColor" stroke-width="1.3"><circle cx="9" cy="5.5" r="1.6"/><circle cx="3.5" cy="12.5" r="1.6"/><circle cx="14.5" cy="12.5" r="1.6"/></g></symbol>
     <symbol id="i-week" viewBox="0 0 18 18"><g fill="currentColor"><rect x="7.3" y="3.3" width="9.4" height="4.4" rx="2.2"/><rect x="1.3" y="10.3" width="9.4" height="4.4" rx="2.2"/></g>
       <g fill="none" stroke="currentColor" stroke-width="1.3"><circle cx="3.5" cy="5.5" r="1.6"/><circle cx="14.5" cy="12.5" r="1.6"/></g></symbol>
+    <!-- Calendario: esporta un mese, e pulsante "Oggi" (con un puntino in più). A tratto, vedi .line in style.css -->
+    <symbol id="i-cal" viewBox="0 0 16 16"><rect x="2" y="3" width="12" height="11" rx="2"/><path d="M2 7h12M5.5 1.5v3M10.5 1.5v3"/></symbol>
     <!-- Icone degli interruttori delle impostazioni: luna (tema scuro), altoparlante (suoni) -->
     <symbol id="i-theme" viewBox="0 0 18 18"><path d="M15 11.3A6.6 6.6 0 0 1 6.7 3a6.6 6.6 0 1 0 8.3 8.3z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></symbol>
     <symbol id="i-sound" viewBox="0 0 18 18"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
@@ -68,11 +70,11 @@
   <!-- Icone di servizio, tutte della stessa misura in un'unica barra -->
   <span class="tools">
     <!-- Annulla l'ultima modifica al piano (anche Ctrl+Z); disabilitato se non c'è niente da annullare -->
-    <button id="undo" data-i18n="undo" aria-label="Annulla" title="Annulla l'ultima modifica (Ctrl+Z)" disabled><svg viewBox="0 0.75 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3L2 6l3 3"/><path d="M2 6h7.5a4 4 0 0 1 0 8H6"/></svg></button>
+    <button id="undo" data-i18n="undo" aria-label="Annulla" title="Annulla l'ultima modifica (Ctrl+Z)" disabled><svg class="line" viewBox="0 0.75 16 16" width="15" height="15" aria-hidden="true"><path d="M5 3L2 6l3 3"/><path d="M2 6h7.5a4 4 0 0 1 0 8H6"/></svg></button>
     <!-- Apre la finestra #icsDlg: un mese come file .ics per Google, Outlook o Apple Calendar, o come testo da copiare -->
-    <button id="ics" data-i18n="ics" aria-label="Calendario" title="Esporta un mese: calendario (.ics) o testo da copiare"><svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><rect x="2" y="3" width="12" height="11" rx="2"/><path d="M2 7h12M5.5 1.5v3M10.5 1.5v3"/></svg></button>
+    <button id="ics" data-i18n="ics" aria-label="Calendario" title="Esporta un mese: calendario (.ics) o testo da copiare"><svg class="line" viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><use href="#i-cal"/></svg></button>
     <!-- Apre #settingsDlg: limiti, lingua, festività e dati. Icona: ingranaggio -->
-    <button id="settings" data-i18n="settings" aria-label="Impostazioni" title="Impostazioni"><svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><path d="M14.9 9.2L13.7 12.0L11.9 11.6L11.6 11.9L12.0 13.7L9.2 14.9L8.2 13.3L7.8 13.3L6.8 14.9L4.0 13.7L4.4 11.9L4.1 11.6L2.3 12.0L1.1 9.2L2.7 8.2L2.7 7.8L1.1 6.8L2.3 4.0L4.1 4.4L4.4 4.1L4.0 2.3L6.8 1.1L7.8 2.7L8.2 2.7L9.2 1.1L12.0 2.3L11.6 4.1L11.9 4.4L13.7 4.0L14.9 6.8L13.3 7.8L13.3 8.2Z"/><circle cx="8" cy="8" r="2.2"/></svg></button>
+    <button id="settings" data-i18n="settings" aria-label="Impostazioni" title="Impostazioni"><svg class="line" viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><path d="M14.9 9.2L13.7 12.0L11.9 11.6L11.6 11.9L12.0 13.7L9.2 14.9L8.2 13.3L7.8 13.3L6.8 14.9L4.0 13.7L4.4 11.9L4.1 11.6L2.3 12.0L1.1 9.2L2.7 8.2L2.7 7.8L1.1 6.8L2.3 4.0L4.1 4.4L4.4 4.1L4.0 2.3L6.8 1.1L7.8 2.7L8.2 2.7L9.2 1.1L12.0 2.3L11.6 4.1L11.9 4.4L13.7 4.0L14.9 6.8L13.3 7.8L13.3 8.2Z"/><circle cx="8" cy="8" r="2.2"/></svg></button>
     <button id="help" aria-label="Come funziona" title="Guida" data-i18n="help">?</button>
   </span>
 </header>
@@ -86,7 +88,7 @@
      <form method="dialog"> fa sì che il pulsante "Ho capito" chiuda la finestra senza JavaScript. -->
 <dialog id="tutorial">
   <h2 data-i18n="tHead">Come funziona</h2>
-  <!-- Legenda dei segni, copiata anche nel passo 3 dell'onboarding (js/app.js). Stesso ordine del menu del giorno, festivo in fondo -->
+  <!-- Legenda dei segni, copiata anche nel passo 3 dell'onboarding (data-copy). Stesso ordine del menu del giorno, festivo in fondo -->
   <div class="legend">
     <span data-i18n="lgNone"><i class="none">7</i>nessun segno: ufficio</span>
     <span data-i18n="lgSmartAuto"><i class="smart-auto"></i>smart proposto</span>
@@ -116,11 +118,13 @@
      il calendario dietro si ricalcola mentre scegli. "Fatto" (o Esc) chiude e basta. -->
 <dialog id="settingsDlg" aria-labelledby="setTitle">
   <h2 id="setTitle" data-i18n="setHead">Impostazioni</h2>
-  <!-- Stessi − / + del passo 1 dell'onboarding (stesso gestore in js/settings.js); i numeri li scrive showLimits() -->
-  <div class="stepper"><span data-i18n="obQuota">Giorni di smart al mese</span>
-    <button data-set="quota:-1" data-i18n="quotaMinus" aria-label="Uno smart al mese in meno">−</button><output data-q="month" aria-live="polite">10</output><button data-set="quota:1" data-i18n="quotaPlus" aria-label="Uno smart al mese in più">+</button></div>
-  <div class="stepper"><span data-i18n="obWeek">Massimo a settimana</span>
-    <button data-set="week:-1" data-i18n="weekMinus" aria-label="Uno smart a settimana in meno">−</button><output data-q="week" aria-live="polite">3</output><button data-set="week:1" data-i18n="weekPlus" aria-label="Uno smart a settimana in più">+</button></div>
+  <!-- Limiti, copiati anche nel passo 1 dell'onboarding (data-copy, vedi js/app.js). Gestore in js/settings.js; i numeri li scrive render() -->
+  <div id="limits">
+    <div class="stepper"><span data-i18n="obQuota">Giorni di smart al mese</span>
+      <button data-limit="quota:-1" data-i18n="quotaMinus" aria-label="Uno smart al mese in meno">−</button><output data-q="month" aria-live="polite">10</output><button data-limit="quota:1" data-i18n="quotaPlus" aria-label="Uno smart al mese in più">+</button></div>
+    <div class="stepper"><span data-i18n="obWeek">Massimo a settimana</span>
+      <button data-limit="week:-1" data-i18n="weekMinus" aria-label="Uno smart a settimana in meno">−</button><output data-q="week" aria-live="polite">3</output><button data-limit="week:1" data-i18n="weekPlus" aria-label="Uno smart a settimana in più">+</button></div>
+  </div>
   <!-- Solo con i giorni alterni (data-mode): quali giorni toccano alla settimana in corso. Titolo e scelta attuale li scrive render() -->
   <div data-mode="alterni">
     <h3 id="altWeek"></h3>
@@ -131,8 +135,8 @@
     <p class="help" data-i18n="altHelp">Le altre settimane si alternano. Festivi, ferie, giorni fissi e limiti possono spostare qualche giorno.</p>
   </div>
   <h3 data-i18n="tLang">Lingua e festività</h3>
-  <!-- Le stesse due tendine stanno nel passo 1 dell'onboarding (classi .lang e .country, riempite da js/lang.js) -->
-  <div class="range"><label><span data-i18n="lang">Lingua</span> <select class="lang"><option value="it">Italiano</option><option value="en">English</option></select></label>
+  <!-- Copiate anche nel passo 1 dell'onboarding (data-copy). Le tendine le riempie js/lang.js -->
+  <div class="range" id="langCountry"><label><span data-i18n="lang">Lingua</span> <select class="lang"><option value="it">Italiano</option><option value="en">English</option></select></label>
     <label><span data-i18n="country">Festività nazionali</span> <select class="country"></select></label></div>
   <h3 data-i18n="tLook">Aspetto e suoni</h3>
   <!-- Interruttori: tutta la riga è il pulsante, aria-pressed (acceso/spento) lo scrive il JavaScript -->
@@ -153,7 +157,8 @@
 
 <!-- Onboarding: procedura a passi, si apre da sola alla prima visita (o dopo "Reset tutto").
      Ogni scelta viene applicata e salvata subito: il calendario dietro si aggiorna mentre si sceglie.
-     Deve stare prima di #grid: vedi focusDay in js/day-menu.js. -->
+     Deve stare prima di #grid: vedi focusDay in js/day-menu.js.
+     data-copy="selettore": all'avvio js/app.js ci copia dentro quell'elemento, così non è scritto due volte. -->
 <dialog id="onboard" aria-label="Configurazione iniziale" data-i18n="onboard">
   <div class="dots" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><span id="obStep"></span></div>
 
@@ -161,12 +166,8 @@
     <h2 tabindex="-1" data-i18n="ob1">Benvenuto in Smart Move</h2>
     <p class="help" data-i18n="ob1Text">La pagina propone da sola i giorni di smart di tutto l'anno. Tu dille le regole del tuo lavoro: il mese qui sotto cambia mentre scegli.</p>
     <!-- Lingua e paese delle festività: di base dal browser, si cambiano qui o nelle impostazioni -->
-    <div class="range"><label><span data-i18n="lang">Lingua</span> <select class="lang"><option value="it">Italiano</option><option value="en">English</option></select></label>
-      <label><span data-i18n="country">Festività nazionali</span> <select class="country"></select></label></div>
-    <div class="stepper"><span data-i18n="obQuota">Giorni di smart al mese</span>
-      <button data-set="quota:-1" data-i18n="quotaMinus" aria-label="Uno smart al mese in meno">−</button><output data-q="month" aria-live="polite">10</output><button data-set="quota:1" data-i18n="quotaPlus" aria-label="Uno smart al mese in più">+</button></div>
-    <div class="stepper"><span data-i18n="obWeek">Massimo a settimana</span>
-      <button data-set="week:-1" data-i18n="weekMinus" aria-label="Uno smart a settimana in meno">−</button><output data-q="week" aria-live="polite">3</output><button data-set="week:1" data-i18n="weekPlus" aria-label="Uno smart a settimana in più">+</button></div>
+    <div class="range" data-copy="#langCountry"></div>
+    <div data-copy="#limits"></div>
     <p class="help" data-i18n="ob1Note">Puoi cambiarli quando vuoi nelle <b>impostazioni</b>, l'icona a ingranaggio in alto.</p>
   </section>
 
@@ -177,7 +178,7 @@
         <span class="mini" data-i18n="mini1"><span class="d smart-auto">L</span><span class="d auto">M</span><span class="d smart-auto">M</span><span class="d auto">G</span><span class="d smart-auto">V</span></span>
         <span class="mini" data-i18n="mini2"><span class="d auto">L</span><span class="d smart-auto">M</span><span class="d auto">M</span><span class="d smart-auto">G</span><span class="d auto">V</span></span>
         <small data-i18n="cardAltText">Un giorno a casa, uno in ufficio: mai due smart di fila e, se la quota basta, mai due giorni di fila in ufficio.</small></label>
-      <label><input type="radio" name="omode" value="weekend"><b data-i18n="cardWeek">Vicino al weekend</b>
+      <label><input type="radio" name="omode" value="weekend"><b data-i18n="segWeek">Vicino al weekend</b>
         <span class="mini" data-i18n="mini3"><span class="d smart-auto">L</span><span class="d auto">M</span><span class="d auto">M</span><span class="d auto">G</span><span class="d smart-auto">V</span></span>
         <small data-i18n="cardWeekText">Weekend lunghi e ponti attaccati a festivi e ferie.</small></label>
     </div>
@@ -186,7 +187,7 @@
   <section class="pane">
     <h2 tabindex="-1" data-i18n="ob3">Prova: scegli un giorno</h2>
     <p class="help" data-i18n="ob3Text">Segnalo <b>smart</b>, <b>ufficio</b> o <b>ferie</b>: gli altri smart si spostano da soli.</p>
-    <div class="legend"><!-- copiata dalla guida (vedi js/app.js) --></div>
+    <div class="legend" data-copy="#tutorial .legend"></div>
   </section>
 
   <section class="pane">
@@ -254,7 +255,7 @@
      closedby="none": niente Esc né click fuori, si chiude solo con "Sì" o "No". -->
 <dialog id="car" closedby="none">
   <h2 data-i18n="car">Vuoi sapere quanto vale la tua auto??</h2>
-  <form method="dialog"><button value="si" autofocus data-i18n="yes">Sì</button> <button value="no" data-i18n="no">No</button></form>
+  <form method="dialog"><button value="ok" autofocus data-i18n="yes">Sì</button> <button value="" data-i18n="no">No</button></form>
 </dialog>
 
 <!-- Menu del giorno scelto (vedi openMenu in js/day-menu.js): accanto al giorno, su telefono un pannello dal basso.
@@ -265,7 +266,7 @@
     <button data-set="auto" data-i18n="mAuto"><i></i>automatico</button>
     <button data-set="office" data-i18n="mOffice"><i class="office"></i>ufficio</button>
     <button data-set="smart" data-i18n="mSmart"><i class="smart"></i>smart</button>
-    <button data-set="ferie" data-i18n="mFerie"><i class="ferie"></i>ferie</button>
+    <button data-set="ferie" data-i18n="lgFerie"><i class="ferie"></i>ferie</button>
   </div>
   <!-- Apre #ferieDlg: un periodo intero, a partire da questo giorno -->
   <button id="toRange" data-i18n="mRange">ferie per più giorni…</button>
@@ -276,14 +277,14 @@
 </div>
 
 <!-- Torna a oggi: flottante in basso a destra, compare quando il mese corrente non si vede (js/today.js) -->
-<button id="toToday" hidden><svg viewBox="0 0 16 16" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><rect x="2" y="3" width="12" height="11" rx="2"/><path d="M2 7h12M5.5 1.5v3M10.5 1.5v3"/><circle cx="8" cy="10.5" r="1" fill="currentColor"/></svg><span data-i18n="toToday">Oggi</span></button>
+<button id="toToday" hidden><svg class="line" viewBox="0 0 16 16" width="18" height="18" aria-hidden="true"><use href="#i-cal"/><circle cx="8" cy="10.5" r="1" fill="currentColor"/></svg><span data-i18n="toToday">Oggi</span></button>
 
 <!-- Avviso in basso dopo una modifica, con "Annulla" (js/snackbar.js) -->
 <div id="snack" popover="manual"><span role="status"></span><button id="snackUndo" data-i18n="snackUndo">Annulla</button></div>
 
 <!-- Mesi passati: nascosti finché non li apri, dall'inizio dell'anno. Da aperti si può andare indietro ancora di un anno (#older).
      Testi, aria-expanded e hidden li scrive render() -->
-<button id="past" aria-controls="grid"><svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6l4 4 4-4"/></svg><span></span></button>
+<button id="past" aria-controls="grid"><svg class="line" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M4 6l4 4 4-4"/></svg><span></span></button>
 <button id="older" aria-controls="grid"></button>
 
 <!-- Contenitore vuoto: i mesi vengono generati dal JavaScript (funzione render), 12 da quello corrente -->

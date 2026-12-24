@@ -4,6 +4,7 @@
 // nell'ordine giusto e si disegna il calendario.
 //
 //   plan.js       calcoli del piano (puro)        store.js      dati dell'utente, salvataggio, undo
+//   dates.js      date come testo "AAAA-MM-GG"    i18n.js       tutti i testi, in italiano e inglese
 //   lang.js       lingua attuale                  audio.js      suoni (calcolati da sounds.js)
 //   calendar.js   disegno dei mesi (render)       day-menu.js   click e tastiera sui giorni, menu del giorno
 //   today.js      riga e pulsante "Oggi"         files.js      Esporta/Importa e calendario .ics
@@ -11,14 +12,15 @@
 //   ferie.js      ferie da un intervallo di date  onboarding.js prima apertura
 //   settings.js   impostazioni                    test.js       autoverifica (solo in locale)
 // ============================================================
-import { store, prefs, KEY } from './store.js';
+import { todayKey } from './dates.js';
+import { store, KEY } from './store.js';
 import { L, startLang, browserCountry, setLang, showLang } from './lang.js';
 import { startSound, play } from './audio.js';
 import { view, render, togglePast, showOlder, scrollMode } from './calendar.js';
 import { initDayMenu, hideMenu } from './day-menu.js';
 import { showToToday } from './today.js';
 import { initSnack, snackChange, hideSnack } from './snackbar.js';
-import { tell } from './ask.js';
+import { openDialog, tell } from './ask.js';
 import { initFiles } from './files.js';
 import { initFerie } from './ferie.js';
 import { initOnboarding, openOnboardingIfFirst } from './onboarding.js';
@@ -32,14 +34,11 @@ if (['localhost', '127.0.0.1'].includes(location.hostname)) await import('./test
 // DATI E LINGUA
 // ============================================================
 const lang = startLang();
-let saved = {};
-store.raw = prefs.get('');
-try { saved = JSON.parse(store.raw) || {}; } catch {} // dati rovinati: si riparte da zero
-store.load(saved, browserCountry(lang));
+store.start(browserCountry(lang));
 store.onSaveFail = () => tell(L.saveFail);
-// La legenda dell'onboarding è una copia di quella della guida:
-// va fatta prima di setLang, che si ricorda il testo italiano di ogni elemento
-document.querySelector('#onboard .legend').innerHTML = document.querySelector('#tutorial .legend').innerHTML;
+// Pezzi dell'onboarding uguali a quelli della guida e delle impostazioni (legenda, limiti, lingua e paese): in index.html sono
+// scritti una volta sola, qui si copiano. Prima di setLang, che si ricorda il testo italiano di ogni elemento
+document.querySelectorAll('[data-copy]').forEach(e => { e.innerHTML = document.querySelector(e.dataset.copy).innerHTML; });
 setLang(lang);
 startSound();
 
@@ -100,9 +99,10 @@ document.getElementById('help').addEventListener('click', () => tutorial.showMod
 // Easter egg: ogni 10 click sul titolo "Smart Move" compare la finestra #car; "Sì" porta al sito, "No" la chiude
 const car = document.getElementById('car');
 let titleClicks = 0;
-document.querySelector('h1').addEventListener('click', () => { if (++titleClicks % 10 === 0) car.showModal(); });
+document.querySelector('h1').addEventListener('click', async () => {
+  if (++titleClicks % 10 === 0 && await openDialog(car)) location.href = 'https://www.noicompriamoauto.it/';
+});
 car.addEventListener('cancel', e => e.preventDefault()); // Esc nei browser senza closedby
-car.addEventListener('close', () => { if (car.returnValue === 'si') location.href = 'https://www.noicompriamoauto.it/'; });
 
 // ============================================================
 // PRIMO DISEGNO
@@ -113,11 +113,11 @@ openOnboardingIfFirst();
 // ------------------------------------------------------------
 // PAGINA LASCIATA APERTA: tenerla uguale ai dati salvati e al giorno di oggi.
 // ------------------------------------------------------------
-let day = new Date().toDateString();
+let day = todayKey();
 function refresh() {
-  const changed = store.sync(), now = new Date(), newDay = now.toDateString() !== day;
-  if (!changed && !newDay) return;
-  day = now.toDateString();
+  const changed = store.sync(), today = todayKey();
+  if (!changed && today === day) return;
+  day = today;
   hideMenu(); showLang(); render();
 }
 // Un'altra scheda ha salvato: "storage" arriva solo alle altre, mai a chi scrive. Dati cancellati ("Reset tutto"): si riparte anche qui
