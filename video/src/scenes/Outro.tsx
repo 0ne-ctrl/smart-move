@@ -16,15 +16,12 @@ const clamp = { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' } as const;
 const DOTS = Array.from({ length: 35 }, (_, i) => [118 + (i % 7) * 46, 164 + Math.floor(i / 7) * 46]);
 const AppIcon: React.FC<{ frame: number }> = ({ frame }) => (
   <svg viewBox="0 0 512 512" width="300" height="300" style={{ position: 'relative', ...punch(frame, 0, 1.8) }}>
-    <defs><radialGradient id="g" cx="20%" cy="10%" r="100%">
-      <stop offset="0" stopColor="#0a4a94" /><stop offset=".6" stopColor="#0a2a5c" /><stop offset="1" stopColor="#031733" />
-    </radialGradient></defs>
-    <rect width="512" height="512" rx="112" fill="url(#g)" />
-    {DOTS.map(([x, y], i) => <circle key={i} cx={x} cy={y} r="6" fill="#4d94db" opacity={i % 7 > 4 ? 0.3 : 0.7} />)}
+    <rect width="512" height="512" rx="112" fill="#005ab4" />
+    {DOTS.map(([x, y], i) => <circle key={i} cx={x} cy={y} r="7" fill={i % 7 > 4 ? '#2f7ad6' : '#66a0ff'} />)}
     {/* un giorno acceso ogni sedicesimo, con il "timbro" dell'app (cresce, supera un poco la misura e torna) */}
     {S_DAYS.map(([c, r], i) => {
       const at = 4 + i * BEAT / 4;
-      return <circle key={i} cx={164 + c * 46} cy={164 + r * 46} r="20.5" fill="#f0f6fc"
+      return <circle key={i} cx={164 + c * 46} cy={164 + r * 46} r="20.5" fill="#eff2ff"
         style={{ transformBox: 'fill-box', transformOrigin: 'center', opacity: interpolate(frame, [at, at + 2], [0, 1], clamp),
           scale: String(interpolate(frame, [at, at + 7], [0.4, 1], { ...clamp, easing: SPRING })) }} />;
     })}
