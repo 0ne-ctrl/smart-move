@@ -19,7 +19,8 @@ export const C = {
   outline: 'light-dark(#6a759e, #69749d)', outlineVariant: 'light-dark(#a1abd7, #3b466c)',
   primary: 'light-dark(#005ab4, #80aeff)', onPrimary: 'light-dark(#eff2ff, #002d61)',
   primaryContainer: '#66a0ff', onPrimaryContainer: '#00224c',
-  tonal: 'light-dark(#c5d0ff, #163ea1)', onTonal: 'light-dark(#173fa2, #c3ceff)', // secondary-container
+  secondary: 'light-dark(#3255b7, #7a99ff)', tonal: 'light-dark(#c5d0ff, #163ea1)', onTonal: 'light-dark(#173fa2, #c3ceff)', // secondary-container
+  inverseSurface: 'light-dark(#000b2f, #faf8ff)', onInverse: 'light-dark(#e0e4ff, #222d51)', inversePrimary: 'light-dark(#80aeff, #005ab4)', // avviso in basso
   ferie: 'light-dark(#f3da5b, #cdb447)', onFerie: 'light-dark(#3b3410, #221d05)',
   holiday: 'color-mix(in srgb, light-dark(#b31b25, #ff716c) 14%, light-dark(#eff0ff, #061642))', onHoliday: 'light-dark(#93000a, #ffa8a3)',
 };

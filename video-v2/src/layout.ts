@@ -28,7 +28,8 @@ export function useLayout() {
     ui: portrait
       ? { left: W / 2, top: 1500, translate: '-50% 0px' }
       : { left: 110, top: 760, translate: '0px 0px' },
-    menu: portrait ? 44 : 34,
+    // Avviso e menu del giorno, sempre nel posto di ui: larghezza e pixel del video per ogni px dell'app
+    panel: portrait ? 940 : 760, k: portrait ? 2.7 : 2.1,
     // Schema: larghezza di un segmento e corpo della scritta (in orizzontale lo stringe il mese a destra)
     seg: portrait ? { w: 440, font: 40 } : { w: 380, font: 34 },
     // Export: dove va il mese e dove sta il telefono

@@ -37,7 +37,7 @@ Sito statico senza dipendenze né build, a moduli ES: va aperto via http (`pytho
 - **Un file del sito**: anche in `FILES` di `sw.js`. Non ci vanno `js/test.js`, `docs/` e `scripts/`.
 - **Una modifica al piano**: un metodo di `Store` che finisce con `save()`, così si salva e si annulla da sola.
 - **Un dato salvato**: `load()` deve controllarlo, perché può arrivare da un file importato e finisce nell'HTML. L'ordine delle chiavi in `data()` conta per l'undo.
-- **Una modifica all'algoritmo**: un caso in `selfTest()`, e i testi di guida (`#tutorial`) e onboarding in italiano e inglese se cambiano le regole. Se cambia la firma di `planMonth` o `withWeekly`, aggiorna i tipi in `video/src/plan.ts` (`ferieRange`: `video-v2/src/plan.ts`).
+- **Una modifica all'algoritmo**: un caso in `selfTest()`, e i testi di guida (`#tutorial`) e onboarding in italiano e inglese se cambiano le regole. Se cambia la firma di `planMonth` o `withWeekly`, aggiorna i tipi in `video-v2/src/plan.ts`; il trailer verticale usa direttamente `Store` (`changes` in `video/src/plan.ts`).
 - **Un flusso nell'interfaccia**: un controllo in `scripts/smoke.mjs` (data finta e clic stanno in `scripts/chromium.mjs`).
 - **Una modifica visibile**: rifai gli screenshot del README.
 - **La guida "?"** resta corta: solo quello che non si capisce guardando la pagina (accorciata il 22/12/2026).
@@ -56,7 +56,7 @@ Un'altra scheda può scrivere gli stessi dati: `store.sync()` li rilegge (vedi `
 - Su telefono tutto ciò che si tocca è alto almeno 40–44px, il titolo sta su una riga da 360px e i campi sono a 16px (sotto, Safari ingrandisce la pagina).
 - Icona (24/12/2026): la S tra i giorni del mese, a colori pieni di Material (niente sfumature), uguale nei due temi.
 - La S del titolo è fatta di 10 cerchi, nel colore del testo (24/12/2026). Se la cambi, rifai `icons/icon.svg` (il comando per i PNG è nel suo commento), `icons/og.png`, `S_DAYS` e `AppIcon` in `video/src/ui.tsx` (li usano tutti e due i trailer).
-- I due trailer hanno lo stesso stile dell'app (24/12/2026): colori, font, segni e forme stanno in `video/src/` e `video-v2/` li importa da lì. Nei video l'icona è circolare.
+- I due trailer hanno lo stesso stile dell'app (24/12/2026): colori, font, segni e forme stanno in `video/src/` e `video-v2/` li importa da lì. Nei video l'icona è circolare. Mostrano l'app di oggi: se cambiano menu del giorno, avviso, riga "Oggi" o contatore, vanno aggiornati (`video/src/ui.tsx`, `Sheet.tsx`, `Today.tsx`).
 - **Mesi mostrati** (24/12/2026, al posto del selettore dell'anno): 12 da quello corrente, altri 12 con "Mostra altri mesi" in fondo; quelli passati con "Mostra mesi passati", e da lì un anno indietro alla volta. Fuori dallo schermo il mese corrente, compare "Oggi".
 - **Menu del giorno** (24/12/2026): su telefono (fino a 640px) è un pannello dal basso, senza velo dietro, così il calendario resta utilizzabile; altrove sta accanto al giorno. Stesso HTML.
 - **Dopo ogni modifica al piano** un avviso in basso dice cosa è cambiato, con "Annulla" (24/12/2026): vedi `snackChange`. Non nelle finestre, dove la pagina dietro è inerte.

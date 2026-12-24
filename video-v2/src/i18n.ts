@@ -23,7 +23,6 @@ const it = {
   year: ['Tutto il 2026', 'già pianificato'],
   week: (n: number) => `${n}/3 questa settimana`,
   days: (n: number) => `${n} giorni`,
-  weekly: 'ufficio ogni lunedì fino a dicembre', // come la voce del menu dell'app
   smart: 'Smart', ferieEv: 'Ferie',
 };
 
@@ -41,7 +40,6 @@ const en: typeof it = {
   year: ['All of 2026', 'already planned'],
   week: n => `${n}/3 this week`,
   days: n => `${n} days`,
-  weekly: 'office every Monday until December',
   smart: 'WFH', ferieEv: 'Time off',
 };
 

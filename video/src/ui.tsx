@@ -1,11 +1,11 @@
 // ============================================================
-// COMPONENTI DELL'APP disegnati in Material 3 Expressive: pulsanti, schemi, contatore, segni, titolo, icona e freccia del mouse.
+// COMPONENTI DELL'APP disegnati in Material 3 Expressive: pulsanti, schemi, giorno fisso, avviso, contatore, segni, titolo e icona.
 // Li usano tutti e due i trailer (video e video-v2).
 // ============================================================
 import { interpolate } from 'remotion';
 import { lerp } from './anim';
 import type { State } from './plan';
-import { C, K, mix, R, ROUND, SPRING } from './theme';
+import { C, K, mix, R, ROUND, SHADOW, SPRING } from './theme';
 
 // Quanto è premuto un pulsante cliccato nel fotogramma "at": 0 → 1 e ritorno
 export const pressed = (frame: number, at: number) =>
@@ -40,45 +40,69 @@ const SegIcon: React.FC<{ week?: boolean; size: number }> = ({ week, size }) => 
   </svg>
 );
 
-// I due schemi: pulsanti collegati di Material, con gli angoli stretti verso il vicino. In "at" la scelta passa
-// dal primo al secondo: quello scelto si riempie e diventa una capsula intera, l'altro torna tenue.
-export const Schemes: React.FC<{ labels: string[]; frame: number; at: number; w: number; h: number; font: number; style?: React.CSSProperties }> =
-  ({ labels, frame, at, w, h, font, style }) => (
+// Pulsanti collegati di Material ("connected button group"), con gli angoli stretti verso il vicino: gli schemi e il giorno fisso.
+// In "at" viene premuto il pulsante "to": si riempie e diventa una capsula intera. from = quello scelto prima (se c'era), che torna
+// ai colori "off" [fondo, testo]
+type Group = { labels: string[]; frame: number; at: number; w: number; h: number; font: number; style?: React.CSSProperties };
+const Connected: React.FC<Group & { from?: number; to: number; off: [string, string]; icons?: React.ReactNode[] }> =
+  ({ labels, frame, at, from, to, off, w, h, font, icons, style }) => (
     <div style={{ display: 'flex', gap: 2 * K, ...style }}>
       {labels.map((label, i) => {
-        const range = i ? [0, 1] : [1, 0];
+        const range = i === to ? [0, 1] : i === from ? [1, 0] : [0, 0];
         const chosen = lerp(frame, [at, at + 10], range), outer = h / 2;
         const inner = interpolate(lerp(frame, [at, at + 10], range, SPRING), [0, 1], [R.sm, outer]);
         return (
           <div key={label} style={{ width: w, height: h, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: font * 0.38, whiteSpace: 'nowrap',
             fontSize: font, fontWeight: 500, borderRadius: i ? `${inner}px ${outer}px ${outer}px ${inner}px` : `${outer}px ${inner}px ${inner}px ${outer}px`,
-            background: mix(C.surfaceHigh, C.primary, chosen), color: mix(C.muted, C.onPrimary, chosen) }}>
-            <SegIcon week={i === 1} size={font * 1.1} />{label}
+            background: mix(off[0], C.primary, chosen), color: mix(off[1], C.onPrimary, chosen) }}>
+            {icons?.[i]}{label}
           </div>
         );
       })}
     </div>
   );
 
-// Contatore del mese coi segni al posto delle parole (cnt() in js/i18n.js): smart = cerchio mezzo pieno e mezzo tenue, ferie = capsula gialla
+// I due schemi (.seg): la scelta passa dal primo al secondo
+export const Schemes: React.FC<Group> = props => (
+  <Connected {...props} from={0} to={1} off={[C.surfaceHigh, C.muted]}
+    icons={[<SegIcon key="alt" size={props.font * 1.1} />, <SegIcon key="week" week size={props.font * 1.1} />]} />
+);
+
+// Giorno fisso nel menu del giorno (.weekly): segno e nome, sotto "solo ottobre" e "fino a dicembre". w = larghezza totale,
+// k = pixel del video per ogni px dell'app. pick = pulsante premuto in "at" (senza, nessuno)
+export const Weekly: React.FC<{ smart?: boolean; labels: [title: string, only: string, toDec: string]; frame: number; at?: number; pick?: number; w: number; k: number }> =
+  ({ smart, labels: [title, ...options], frame, at = 0, pick = -1, w, k }) => (
+    <div style={{ width: w, fontSize: 14 * k }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 8 * k, height: 22 * k, padding: `0 ${4 * k}px`, marginBottom: 6 * k }}>
+        <i style={{ width: 16 * k, height: 16 * k, flex: 'none', boxSizing: 'border-box', ...SIGN[smart ? 'smart' : 'office'] }} />{title}
+      </div>
+      <Connected labels={options} frame={frame} at={at} to={pick} off={[C.tonal, C.onTonal]} w={(w - 2 * K) / 2} h={44 * k} font={14 * k} />
+    </div>
+  );
+
+// Avviso in basso dopo una modifica (#snack): cosa è cambiato e "Annulla". Compare in "at" salendo di poco; k come sopra
+export const Snack: React.FC<{ frame: number; at: number; text: string; undo: string; k: number; style?: React.CSSProperties }> = ({ frame, at, text, undo, k, style }) => (
+  <div style={{ display: 'flex', alignItems: 'center', gap: 8 * k, boxSizing: 'border-box', minHeight: 48 * k, padding: `${4 * k}px ${8 * k}px ${4 * k}px ${16 * k}px`, borderRadius: 4 * k,
+    background: C.inverseSurface, color: C.onInverse, boxShadow: SHADOW.dialog, fontSize: 14 * k, lineHeight: 1.4, ...style,
+    opacity: lerp(frame, [at, at + 4], [0, 1]), marginTop: lerp(frame, [at, at + 6], [8 * k, 0]) }}>
+    <span style={{ marginRight: 'auto', padding: `${6 * k}px 0`, textWrap: 'balance' }}>{text}</span>
+    <span style={{ padding: `0 ${12 * k}px`, fontWeight: 500, color: C.inversePrimary }}>{undo}</span>
+  </div>
+);
+
+// Contatore del mese (.count): un pulsante col bordo, coi segni al posto delle parole (cnt() in js/i18n.js):
+// smart = cerchio mezzo pieno e mezzo tenue, ferie = capsula gialla. size = lato del segno (10px nell'app)
 export const Count: React.FC<{ n: number; q: number; ferie?: number; size: number }> = ({ n, q, ferie, size }) => {
   const dot: React.CSSProperties = { display: 'inline-block', width: size, height: size, borderRadius: size, marginRight: size * 0.4, verticalAlign: '-0.05em' };
   return (
-    <span style={{ whiteSpace: 'nowrap' }}>
+    <span style={{ display: 'inline-block', whiteSpace: 'nowrap', lineHeight: `${3.2 * size}px`, padding: `0 ${1.2 * size}px`, borderRadius: 0.8 * size, boxShadow: `inset 0 0 0 ${size / 10}px ${C.outlineVariant}` }}>
       <i style={{ ...dot, background: `linear-gradient(90deg, ${C.primary} 50%, ${C.tonal} 50%)`, border: `${size / 10}px solid ${C.primary}` }} />{n}/{q}
       {!!ferie && <> · <i style={{ ...dot, width: size * 1.4, height: size * 0.8, background: C.ferie, verticalAlign: 0 }} />{ferie}</>}
     </span>
   );
 };
 
-// Freccia del mouse, larga size; press = quanto è rimpicciolita mentre clicca (1 = per niente). La punta è a 4/24 da sinistra e 2/24 dall'alto
-export const Arrow: React.FC<{ size: number; press: number; style: React.CSSProperties }> = ({ size, press, style }) => (
-  <svg width={size} height={size} viewBox="0 0 24 24" style={{ position: 'absolute', scale: String(press), filter: 'drop-shadow(0 4px 6px rgb(0 0 0 / .3))', ...style }}>
-    <path d="M4 2l16 11.5-7 1.3L9 22z" style={{ fill: C.text, stroke: C.surface }} strokeWidth="1.4" strokeLinejoin="round" />
-  </svg>
-);
-
-// Segni dei giorni in piccolo, per il menu e la legenda (lì le ferie sono un cerchio, come nell'app)
+// Segni dei giorni in piccolo, per il menu del giorno e la riga di oggi (lì le ferie sono un cerchio, come nell'app)
 export const SIGN = {
   auto: { borderRadius: '50%', border: `3px dashed ${C.outline}` },
   'smart-auto': { borderRadius: '50%', background: C.tonal, border: `3px dashed ${C.onTonal}` },
