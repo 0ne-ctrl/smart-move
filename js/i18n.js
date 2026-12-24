@@ -14,7 +14,6 @@ const EN = {
   segLegend: 'WFH pattern',
   segAlt: 'Alternate days',
   segWeek: 'Near the weekend',
-  flip: 'Swap weeks',
   ics: { 'aria-label': 'Calendar', title: 'Export a month: calendar (.ics) or text to copy' },
   settings: { 'aria-label': 'Settings', title: 'Settings' },
   undo: { 'aria-label': 'Undo', title: 'Undo last change (Ctrl+Z)' },
@@ -23,7 +22,7 @@ const EN = {
   // Guida "?"
   tHead: 'How it works',
   t1: `The page suggests <b><span data-q="month">10</span> WFH days a month</b> by itself, at most <b><span data-q="week">3</span> a week</b>,
-      <span data-mode="alterni">alternating with office days. If the alternation is the wrong way round, press <b>Swap weeks</b>.</span>
+      <span data-mode="alterni">alternating with office days. If the alternation is the wrong way round, change it in the <b>settings</b>.</span>
       <span data-mode="weekend">close to weekends, holidays and time off.</span>`,
   t2: '<b>Click a day</b> to choose WFH, office, time off or automatic (the page decides): the other WFH days move by themselves. For a longer break choose <b>several days off</b>. Days with no mark are office days.',
   t3: '<b>Fixed day:</b> in the same menu, <b>office every…</b> and <b>WFH every…</b> apply to the whole month, or until December if you first turn on <b>following months too</b>.',
@@ -35,6 +34,9 @@ const EN = {
   tKeys: 'With the keyboard: <b>Tab</b> changes month, the <b>arrows</b> change day, <b>Enter</b> opens the menu.',
   // Impostazioni
   setHead: 'Settings',
+  altMwf: 'Mon-Wed-Fri',
+  altTt: 'Tue-Thu',
+  altHelp: 'The other weeks alternate. Holidays, time off, fixed days and limits can move some days.',
   tLang: 'Language and holidays',
   lang: 'Language',
   country: 'Public holidays',
@@ -143,6 +145,7 @@ export const T = {
     // Giorno fisso: solo nel mese m, o (toDec) da lì fino a dicembre
     weekly: (smart, day, m, toDec) => `${smart ? 'smart' : 'ufficio'} ogni ${day} ${toDec ? 'fino a dicembre' : 'di ' + m}`,
     copied: 'Copiato:', notCopied: 'Il browser non permette di copiare: seleziona il testo da qui.', noText: 'In questo mese non ci sono smart né ferie.',
+    altWeek: (d, m) => `Smart nella settimana del ${d === 1 ? '1º' : d} ${m}`,
     none: 'Nessuna',
     saveFail: 'Questo browser non salva i dati: ricaricando la pagina le modifiche si perdono. Usa Esporta per tenerne una copia.',
     resetAll: 'Cancellare tutto (ferie, giorni fissati e limiti) e ricominciare da capo?',
@@ -163,6 +166,7 @@ export const T = {
     day: (g, d, m) => `${g}, ${m} ${d}`, over: ', over the weekly maximum',
     weekly: (smart, day, m, toDec) => `${smart ? 'WFH' : 'office'} every ${day} ${toDec ? 'until December' : 'in ' + m}`,
     copied: 'Copied:', notCopied: "The browser doesn't allow copying: select the text from here.", noText: 'There are no WFH days or time off in this month.',
+    altWeek: (d, m) => `WFH in the week of ${m} ${d}`,
     none: 'None',
     saveFail: "This browser doesn't save data: your changes will be lost when you reload the page. Use Export to keep a copy.",
     resetAll: 'Delete everything (time off, fixed days and limits) and start over?',

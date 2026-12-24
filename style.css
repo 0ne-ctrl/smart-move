@@ -80,7 +80,7 @@ p, li, small { text-wrap: pretty; }
      --h   altezza (la capsula ha gli angoli a metà altezza)      --bg / --fg   fondo e testo
    Tipi di Material usati qui:
      pieno (filled)    azione principale di una finestra: Fatto, Avanti, Scarica
-     tonale (tonal)    tutti gli altri con un fondo: −/+, frecce, Esporta, "inverti settimane"
+     tonale (tonal)    tutti gli altri con un fondo: −/+, frecce, Esporta
      di testo (text)   Annulla, Indietro, No, Reset del mese
    Le regole di base sono in :where() (peso zero): quelle dei singoli pulsanti vincono sempre.
    Premendo, la capsula si stringe in un quadrato arrotondato (cambio di forma con la molla).
@@ -114,10 +114,10 @@ button:disabled, button[aria-disabled="true"] { --veil: 0%; opacity: .38; cursor
 .skip:focus { translate: none; }
 
 /* ============================================================
-   BARRA IN ALTO, a griglia: sopra titolo e anno; sotto schema e "inverti settimane" a sinistra, icone a destra
+   BARRA IN ALTO, a griglia: sopra titolo e anno; sotto schema a sinistra, icone a destra
    ============================================================ */
-header { display: grid; grid-template-columns: auto auto 1fr auto; align-items: center; gap: 20px 12px; margin-bottom: 24px;
-         grid-template-areas: "title title title year" "seg flip . tools"; }
+header { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 20px 12px; margin-bottom: 24px;
+         grid-template-areas: "title title year" "seg . tools"; }
 /* Titolo grande: cresce con la larghezza dello schermo (clamp: minimo, preferito, massimo) */
 h1 { grid-area: title; font-size: clamp(33px, 6vw, 57px); font-weight: 700; letter-spacing: -0.03em; line-height: 1; margin: 0; white-space: nowrap; }
 /* S fatta di giorni, come nell'icona, nel colore del testo: alta quanto le maiuscole del font (0,72 em), poggiata sulla riga di base */
@@ -130,8 +130,8 @@ h1 { grid-area: title; font-size: clamp(33px, 6vw, 57px); font-weight: 700; lett
 #prev, #next { font-size: 22px; line-height: 1; }
 #year { font-weight: 600; font-size: 28px; line-height: 1; min-width: 2.7em; text-align: center; }
 
-/* Schema: gruppo di pulsanti collegati ("connected button group"), a 2px uno dall'altro. Gli angoli verso il vicino sono stretti;
-   quello scelto è pieno e diventa una capsula intera. I radio veri restano (tastiera e lettori di schermo) ma sono invisibili. */
+/* Schema (e settimane dei giorni alterni, nelle impostazioni): gruppo di pulsanti collegati ("connected button group"),
+   a 2px uno dall'altro. Gli angoli verso il vicino sono stretti; quello scelto è pieno e diventa una capsula intera. I radio veri restano (tastiera e lettori di schermo) ma sono invisibili. */
 .seg { --h: 40px; grid-area: seg; display: grid; grid-template-columns: 1fr 1fr; gap: 2px; position: relative; margin: 0; padding: 0; border: 0; min-inline-size: 0; }
 .seg label { --bg: var(--surface-container); --fg: var(--on-surface-variant); --inner: var(--sm); --round: calc(var(--h) / 2);
              display: flex; align-items: center; justify-content: center; gap: 8px; min-height: var(--h); padding: 0 16px; white-space: nowrap;
@@ -141,31 +141,19 @@ h1 { grid-area: title; font-size: clamp(33px, 6vw, 57px); font-weight: 700; lett
 .seg label:has(:checked) { --bg: var(--primary); --fg: var(--on-primary); --inner: var(--round); }
 .seg input, .cards input { position: absolute; opacity: 0; pointer-events: none; }
 
-/* "Inverti settimane": interruttore tonale. Acceso si riempie e da capsula diventa un quadrato arrotondato.
-   Con lo schema "vicino al weekend" non serve e sparisce (hidden, scritto da render()): rimpicciolisce e svanisce,
-   e ricompare allo stesso modo (display con allow-discrete; dove non c'è, sparisce di colpo) */
-#flip { grid-area: flip; justify-self: start; display: flex; align-items: center; gap: 8px;
-        transition: --veil var(--fade), background-color var(--fade), color var(--fade), border-radius var(--spring), opacity var(--fade), scale var(--spring), display .35s allow-discrete; }
-#flip[aria-pressed="true"] { --bg: var(--secondary); --fg: var(--on-secondary); }
-#flip[aria-pressed="true"]:not(:active) { border-radius: var(--md); }
-#flip[hidden] { display: none; opacity: 0; scale: .9; }
-@starting-style { #flip { opacity: 0; scale: .9; } }
-
 /* Icone di servizio: una barra degli strumenti a capsula, coi pulsanti dentro senza fondo */
 .tools { grid-area: tools; justify-self: end; display: flex; border-radius: 24px; background: var(--surface-container); }
 .tools button { --bg: transparent; --fg: var(--on-surface-variant); }
 #help { font-size: 17px; font-weight: 600; }
 
-/* Telefono: titolo e anno; schema a tutta larghezza; sotto "inverti settimane" e le icone.
-   Tre colonne: la barra delle icone (più larga dell'anno) prende le ultime due, così non toglie spazio al titolo.
+/* Telefono: il titolo da solo, poi anno e icone, poi lo schema a tutta larghezza.
    Tutto ciò che si tocca è alto almeno 40–48px, la misura comoda per il dito */
 @media (max-width: 640px) {
-  header { grid-template-columns: 1fr auto auto; gap: 12px 4px; grid-template-areas: "title title year" "seg seg seg" "flip tools tools"; }
+  header { grid-template-columns: auto 1fr; gap: 12px 4px; grid-template-areas: "title title" "year tools" "seg seg"; }
   header button, .seg { --h: 48px; }
   .seg label { padding: 0 8px; gap: 6px; }
   .tools button { width: 44px; }
   .yearnav { gap: 0; }
-  #prev, #next { --bg: transparent; width: 32px; } /* strette: a 360px titolo e anno devono stare su una riga */
   #year { font-size: 22px; min-width: 2.5em; }
   /* "Annulla" esce dalla barra in alto e diventa il pulsante flottante (FAB) in basso a destra, dove non c'è Ctrl+Z.
      Compare solo quando c'è qualcosa da annullare; copre solo la colonna della domenica, la meno toccata */
@@ -173,11 +161,6 @@ h1 { grid-area: title; font-size: clamp(33px, 6vw, 57px); font-weight: 700; lett
           right: calc(16px + env(safe-area-inset-right)); bottom: calc(16px + env(safe-area-inset-bottom)); }
   #undo svg { width: 24px; height: 24px; }
   #undo:disabled { display: none; }
-}
-/* Schermi strettissimi (iPhone SE vecchio): l'anno scende sotto il titolo */
-@media (max-width: 359px) {
-  header { grid-template-areas: "title title title" "year year year" "seg seg seg" "flip tools tools"; }
-  .yearnav { justify-self: start; }
 }
 
 /* ============================================================
@@ -366,6 +349,7 @@ dialog ul { padding-left: 20px; margin: 0 0 20px; }
 dialog li { margin-bottom: 8px; }
 dialog li::marker { color: var(--primary); }
 dialog .legend { margin-bottom: 16px; }
+dialog .seg { margin-bottom: 8px; }
 dialog form { text-align: right; }
 /* Pulsanti in fondo alle finestre: se il contenuto scorre restano incollati in basso, sopra al margine interno della finestra */
 dialog > form:last-child, #onboard .nav { position: sticky; bottom: calc(-1 * var(--pad)); margin: 0 calc(-1 * var(--pad)) calc(-1 * var(--pad)); padding: 12px var(--pad) var(--pad); background: var(--panel); }

@@ -2,7 +2,7 @@
 // DISEGNO DEL CALENDARIO: i mesi dell'anno mostrato, la barra in alto e l'anteprima dell'onboarding.
 // render() ricostruisce tutto da zero a ogni modifica: costa pochissimo ed evita di aggiornare i singoli pezzi.
 // ============================================================
-import { QUOTA, WEEK_MAX, iso } from './plan.js';
+import { QUOTA, WEEK_MAX, iso, thisMonday } from './plan.js';
 import { store, prefs, mKey, dayOf } from './store.js';
 import { L, MONTHS, DAYS, DOW, cap } from './lang.js';
 import { play } from './audio.js';
@@ -54,12 +54,13 @@ export function render(picked) {
 
 // ---------- Barra in alto e testi che dipendono dallo stato ----------
 function showBar(today) {
-  const { year, showPast } = view, flip = document.getElementById('flip');
+  const { year, showPast } = view, monday = thisMonday();
   document.getElementById('year').textContent = year;
-  flip.setAttribute('aria-pressed', store.flip);
-  flip.hidden = store.mode === 'weekend'; // "inverti settimane" vale solo per i giorni alterni: con l'altro schema sparisce
   // Schema scelto, sia nei segmenti in alto sia nelle schede dell'onboarding
   document.querySelectorAll(`[name="mode"][value="${store.mode}"], [name="omode"][value="${store.mode}"]`).forEach(r => r.checked = true);
+  // Impostazioni, giorni alterni: di quale settimana si parla, e se è lun-mer-ven o mar-gio
+  document.getElementById('altWeek').textContent = L.altWeek(monday.d, MONTHS[monday.m]);
+  document.querySelector(`[name="altWeek"][value="${store.isMwf(monday.wi) ? 'mwf' : 'tt'}"]`).checked = true;
   document.getElementById('undo').disabled = !store.canUndo;
   showLimits(QUOTA, WEEK_MAX);
   // Nei testi mostra solo le frasi dello schema scelto (elementi con data-mode)

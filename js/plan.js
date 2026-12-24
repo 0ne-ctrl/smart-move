@@ -55,6 +55,17 @@ export function wIndex(y, m, d) {
 const wiAny = (y, m, d) => wIndex(y, m, d) ?? wIndex(y, m, d - (new Date(Date.UTC(y, m, d)).getUTCDay() === 6 ? 1 : 2));
 // Da una chiave "AAAA-MM-GG" al numero feriale del giorno (con wIndex, o con wiAny per i weekend segnati a mano)
 const keyWi = (k, f = wIndex) => { const [yy, mm, dd] = k.split('-').map(Number); return f(yy, mm - 1, dd); };
+// Lunedì della settimana in corso; di sabato e domenica quello dopo, perché quella settimana è finita.
+// Restituisce anno, mese (da 0) e giorno, e il suo numero feriale. Serve alla scelta lun-mer-ven / mar-gio nelle impostazioni.
+export function thisMonday(now = new Date()) {
+  const dow = (now.getDay() + 6) % 7; // 0 = lunedì … 6 = domenica
+  const t = new Date(now.getFullYear(), now.getMonth(), now.getDate() - dow + (dow > 4 ? 7 : 0));
+  const y = t.getFullYear(), m = t.getMonth(), d = t.getDate();
+  return { y, m, d, wi: wIndex(y, m, d) };
+}
+// Il giorno feriale wi è uno di quelli dello schema alterni? Sono i numeri pari, o i dispari con flip:
+// se lo è il lunedì, quella settimana è lun-mer-ven, altrimenti mar-gio.
+export const inPattern = (wi, flip) => (wi % 2 === 0) !== flip;
 // Settimana di un numero feriale, e giorno della settimana (0 = lunedì … 4 = venerdì; wi parte da un lunedì)
 export const week = wi => Math.floor(wi / 5);
 export const dowOf = wi => ((wi % 5) + 5) % 5;
@@ -188,7 +199,7 @@ const better = (a, b) => { for (let i = 0; i < a.length; i++) if (a[i] !== b[i])
 //   2° meno smart attaccati tra loro (due giorni lavorativi di fila; ven → lun conta come di fila)
 //   3° meno giorni di ufficio di fila: il primo giorno di una serie costa 1, il secondo 8, il terzo 64, il quarto 512…
 //      (fino a 8⁵): così una serie da 3 (73) costa più di molte serie da 2 (9 l'una), e i buchi si distribuiscono nel mese
-//   4° più giorni dello schema lun-mer-ven / mar-gio (numero feriale pari, o dispari con "Inverti settimane")
+//   4° più giorni dello schema lun-mer-ven / mar-gio (numero feriale pari, o dispari con flip: vedi inPattern)
 // Festivi e ferie interrompono sia le serie di ufficio sia gli smart di fila.
 //
 // Come lo fa (programmazione dinamica): scorre i giorni del mese in ordine, e per ogni giorno ricorda
@@ -202,7 +213,6 @@ const better = (a, b) => { for (let i = 0; i < a.length; i++) if (a[i] !== b[i])
 function alterna(y, m, days, ov, prev, after, left, base, flip) {
   // Pesi del punteggio: ogni criterio vale più del massimo possibile di tutti quelli dopo
   const W_SMART = 1e9, W_FILA = 1e7, W_SCHEMA = 0.01;
-  const isPref = wi => ((((wi % 2) + 2) % 2) === 0) !== flip;
 
   // Situazione di partenza: com'era la fine del mese prima? Torna indietro giorno per giorno:
   // smart (in prev) → ieri era smart; festivo o ferie → serie interrotta; altrimenti un giorno di ufficio in più.
@@ -248,7 +258,7 @@ function alterna(y, m, days, ov, prev, after, left, base, flip) {
         put(key(used, wc, run + 1, 0), o.s - 8 ** Math.min(run, 5), k, false);
         // Smart proposto: solo su un giorno libero, se resta quota e la settimana non è piena
         if (x.state === 'auto' && used < left && (base[wk] || 0) + wc < WEEK_MAX)
-          put(key(used + 1, wc + 1, 0, 1), o.s + W_SMART - (last ? W_FILA : 0) + (isPref(x.wi) ? W_SCHEMA : 0), k, true);
+          put(key(used + 1, wc + 1, 0, 1), o.s + W_SMART - (last ? W_FILA : 0) + (inPattern(x.wi, flip) ? W_SCHEMA : 0), k, true);
       }
     }
     steps.push(next); picks.push(x); cur = next;

@@ -67,9 +67,6 @@ document.addEventListener('keydown', e => {
       && !e.target.closest('input, textarea, select')) { e.preventDefault(); undo(); }
 });
 
-// Interruttore "inverti settimane"
-document.getElementById('flip').addEventListener('click', () => { store.toggleFlip(); render(); play('switch'); });
-
 // Schema in alto (due segmenti): giorni alterni o vicino al weekend.
 // Le schede del passo 2 dell'onboarding (omode) fanno la stessa cosa; render() le tiene allineate.
 document.querySelectorAll('[name="mode"], [name="omode"]').forEach(r => r.addEventListener('change', () => {

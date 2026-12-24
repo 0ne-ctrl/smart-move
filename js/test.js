@@ -5,7 +5,7 @@
 // predefiniti 10/3: quelli scelti dall'utente vengono applicati subito dopo. Se qualcosa si rompe
 // modificando il codice, nella console del browser (F12 → Console) compare "Assertion failed".
 // Fuori dal browser: node js/test.js
-import { QUOTA, WEEK_MAX, COUNTRY, setLimits, setCountry, holidays, planMonth, ferieRange, smartWi, withWeekly, cleanOv, dowOf as dowWi } from './plan.js';
+import { QUOTA, WEEK_MAX, COUNTRY, setLimits, setCountry, holidays, planMonth, ferieRange, smartWi, thisMonday, withWeekly, cleanOv, dowOf as dowWi } from './plan.js';
 import { Store } from './store.js';
 import { SOUNDS, synth } from './sounds.js';
 import { toIcs, toText } from './ics.js';
@@ -119,6 +119,18 @@ function selfTest() {
   }
   const fixed = withWeekly({ '2026-10-13': 'smart', '2026-10-20': 'auto' }, { '2025-12': [2], '2026-10': [2], '2027-01': [2] }, 2026);
   assert(fixed['2026-10-06'] === 'office' && fixed['2026-10-13'] === 'smart' && fixed['2026-10-20'] === 'auto' && fixed['2025-12-30'] === 'office' && fixed['2027-01-26'] === 'office', 'giorno fisso: eccezioni e anni vicini');
+  // Settimana in corso (impostazioni, giorni alterni): lun 5 ottobre 2026 dal lunedì al venerdì; di sabato e domenica già lun 12,
+  // anche a cavallo d'anno. La scelta decide davvero i giorni proposti in quella settimana, e la successiva è l'altra
+  const mondayOf = (...d) => { const x = thisMonday(new Date(...d)); return [x.y, x.m + 1, x.d].join('-'); };
+  assert(mondayOf(2026, 9, 5) === '2026-10-5' && mondayOf(2026, 9, 9, 23) === '2026-10-5' && mondayOf(2026, 9, 10) === '2026-10-12'
+    && mondayOf(2026, 9, 11) === '2026-10-12' && mondayOf(2027, 0, 1) === '2026-12-28' && mondayOf(2027, 0, 2) === '2027-1-4', 'lunedì della settimana in corso');
+  const alt = new Store({ set: () => true }), oct12 = thisMonday(new Date(2026, 9, 12)).wi;
+  alt.load({ country: 'IT' });
+  for (const [mwf, days] of [[true, '12,14,16,20,22'], [false, '13,15,19,21,23']]) {
+    alt.setAltWeek(oct12, mwf);
+    const got = smartOf(alt.months(2026)[9].days).map(x => x.d).filter(d => d >= 12 && d <= 23).join();
+    assert(alt.isMwf(oct12) === mwf && alt.isMwf(oct12 + 5) !== mwf && got === days, `settimana in corso ${mwf ? 'lun-mer-ven' : 'mar-gio'}`, got);
+  }
   // Venerdì sempre in smart: tutti i 5 venerdì di ottobre 2026 sono smart fissati e contano nella quota
   // (in totale restano QUOTA smart, nessuna settimana oltre il massimo), in entrambi gli schemi
   for (const mode of ['alterni', 'weekend']) {

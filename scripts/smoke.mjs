@@ -207,16 +207,27 @@ try {
   await js(`document.querySelector('#grid [data-reset="2027-01"]').click()`); await go(2026, 9, 10, 10);
   await js(`document.getElementById('year').textContent === '2027' && document.getElementById('prev').click()`); await sleep(300);
 
-  // SCHEMA E "INVERTI SETTIMANE": il segmento scelto è pieno, l'altro no; "inverti settimane" c'è solo coi giorni alterni
+  // SCHEMA: il segmento scelto è pieno, l'altro no. Nelle impostazioni la settimana lun-mer-ven / mar-gio, solo coi giorni alterni.
+  // Oggi è sabato 10 ottobre: si parla della settimana del 12
   const segBg = v => js(`getComputedStyle(document.querySelector('.seg label:has([value="${v}"])')).backgroundColor`);
-  const flipShown = () => js(`getComputedStyle(document.getElementById('flip')).display !== 'none'`);
+  const altShown = () => js(`document.querySelector('#settingsDlg [name="altWeek"]').checkVisibility()`);
+  const altWeek = () => js(`document.querySelector('[name="altWeek"]:checked').value`);
+  const altPick = v => js(`document.querySelector('[name="altWeek"][value="${v}"]').click()`);
+  await js(`document.getElementById('settings').click()`);
   const filled = await segBg('alterni');
   check('schema: pieno solo il segmento scelto', filled !== await segBg('weekend'), filled);
   await js(`document.querySelector('.seg [value="weekend"]').click()`); await sleep(600);
   check('schema: il pieno passa all\'altro segmento', await segBg('weekend') === filled && await segBg('alterni') !== filled);
-  check('inverti settimane sparisce con "vicino al weekend"', !(await flipShown()));
+  check('settimana in corso: sparisce con "vicino al weekend"', !(await altShown()));
   await js(`document.querySelector('.seg [value="alterni"]').click()`); await sleep(600);
-  check('inverti settimane ricompare con "giorni alterni"', await flipShown());
+  check('settimana in corso: ricompare con "giorni alterni"', await altShown());
+  check('settimana in corso: di sabato è la prossima', await js(`document.getElementById('altWeek').textContent`) === 'Smart nella settimana del 12 ottobre');
+  const was = await altWeek(), other = was === 'mwf' ? 'tt' : 'mwf', oct20 = await state('2026-10-20'), oct21 = await state('2026-10-21');
+  await altPick(other); await sleep(600);
+  check('settimana in corso: la scelta scambia i giorni', await altWeek() === other && await state('2026-10-20') === oct21 && await state('2026-10-21') === oct20, [oct20, oct21]);
+  await js(`document.getElementById('undo').click()`); await sleep(600);
+  check('settimana in corso: si annulla', await altWeek() === was && await state('2026-10-20') === oct20);
+  await js(`document.getElementById('settingsDlg').close()`);
 
   // ANNO E MESI PASSATI
   await js(`document.getElementById('next').click()`); await sleep(300);
