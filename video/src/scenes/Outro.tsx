@@ -12,11 +12,13 @@ const clamp = { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' } as const;
 
 // Icona dell'app, copiata da icons/icon.svg (se cambi quella, aggiorna qui): un mese di giorni (7 colonne × 5 settimane),
 // i 10 accesi formano la "S" (S_DAYS in theme.tsx) da martedì a venerdì. I puntini stanno su tutti i 35 giorni,
-// come un calendario vuoto (sabato e domenica più tenui): ogni giorno acceso copre il suo, quindi alla fine l'icona è uguale a quella dell'app.
+// come un calendario vuoto (sabato e domenica più tenui): ogni giorno acceso copre il suo, quindi alla fine l'icona è quella dell'app.
+// Unica differenza: qui è un cerchio, che sta meglio dentro la forma ondulata (24/12/2026); è anche come la ritagliano molti telefoni Android.
+const ICON = 330; // diametro in px
 const DOTS = Array.from({ length: 35 }, (_, i) => [118 + (i % 7) * 46, 164 + Math.floor(i / 7) * 46]);
 const AppIcon: React.FC<{ frame: number }> = ({ frame }) => (
-  <svg viewBox="0 0 512 512" width="300" height="300" style={{ position: 'relative', ...punch(frame, 0, 1.8) }}>
-    <rect width="512" height="512" rx="112" fill="#005ab4" />
+  <svg viewBox="0 0 512 512" width={ICON} height={ICON} style={{ position: 'relative', ...punch(frame, 0, 1.8) }}>
+    <rect width="512" height="512" rx="256" fill="#005ab4" />
     {DOTS.map(([x, y], i) => <circle key={i} cx={x} cy={y} r="7" fill={i % 7 > 4 ? '#2f7ad6' : '#66a0ff'} />)}
     {/* un giorno acceso ogni sedicesimo, con il "timbro" dell'app (cresce, supera un poco la misura e torna) */}
     {S_DAYS.map(([c, r], i) => {
@@ -39,9 +41,9 @@ export const OutroScene: React.FC = () => {
       <Audio name="Accordo mi" from={HIT} src={staticFile('sfx/pop-7.wav')} volume={0.2} />
       <Audio name="Accordo la" from={HIT} src={staticFile('sfx/pop-9.wav')} volume={0.2} />
       {/* Dietro l'icona una forma di Material che gira piano; sul colpo finale scatta da biscotto a sole */}
-      <div style={{ position: 'relative', width: 300, height: 300, marginBottom: 130 }}>
+      <div style={{ position: 'relative', width: ICON, height: ICON, marginBottom: 115 }}>
         <div style={{ position: 'absolute', inset: 0, ...punch(frame, 0, 0.4) }}>
-          <Shape name="cookie9" to="verySunny" p={burst} x={150} y={150} r={270 + 40 * burst} turn={frame * 0.4 + 20 * burst} color={C.tonal} />
+          <Shape name="cookie9" to="verySunny" p={burst} x={ICON / 2} y={ICON / 2} r={270 + 40 * burst} turn={frame * 0.4 + 20 * burst} color={C.tonal} />
         </div>
         <AppIcon frame={frame} />
       </div>
