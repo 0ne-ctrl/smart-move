@@ -21,7 +21,7 @@ const BARCH = ['Dm', 'Dm', 'Bb', 'C', 'Dm', 'Bb', 'F', 'C', 'Dm', 'Bb', 'F', 'C'
 const chordOf = b => CH[BARCH[b]];
 
 const OUT = new URL('../public/sfx/', import.meta.url);
-const { rnd, hiss, saw, wav, bus, add, reverb, fx, tick, pops, clicks } = studio({ out: OUT, seed: 11, n: N });
+const { rnd, hiss, saw, wav, bus, add, reverb, fx, tick, appSounds } = studio({ out: OUT, seed: 11, n: N });
 const pad = bus(), stabs = bus(), bass = bus(), lead = bus(), drums = bus(), hits = bus();
 
 // ---------- PAD (supersaw) nella salita e nella pausa, filtrato più sotto ----------
@@ -159,7 +159,7 @@ wav('music.wav', L, R);
 // ============================================================
 // EFFETTI SONORI (mono)
 // ============================================================
-pops([74, 77, 79, 81, 84, 86, 89, 91, 93, 96]); // scala pentatonica di Re minore
+appSounds([74, 77, 79, 81, 84, 86, 89, 91, 93, 96]); // suoni dell'app, coi pop sulla pentatonica di Re minore
 // Contachilometri: uno scatto a ogni decina, veloce all'inizio e sempre più lento (come l'easing del numero).
 // roll: 0 → 254 in 1,5 s; rolldown: 254 → 120 in 0,45 s
 const roll = (len, steps, ease) => fx(len, t => {
@@ -169,14 +169,12 @@ const roll = (len, steps, ease) => fx(len, t => {
 });
 wav('roll.wav', roll(1.5, 25, u => 1 - Math.cbrt(1 - u)));
 wav('rolldown.wav', roll(0.45, 13, u => u));
-clicks();
 // Timbro: tonfo grave + schiocco di carta
 wav('stamp.wav', fx(0.3, t => 0.9 * Math.exp(-t * 28) * Math.sin(TAU * (90 * t + 60 * (1 - Math.exp(-t * 60)) / 60)) + 0.35 * Math.exp(-t * 90) * rnd()));
 const swish = (len, f0, f1, shape) => { let y = 0, z = 0; return fx(len, t => {
   const u = t / len, fc = f0 * (f1 / f0) ** u, a = 1 - Math.exp(-TAU * fc / SR);
   y += a * (rnd() - y); z += a * (y - z); return (y - 0.5 * z) * shape(u);
 }); };
-wav('whoosh.wav', swish(0.6, 300, 3000, u => Math.sin(Math.PI * u) ** 2));
 // Colpo di frusta per i passaggi veloci (whip pan): breve, sale molto
 wav('whip.wav', swish(0.32, 400, 9000, u => Math.sin(Math.PI * u ** 0.6) ** 3));
 // Evidenziatore trascinato su una settimana: feltro che sfrega, con un leggero tremolio della mano

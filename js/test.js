@@ -8,7 +8,7 @@
 import { dayOf } from './dates.js';
 import { QUOTA, WEEK_MAX, COUNTRY, setLimits, setCountry, holidayOn, holidays, planMonth, ferieRange, isSmart, smartWi, withWeekly, week, dowOf } from './plan.js';
 import { Store } from './store.js';
-import { SOUNDS, synth } from './sounds.js';
+import { SOUNDS, NOTES, synth } from './sounds.js';
 import { toIcs, toText } from './ics.js';
 
 // Come console.assert, ma fuori dal browser (node js/test.js) fa anche finire il comando con errore (codice 1):
@@ -16,10 +16,10 @@ import { toIcs, toText } from './ics.js';
 const assert = (ok, ...msg) => { console.assert(ok, ...msg); if (!ok && globalThis.process) process.exitCode = 1; };
 
 function selfTest() {
-  // Suoni: numeri validi, picco a 0,9 e durata giusta
-  for (const name in SOUNDS) {
-    const a = synth(name, 8000);
-    assert(a.length > 0 && a.every(Number.isFinite) && Math.abs(a.reduce((p, x) => Math.max(p, Math.abs(x)), 0) - 0.9) < 1e-6, 'suono ' + name);
+  // Suoni: ogni famiglia ha tutti i suoni, con numeri validi, senza silenzi e mai oltre 1,6
+  for (const family in SOUNDS) for (const name of ['click', 'switch', 'whoosh', 'ferie', ...NOTES.map((_, i) => 'pop' + i)]) {
+    const a = synth(family, name, 8000), peak = a.reduce((p, x) => Math.max(p, Math.abs(x)), 0);
+    assert(a.length > 0 && a.every(Number.isFinite) && peak > 0.1 && peak <= 1.6001, 'suono ' + family + ' ' + name);
   }
   assert(holidayOn('2026-04-06') === 'E+1' && holidayOn('2027-03-29') === 'E+1' && !holidayOn('2026-04-07'), 'Pasquetta 2026 e 2027');
   // Festività degli altri paesi (giorni sostitutivi compresi), poi si torna all'Italia per gli altri controlli

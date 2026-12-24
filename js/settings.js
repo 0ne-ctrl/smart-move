@@ -1,11 +1,11 @@
 // ============================================================
 // IMPOSTAZIONI (<dialog id="settingsDlg">, icona a ingranaggio): limiti, lingua e festività,
-// interruttori dell'aspetto (tema e suoni) e "Reset tutto".
+// aspetto (tema e suoni) e "Reset tutto".
 // Ogni modifica vale e si salva subito.
 // ============================================================
 import { store, prefs } from './store.js';
 import { setLang, showLang, L } from './lang.js';
-import { soundOn, toggleSound, play } from './audio.js';
+import { soundOn, soundSet, toggleSound, setSoundSet, play } from './audio.js';
 import { render } from './calendar.js';
 import { stepTexts } from './onboarding.js';
 import { ask } from './ask.js';
@@ -45,6 +45,14 @@ export function initSettings() {
   toggle('theme', isDark, flipTheme);
   showThemeColor();
   toggle('sound', () => soundOn, toggleSound);
+  // Tipo di suoni: sceglierne uno ne fa sentire un esempio, tre giorni segnati e le ferie
+  const set = document.getElementById('soundSet');
+  set.value = soundSet;
+  set.addEventListener('change', () => {
+    setSoundSet(set.value);
+    ['pop3', 'pop5', 'pop7'].forEach((p, i) => play(p, 0.4, i * 0.12));
+    play('ferie', 0.45, 0.6);
+  });
 
   // − / + dei limiti (impostazioni e passo 1 dell'onboarding): data-limit="quota:-1", "week:1"…
   // I numeri accanto li riscrive render() (showBar in calendar.js).

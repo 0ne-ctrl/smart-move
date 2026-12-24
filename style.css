@@ -396,6 +396,8 @@ dialog > form:last-child, #onboard .nav { position: sticky; bottom: calc(-1 * va
 .range input, .range select { font: inherit; font-size: 16px; width: 100%; min-height: 24px; padding: 0; border: 0; outline: 0; background: none; color: var(--on-surface); }
 .range ::placeholder { color: var(--on-surface-variant); opacity: 1; }
 .range select { margin-left: -4px; } /* il testo delle tendine parte 4px più dentro */
+/* Tipo di suoni: solo coi suoni accesi */
+#sound[aria-pressed="false"] ~ #soundSetRow { display: none; }
 .range option { background: var(--surface-highest); }
 /* Istruzioni solo per iPhone e iPad (classe messa da js/settings.js), e aiuti per la tastiera solo dove c'è */
 :root:not(.ios) .ios-only { display: none; }

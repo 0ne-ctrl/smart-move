@@ -3,6 +3,7 @@
 // Tutto calcolato da zero: nessun campione, nessuna licenza, nessuna dipendenza.
 // ============================================================
 import fs from 'node:fs';
+import { synth } from '../../js/sounds.js';
 
 export const SR = 44100;          // campioni al secondo
 export const TAU = 2 * Math.PI;
@@ -84,20 +85,12 @@ export function studio({ out, seed, n: N }) {
   // Scatto secco di frequenza f
   const tick = (t, f, a) => t < 0 ? 0 : a * Math.exp(-t * 400) * (Math.sin(TAU * f * t) + 0.5 * rnd());
 
-  // "Pop" di uno smart che cade: nota che scende di un poco nei primi 15 ms, coda corta.
-  // Dieci altezze sulla scala del brano (note MIDI), così una fila di pop suona come una melodia: pop-0.wav … pop-9.wav
-  const pops = scale => scale.forEach((m, i) => {
-    const f = hz(m);
-    wav(`pop-${i}.wav`, fx(0.25, t => {
-      const ph = TAU * f * (t + 0.5 * 0.015 * (1 - Math.exp(-t / 0.015))); // glissando da 1,5×f a f
-      return Math.exp(-t * 22) * Math.min(1, t / 0.002) * (Math.sin(ph) + 0.3 * Math.sin(2 * ph));
-    }));
-  });
-  // Clic del mouse (pressione e rilascio più debole 70 ms dopo) e interruttore (due scatti più gravi e un piccolo "toc")
-  function clicks() {
-    wav('click.wav', fx(0.12, t => tick(t, 2800, 1) + tick(t - 0.07, 3400, 0.4)));
-    wav('switch.wav', fx(0.2, t => tick(t, 1400, 1) + tick(t - 0.035, 1900, 0.7) + (t > 0.035 ? 0.4 * Math.exp(-(t - 0.035) * 30) * Math.sin(TAU * 520 * t) : 0)));
+  // I suoni dell'app (../../js/sounds.js), famiglia Feltro: click, switch, whoosh, ferie e pop-0 … pop-9.
+  // scale = dieci note MIDI sulla scala del brano, così una fila di pop suona come una melodia intonata con la musica
+  function appSounds(scale) {
+    ['click', 'switch', 'whoosh', 'ferie'].forEach(name => wav(`${name}.wav`, synth('felt', name, SR)));
+    scale.forEach((_, i) => wav(`pop-${i}.wav`, synth('felt', 'pop' + i, SR, scale)));
   }
 
-  return { rnd, hiss, saw, wav, bus, add, reverb, fx, tick, pops, clicks };
+  return { rnd, hiss, saw, wav, bus, add, reverb, fx, tick, appSounds };
 }

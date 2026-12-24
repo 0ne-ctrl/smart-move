@@ -186,6 +186,15 @@ try {
   const theme = await js(`document.documentElement.dataset.theme`);
   check('tema forzato con il suo theme-color', ['light', 'dark'].includes(theme) && await js(`[...document.querySelectorAll('meta[name="theme-color"]')].map(m => m.dataset.theme + ':' + m.media).join()`) === (theme === 'dark' ? 'light:not all,dark:all' : 'light:all,dark:not all'), theme);
 
+  // SUONI: spenti all'inizio, senza la scelta del tipo; accesi, si parte da Feltro e la scelta si salva
+  const soundSet = () => js(`getComputedStyle(document.getElementById('soundSetRow')).display + '|' + document.getElementById('soundSet').value`);
+  check('suoni spenti: niente tipo di suoni', await soundSet() === 'none|felt');
+  await click('#sound', 200);
+  check('suoni accesi: si sceglie il tipo, parte da Feltro', await soundSet() === 'flex|felt');
+  await js(`{ const s = document.getElementById('soundSet'); s.value = 'glass'; s.dispatchEvent(new Event('change')) }`);
+  check('tipo di suoni salvato', await js(`localStorage.getItem('smartmove.v1.soundset')`) === 'glass');
+  await click('#sound', 200);
+
   // DUE SCHEDE: un'altra pagina dello stesso sito (qui un iframe) salva una ferie: questa la mostra, e salvando non la cancella
   await js(`{ const f = document.createElement('iframe'); document.body.append(f); const s = f.contentWindow.localStorage, d = JSON.parse(s.getItem('smartmove.v1'));
     d.ov['2026-11-16'] = 'ferie'; s.setItem('smartmove.v1', JSON.stringify(d)); }`); await sleep(400);
