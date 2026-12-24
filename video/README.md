@@ -32,6 +32,8 @@ Progetto Remotion a parte (React, ha le sue dipendenze; in git senza `node_modul
 `distrobox enter video-box -- bash -lc 'cd "…/Smart Move/video" && npx remotion studio'` (anteprima) oppure `npx remotion render SmartMovePromo out/smart-move.mp4`.
 Musica ed effetti sonori sono sintetizzati da `video/scripts/suoni.mjs` (`node scripts/suoni.mjs` → `video/public/sfx/*.wav`, nessun campione esterno; i `.wav` non sono in git, si rigenerano); dopo un nuovo render copiare il video in `docs/trailer.mp4` (linkato dal README; la versione inglese in `docs/trailer-en.mp4`, linkata da `README.en.md`, con gli screenshot inglesi in `docs/en/`); i momenti e i volumi stanno negli `<Audio>` di `Promo.tsx` e delle scene.
 
+Scelte di stile, valide per i due trailer: stesso stile dell'app (colori, font, segni e forme stanno in `video/src/`), icona circolare (nell'app resta quadrata) e sfondo che si muove appena, un respiro ogni due battiti, fermo dopo il colpo finale. Il trailer verticale è ambientato a ottobre 2026, quello orizzontale nel 2027.
+
 Per alcune aziende Remotion richiede una licenza: [condizioni](https://github.com/remotion-dev/remotion/blob/main/LICENSE.md).
 
 Licenze: il codice di questa cartella è MIT come il resto del repo (`../LICENSE`); il font Google Sans Flex è quello dell'app (`../fonts/`), sotto SIL OFL (`../fonts/OFL.txt`).
