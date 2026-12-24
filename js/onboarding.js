@@ -6,14 +6,12 @@
 //   Passo 1: limiti con − / + (gestore in settings.js) e tendine lingua/paese (anche quelle in settings.js)
 //   Passo 2: schede dello schema (gestore dei segmenti in alto, in app.js)
 //   Passo 3: prova a cliccare un giorno dell'anteprima (menu in day-menu.js)
-//   Passo 4: ferie da un intervallo di date (controllo in ferie.js)
-//   Passo 5: riepilogo
+//   Passo 4: riepilogo
 // ============================================================
 import { prefs } from './store.js';
 import { L } from './lang.js';
 import { play } from './audio.js';
 import { render } from './calendar.js';
-import { markRange } from './ferie.js';
 
 const onboard = document.getElementById('onboard');
 const panes = onboard.querySelectorAll('.pane'), dots = onboard.querySelectorAll('.dots i');
@@ -21,7 +19,7 @@ const back = document.getElementById('obBack'), next = document.getElementById('
 const preview = document.getElementById('preview');
 let step = 0;
 
-// Testi del passo attuale: "Passo n di 5", "Avanti" / "Inizia" e "Salta" / "Indietro" (rifatti anche quando cambia la lingua)
+// Testi del passo attuale: "Passo n di 4", "Avanti" / "Inizia" e "Salta" / "Indietro" (rifatti anche quando cambia la lingua)
 export function stepTexts() {
   document.getElementById('obStep').textContent = L.step(step + 1, panes.length);
   next.textContent = step === panes.length - 1 ? L.start : L.next;
@@ -39,21 +37,12 @@ function go(n) {
   panes[n].querySelector('h2').focus();
 }
 
-// Passo 4: segna il periodo e svuota i campi, per aggiungerne un altro
-function addFerie() {
-  const fromIn = document.getElementById('obFrom'), toIn = document.getElementById('obTo');
-  const msg = document.getElementById('obMsg'), done = markRange(fromIn, toIn, msg);
-  if (!done) return;
-  msg.textContent = `${done.text}. ${L.addMore}`;
-  fromIn.value = toIn.value = '';
-}
 // Finito o saltato: visto per sempre
 function finish() { prefs.set('tutorial', '1'); onboard.close(); }
 
 export function initOnboarding() {
   back.addEventListener('click', () => { if (step) go(step - 1); else finish(); play('whoosh', 0.2); });
   next.addEventListener('click', () => { if (step === panes.length - 1) finish(); else go(step + 1); play('whoosh', 0.2); });
-  document.getElementById('obFerie').addEventListener('click', addFerie);
   // "cancel" = Esc o gesto indietro
   onboard.addEventListener('cancel', e => { if (e.target === onboard && step) { e.preventDefault(); go(step - 1); } });
   // Chiusura: anteprima svuotata. render(): se è finito, da adesso i giorni passati si congelano, con le regole appena scelte
