@@ -27,7 +27,7 @@ The choices below were made by the owner: don't reverse one without asking.
 - **Finished months are frozen**: pattern, limits and country no longer affect them. Single days can be corrected, but there is no −/+. Freezing is not a user edit, so it stays out of undo. It starts only once onboarding is done.
 - **Month "Reset"** removes hand-set days, reduced quota and fixed weekdays. It shows only in months the user touched (`store.touched()`); when hidden it keeps its space, so −/+ don't shift. A frozen month is replanned with today's rules; in the current month, today and past days stay.
 - **National holidays** of the chosen country are excluded automatically (rules in `js/holidays.js`, or `none`). For the US, only the six days nearly all private companies give. Users mark patron saint days and regional holidays as time off.
-- Language and country default to the browser's.
+- On the first visit everyone gets Italian and Italy, whatever the browser. Existing users stay in the language they were seeing (`startLang`).
 
 ## Structure
 Static site, ES modules, no dependencies and no build. Serve it over http (`python3 -m http.server`), not `file://`. `js/app.js` starts everything and lists all modules in its header.
@@ -73,7 +73,7 @@ Another tab can write the same data: `store.sync()` rereads it (see `refresh()` 
 - Wording must suit touch and mouse: "scegli" or "premi", never "clicca". Keyboard hints get the class `keys`, iPhone hints `ios-only`.
 
 ## Pitfalls
-- **Onboarding** is done only with "Inizia" or "Salta". Esc and Android's back gesture (`cancel` event) go back one step. Chrome lets a page block closing only once between two taps: a second gesture in a row closes it, and it comes back on the next visit.
+- **Onboarding** has four steps; time off was left out on purpose (it's marked from the day menu). It is done only with "Inizia" or "Salta". Esc and Android's back gesture (`cancel` event) go back one step. Chrome lets a page block closing only once between two taps: a second gesture in a row closes it, and it comes back on the next visit.
 - `#onboard` comes before `#grid` in the DOM: that keeps focus inside the dialog after the day menu closes.
 - While onboarding is open, the day menu must be moved inside `#onboard`, otherwise it is inert.
 - **Android gesture bar** (installed app): takes `theme_color` from the manifest, the same in both themes. An installed app must be reinstalled to show a new colour.
