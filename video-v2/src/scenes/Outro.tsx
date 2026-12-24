@@ -11,6 +11,7 @@ import { FERIE, isSmart, OCTOBER, withWeekly, YEAR, yearPlan } from '../plan';
 import { Shape } from '../../../video/src/shapes';
 import { C, FONT, mix, ROUND, SPRING } from '../../../video/src/theme';
 import { AppIcon, Button, land, S_DAYS, Title } from '../../../video/src/ui';
+import { settle } from '../../../video/src/anim';
 import { BAR, BEAT, lerp, punch } from '../timing';
 
 // Ogni lunedì in ufficio da ottobre a dicembre, come fa l'app con "fino a dicembre"
@@ -59,7 +60,7 @@ export const OutroScene: React.FC = () => {
   });
 
   const icon = L.icon.size * (L.portrait ? 0.82 : 0.62);
-  const burst = lerp(frame, [HIT + 2 * BEAT, HIT + 2 * BEAT + 12], [0, 1], SPRING); // la forma dietro l'icona scatta insieme all'indirizzo
+  const burst = lerp(frame, [HIT + 2 * BEAT, HIT + 2 * BEAT + 12], [0, 1], SPRING); // la forma dietro l'icona scatta insieme all'indirizzo, poi si ferma come lo sfondo
   return (
     <AbsoluteFill style={{ fontFamily: FONT, color: frame < HIT ? C.text : C.onPrimaryContainer, colorScheme: 'light', overflow: 'hidden' }}>
       <Audio name="Risucchio" from={SUCK - 6} src={staticFile('sfx/whoosh.wav')} volume={0.4} />
@@ -78,7 +79,7 @@ export const OutroScene: React.FC = () => {
           scale: String(1 + 0.04 * lerp(frame, [HIT, 2 * BAR], [0, 1])) }}>
           <div style={{ position: 'relative', width: icon, height: icon, marginTop: icon * 0.3, marginBottom: icon * 0.4 }}>
             <div style={{ position: 'absolute', left: icon / 2, top: icon / 2, ...punch(frame, HIT, 0.4) }}>
-              <Shape name="cookie9" to="verySunny" p={burst} x={0} y={0} r={icon * (0.82 + 0.12 * burst)} turn={(frame - HIT) * 0.4 + 20 * burst} color={C.tonal} />
+              <Shape name="cookie9" to="verySunny" p={burst} x={0} y={0} r={icon * (0.82 + 0.12 * burst)} turn={(settle(frame, HIT + 2 * BEAT) - HIT) * 0.4 + 20 * burst} color={C.tonal} />
             </div>
             <AppIcon size={icon} day={i => land(frame, HIT + 2 + i * BEAT / 4)} style={{ position: 'relative', ...punch(frame, HIT, 1.8) }} />
           </div>
