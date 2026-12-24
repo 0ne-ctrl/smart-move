@@ -81,10 +81,10 @@ export const Count: React.FC<{ n: number; q: number; ferie?: number; size: numbe
 // La S di Smart Move: 10 giorni accesi su una griglia 4×5 [colonna, riga], in ordine di tratto dall'alto a destra.
 // La usano il titolo (qui sotto) e l'icona dell'app nella chiusura
 export const S_DAYS = [[3, 0], [2, 0], [1, 0], [0, 1], [1, 2], [2, 2], [3, 3], [2, 4], [1, 4], [0, 4]];
-// Titolo come nell'app (h1 e .logo-s): S di cerchi alta quanto le maiuscole, il resto con le punte arrotondate
+// Titolo come nell'app (h1 e .logo-s): S di cerchi alta quanto le maiuscole e dello stesso colore del testo, il resto con le punte arrotondate
 export const Title: React.FC<{ size: number; style?: React.CSSProperties }> = ({ size, style }) => (
   <div style={{ fontSize: size, fontWeight: 700, letterSpacing: '-0.03em', lineHeight: 1, whiteSpace: 'nowrap', ...ROUND, ...style }}>
-    <svg viewBox="0 0 234 294" style={{ height: '.72em', verticalAlign: 'baseline', marginRight: '.05em', fill: C.primary }}>
+    <svg viewBox="0 0 234 294" style={{ height: '.72em', verticalAlign: 'baseline', marginRight: '.05em', fill: 'currentColor' }}>
       {S_DAYS.map(([c, r]) => <circle key={`${c}-${r}`} cx={27 + c * 60} cy={27 + r * 60} r="27" />)}
     </svg>mart Move
   </div>
