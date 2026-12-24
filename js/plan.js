@@ -95,17 +95,24 @@ export const dowOf = wi => ((wi % 5) + 5) % 5;
 //   quota smart da fare in questo mese (di solito QUOTA, meno se l'utente l'ha ridotta con −)
 //   mode  'alterni' = smart e ufficio a giorni alterni, settimane lun-mer-ven / mar-gio (vedi alterna());
 //         'weekend' = smart attaccati a weekend, festivi, ferie e altri smart (blocchi lunghi fuori ufficio)
-//   fz    mese finito e congelato (vedi freeze): { q, w, s: [giorni proposti], h: [festivi] }. Se c'è non si sceglie niente:
-//         valgono i giorni, i festivi e il massimo settimanale di allora, con sopra le scelte a mano
+//   fz    giorni congelati (vedi freeze e freezeDays), con sopra le scelte a mano. Due casi:
+//         mese finito { q, w, s: [giorni proposti], h: [festivi] }: non si sceglie niente, vale anche il massimo settimanale di allora;
+//         mese in corso { t, s, h, … }: sono fermi solo i giorni fino al t; gli altri si scelgono tenendo conto di quelli
 export function planMonth(y, m, ov, flip, prev = [], quota = QUOTA, mode = 'alterni', fz = null) {
   // 1) Crea la lista dei giorni del mese con il loro stato iniziale.
   //    Date.UTC(y, m + 1, 0) = "giorno 0 del mese dopo" = ultimo giorno di questo mese → n = quanti giorni ha.
+  //    still(d) = il giorno è congelato: il suo smart proposto e il suo festivo sono quelli di allora.
+  const whole = isWhole(fz), still = d => whole || d <= (fz?.t ?? 0);
   const hol = holidays(y), days = [], n = new Date(Date.UTC(y, m + 1, 0)).getUTCDate();
   for (let d = 1; d <= n; d++) {
     const key = iso(y, m, d), wi = wIndex(y, m, d);
     // Ordine di priorità: weekend (salvo smart/ufficio/ferie scelti a mano) → festivo → scelta manuale → altrimenti "auto"
     if (wi === null) days.push(['smart', 'office', 'ferie'].includes(ov[key]) ? { d, key, wi: wiAny(y, m, d), state: ov[key] } : { d, key, wi, state: 'weekend' });
-    else days.push({ d, key, wi, state: (fz ? fz.h.includes(d) : hol.has(key)) ? 'holiday' : ov[key] || 'auto' });
+    else {
+      let state = (still(d) ? fz.h.includes(d) : hol.has(key)) ? 'holiday' : ov[key] || 'auto';
+      if (state === 'auto' && still(d) && fz.s.includes(d)) state = 'smart-auto';
+      days.push({ d, key, wi, state });
+    }
   }
 
   // 2) Contatore degli smart per settimana: perWeek[numero settimana] = quanti smart.
@@ -121,27 +128,46 @@ export function planMonth(y, m, ov, flip, prev = [], quota = QUOTA, mode = 'alte
   const after = Object.keys(ov).filter(k => ov[k] === 'smart' && k > end && !holidays(+k.slice(0, 4)).has(k)).map(k => keyWi(k, wiAny));
   after.forEach(count);
 
-  // Smart fissati a mano in questo mese: consumano quota e contano nella loro settimana,
+  // Smart già decisi in questo mese (fissati a mano o congelati): consumano quota e contano nella loro settimana,
   // così come gli smart del mese precedente (prev).
-  const smart = days.filter(x => x.state === 'smart').map(x => x.wi);
+  const smart = smartWi(days);
   [...prev, ...smart].forEach(count);
 
   // 3) Scelta degli smart da proporre, con lo schema scelto
-  const left = quota - smart.length;
-  const picked = fz ? days.filter(x => x.state === 'auto' && fz.s.includes(x.d)) : mode === 'alterni'
-    ? alterna(y, m, days, ov, prev, after, left, perWeek, flip)
-    : vicinoWeekend(y, days, ov, prev, left, perWeek);
+  const left = quota - smart.length, free = days.filter(x => x.state === 'auto' && !still(x.d));
+  const picked = whole ? [] : mode === 'alterni'
+    ? alterna(y, m, days, free, ov, prev, after, left, perWeek, flip)
+    : vicinoWeekend(y, free, ov, [...prev, ...smart], left, perWeek);
   picked.forEach(x => { x.state = 'smart-auto'; count(x.wi); });
 
-  // 4) Segnala gli smart in settimane oltre il massimo (può succedere solo con smart fissati a mano)
-  days.forEach(x => { x.over = x.state.startsWith('smart') && perWeek[week(x.wi)] > (fz ? fz.w : WEEK_MAX); });
+  // 4) Segnala gli smart in settimane oltre il massimo: over = quanti sono in quella settimana, 0 se va bene
+  //    (può succedere con smart fissati a mano, o abbassando il massimo quando la settimana è già passata)
+  const max = whole ? fz.w : WEEK_MAX;
+  days.forEach(x => { const c = x.state.startsWith('smart') ? perWeek[week(x.wi)] : 0; x.over = c > max ? c : 0; });
   return days;
 }
-// Fotografia di un mese già pianificato (days da planMonth), da conservare quando il mese è finito:
-//   q = quota e w = massimo a settimana di allora, s = giorni proposti, h = festivi
-export function freeze(days, q) {
-  const of = state => days.filter(x => x.state === state).map(x => x.d);
-  return { q, w: WEEK_MAX, s: of('smart-auto'), h: of('holiday') };
+
+// ---------- Giorni congelati ----------
+// I giorni di days (da planMonth) in un certo stato, come numeri
+const daysIn = (days, state) => days.filter(x => x.state === state).map(x => x.d);
+// Il congelato fz riguarda un mese finito (true) o solo i primi giorni di quello in corso (false)?
+export const isWhole = fz => !!fz && 'q' in fz;
+// Fotografia di un mese già pianificato, da conservare quando il mese è finito:
+//   q = quota e w = massimo a settimana di allora, s = giorni proposti, h = festivi.
+//   old = i giorni congelati mentre il mese era in corso: le loro regole fisse (t, f, o) servono ancora
+export function freeze(days, q, old) {
+  const { t, f, o } = old ?? {};
+  return { ...(t && { t, f, o }), q, w: WEEK_MAX, s: daysIn(days, 'smart-auto'), h: daysIn(days, 'holiday') };
+}
+// Fotografia dei giorni del mese in corso fino al t compreso, da conservare prima di una modifica:
+//   s = giorni proposti, h = festivi, f = smart e o = ufficio per un giorno fisso (non scelti a mano in ov): così una regola
+//   accesa o tolta a metà mese non cambia i giorni passati. old = la fotografia di prima: un giorno poi corretto a mano
+//   resta in s, e con "automatico" torna com'era
+export function freezeDays(days, t, ov, old) {
+  const past = days.filter(x => x.d <= t), byHand = past.filter(x => ov[x.key]).map(x => x.d);
+  const rule = state => daysIn(past, state).filter(d => !byHand.includes(d));
+  return { t, s: [...daysIn(past, 'smart-auto'), ...(old?.s ?? []).filter(d => byHand.includes(d) && !daysIn(past, 'smart-auto').includes(d))],
+    h: daysIn(past, 'holiday'), f: rule('smart'), o: rule('office') };
 }
 
 // ============================================================
@@ -149,14 +175,14 @@ export function freeze(days, q) {
 // ============================================================
 // Scelta "golosa" (greedy): finché resta quota, sceglie UN giorno alla volta, il migliore tra i giorni liberi,
 // poi ricomincia con la situazione aggiornata. Limite noto: O(n²) su ~22 giorni, irrilevante.
-// Parametri: days (da planMonth), ov, prev (numeri feriali degli smart del mese prima), left = smart da proporre,
+// Parametri: free = giorni ancora liberi, ov, prev (numeri feriali degli smart già decisi: mese prima e questo), left = smart da proporre,
 // perWeek[settimana] = smart già contati (non viene modificato: i nuovi li conta planMonth).
-// Restituisce i giorni di days da segnare come smart proposti.
-function vicinoWeekend(y, days, ov, prev, left, perWeek) {
-  const cand = days.filter(x => x.state === 'auto'); // giorni ancora liberi
+// Restituisce i giorni di free da segnare come smart proposti.
+function vicinoWeekend(y, free, ov, prev, left, perWeek) {
+  const cand = [...free];
   const inWeek = { ...perWeek }, out = [];
   // away = numeri feriali dei giorni già lontani dall'ufficio: smart e ferie fissati (di qualunque mese),
-  // festivi di quest'anno e del prossimo (es. 1° gennaio per il 31 dicembre), smart del mese prima.
+  // festivi di quest'anno e del prossimo (es. 1° gennaio per il 31 dicembre), smart già decisi (prev).
   // Il weekend non serve: basta sapere se il giorno è lunedì o venerdì.
   const away = new Set([...prev,
     ...Object.keys(ov).filter(k => ov[k] === 'smart' || ov[k] === 'ferie').map(k => keyWi(k)),
@@ -207,10 +233,10 @@ const better = (a, b) => { for (let i = 0; i < a.length; i++) if (a[i] !== b[i])
 //   quanti smart fatti finora · quanti proposti in questa settimana · da quanti giorni si è in ufficio · ieri era smart?
 // Per ognuna tiene solo la strada migliore per arrivarci. Sono poche migliaia di situazioni, non i milioni di combinazioni.
 //
-// Parametri: days (da planMonth), ov, prev/after (numeri feriali degli smart del mese prima e di quelli fissati
+// Parametri: days (da planMonth), free = quelli ancora liberi, ov, prev/after (numeri feriali degli smart del mese prima e di quelli fissati
 // dopo), left = smart da proporre, base[settimana] = smart già contati (prev, after e fissati di questo mese).
 // Restituisce i giorni di days da segnare come smart proposti.
-function alterna(y, m, days, ov, prev, after, left, base, flip) {
+function alterna(y, m, days, free, ov, prev, after, left, base, flip) {
   // Pesi del punteggio: ogni criterio vale più del massimo possibile di tutti quelli dopo
   const W_SMART = 1e9, W_FILA = 1e7, W_SCHEMA = 0.01;
 
@@ -251,13 +277,13 @@ function alterna(y, m, days, ov, prev, after, left, base, flip) {
     const put = (k, s, from, pick) => { const o = next.get(k); if (!o || s > o.s) next.set(k, { s, from, pick }); };
     for (const [k, o] of cur) {
       const used = Math.floor(k / 1000), wc = newWeek ? 0 : Math.floor(k / 100) % 10, run = Math.floor(k % 100 / 2), last = k % 2;
-      if (x.state === 'smart') put(key(used, wc, 0, 1), o.s - (last ? W_FILA : 0), k, false);
+      if (x.state.startsWith('smart')) put(key(used, wc, 0, 1), o.s - (last ? W_FILA : 0), k, false);
       else if (x.state === 'holiday' || x.state === 'ferie') put(key(used, wc, 0, 0), o.s, k, false);
       else {
         // Ufficio (fissato o lasciato libero): la serie si allunga di un giorno, che costa 8^run
         put(key(used, wc, run + 1, 0), o.s - 8 ** Math.min(run, 5), k, false);
         // Smart proposto: solo su un giorno libero, se resta quota e la settimana non è piena
-        if (x.state === 'auto' && used < left && (base[wk] || 0) + wc < WEEK_MAX)
+        if (free.includes(x) && used < left && (base[wk] || 0) + wc < WEEK_MAX)
           put(key(used + 1, wc + 1, 0, 1), o.s + W_SMART - (last ? W_FILA : 0) + (inPattern(x.wi, flip) ? W_SCHEMA : 0), k, true);
       }
     }

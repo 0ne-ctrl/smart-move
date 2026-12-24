@@ -6,6 +6,7 @@ import { store, prefs, mKey } from './store.js';
 import { lang, L, MONTHS, cap } from './lang.js';
 import { play } from './audio.js';
 import { shownMonths } from './calendar.js';
+import { ask, tell } from './ask.js';
 
 // Fa scaricare un file di testo con il nome dato
 function download(name, type, text) {
@@ -27,11 +28,11 @@ function initBackup() {
   importFile.addEventListener('change', async () => {
     const f = importFile.files[0];
     importFile.value = ''; // così si può reimportare lo stesso file
-    if (!f || !confirm(L.importAsk)) return;
+    if (!f || !await ask(L.importAsk, L.importOk)) return;
     let d;
     try { d = JSON.parse(await f.text()); } catch {}
-    if (!d || typeof d !== 'object' || Array.isArray(d)) return alert(L.badFile);
-    if (!prefs.set('', JSON.stringify(d)) || !prefs.set('tutorial', '1')) return alert(L.noStorage);
+    if (!d || typeof d !== 'object' || Array.isArray(d)) return tell(L.badFile);
+    if (!prefs.set('', JSON.stringify(d)) || !prefs.set('tutorial', '1')) return tell(L.noStorage);
     location.reload();
   });
 }

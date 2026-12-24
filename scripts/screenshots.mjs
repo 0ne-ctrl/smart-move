@@ -11,8 +11,9 @@ import { launch, ROOT, sleep } from './chromium.mjs';
 const { site: SITE, cdp, js, close } = await launch();
 const rect = (sel, pad = 0) => js(`(() => { const r = document.querySelector('${sel}').getBoundingClientRect();
   return { x: r.x - ${pad}, y: r.y - ${pad}, width: r.width + 2 * ${pad}, height: r.height + 2 * ${pad}, scale: 1 }; })()`);
-const capture = async (format, clip) => Buffer.from((await cdp('Page.captureScreenshot',
-  { format, ...(format === 'webp' ? { quality: 90 } : {}), ...(clip ? { clip, captureBeyondViewport: true } : {}) })).data, 'base64');
+// beyond: fotografa anche fuori dallo schermo. Chromium per farlo ridisegna la pagina, e il menu del giorno riparte con la sua animazione
+const capture = async (format, clip, beyond = true) => Buffer.from((await cdp('Page.captureScreenshot',
+  { format, ...(format === 'webp' ? { quality: 90 } : {}), ...(clip ? { clip, captureBeyondViewport: beyond } : {}) })).data, 'base64');
 
 try {
   await cdp('Page.enable');
@@ -62,7 +63,7 @@ try {
     // menu di mercoledì 28: il ritaglio parte dal bordo più alto tra mese e menu, che esce sopra il mese (24px di margine)
     await js(`document.querySelector('[data-key="2026-10-28"]').click()`); await sleep(1200);
     const month = await rect('#current', 24), top = Math.min(month.y, (await rect('#menu', 24)).y);
-    writeFileSync(dir + 'menu.png', await capture('png', { ...month, y: top, height: month.y + month.height - top }));
+    writeFileSync(dir + 'menu.png', await capture('png', { ...month, y: top, height: month.y + month.height - top }, false));
     await load({ lang, w: 1280, h: 760 });
     await js(`document.getElementById('ics').click()`); await sleep(1200);
     writeFileSync(dir + 'export.png', await capture('png', await rect('#icsDlg')));

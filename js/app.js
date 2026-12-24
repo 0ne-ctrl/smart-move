@@ -6,16 +6,19 @@
 //   plan.js       calcoli del piano (puro)        store.js      dati dell'utente, salvataggio, undo
 //   lang.js       lingua attuale                  audio.js      suoni (calcolati da sounds.js)
 //   calendar.js   disegno dei mesi (render)       day-menu.js   click e tastiera sui giorni, menu del giorno
-//   legend.js     legenda in basso                files.js      Esporta/Importa e calendario .ics
+//   today.js      riga e pulsante "Oggi"         files.js      Esporta/Importa e calendario .ics
+//   snackbar.js   avviso in basso con "Annulla"  ask.js        domande e messaggi in una finestra
 //   ferie.js      ferie da un intervallo di date  onboarding.js prima apertura
 //   settings.js   impostazioni                    test.js       autoverifica (solo in locale)
 // ============================================================
 import { store, prefs, KEY } from './store.js';
 import { L, startLang, browserCountry, setLang, showLang } from './lang.js';
 import { startSound, play } from './audio.js';
-import { view, render } from './calendar.js';
+import { view, render, togglePast, showOlder, scrollMode } from './calendar.js';
 import { initDayMenu, hideMenu } from './day-menu.js';
-import { initLegend } from './legend.js';
+import { showToToday } from './today.js';
+import { initSnack, snackChange, hideSnack } from './snackbar.js';
+import { tell } from './ask.js';
 import { initFiles } from './files.js';
 import { initFerie } from './ferie.js';
 import { initOnboarding, openOnboardingIfFirst } from './onboarding.js';
@@ -33,10 +36,10 @@ let saved = {};
 store.raw = prefs.get('');
 try { saved = JSON.parse(store.raw) || {}; } catch {} // dati rovinati: si riparte da zero
 store.load(saved, browserCountry(lang));
-store.onSaveFail = () => alert(L.saveFail);
-// La legenda delle finestre è una copia di quella della pagina:
+store.onSaveFail = () => tell(L.saveFail);
+// La legenda dell'onboarding è una copia di quella della guida:
 // va fatta prima di setLang, che si ricorda il testo italiano di ogni elemento
-document.querySelectorAll('dialog .legend').forEach(l => l.innerHTML = document.querySelector('#legend .lg').innerHTML);
+document.querySelector('#onboard .legend').innerHTML = document.querySelector('#tutorial .legend').innerHTML;
 setLang(lang);
 startSound();
 
@@ -44,7 +47,7 @@ startSound();
 // MODULI DELL'INTERFACCIA
 // ============================================================
 initSettings();
-initLegend();
+initSnack(undo);
 initDayMenu();
 initFiles();
 initFerie();
@@ -56,7 +59,7 @@ initOnboarding();
 // Undo: rimette lo stato prima dell'ultima modifica (vedi store.undo)
 function undo() {
   if (!store.canUndo) return;
-  hideMenu(); // il menu aperto si riferisce a un giorno che potrebbe cambiare
+  hideSnack(); hideMenu(); // il menu aperto si riferisce a un giorno che potrebbe cambiare
   store.undo(); showLang(); render(); play('whoosh', 0.25);
 }
 document.getElementById('undo').addEventListener('click', undo);
@@ -70,13 +73,25 @@ document.addEventListener('keydown', e => {
 // Schema in alto (due segmenti): giorni alterni o vicino al weekend.
 // Le schede del passo 2 dell'onboarding (omode) fanno la stessa cosa; render() le tiene allineate.
 document.querySelectorAll('[name="mode"], [name="omode"]').forEach(r => r.addEventListener('change', () => {
-  store.setMode(r.value); render(); play('switch');
+  store.setMode(r.value); play('switch');
+  const moved = render();
+  if (r.name === 'mode') snackChange(r.parentElement.textContent.trim(), moved); // non nell'onboarding: lì il mese è davanti agli occhi
 }));
 
-// Frecce per cambiare anno, e mesi passati dell'anno in corso (compaiono sotto il pulsante, prima del mese corrente)
-document.getElementById('prev').addEventListener('click', () => { view.year--; render(); play('whoosh', 0.25); });
-document.getElementById('next').addEventListener('click', () => { view.year++; render(); play('whoosh', 0.25); });
-document.getElementById('past').addEventListener('click', () => { view.showPast = !view.showPast; render(); play('whoosh', 0.2); });
+// Mesi passati (compaiono sotto il pulsante, prima del mese corrente), un altro anno indietro, altri 12 mesi in fondo
+const showMonths = (id, change) => document.getElementById(id).addEventListener('click', () => { change(); render(); play('whoosh', 0.2); });
+showMonths('past', togglePast);
+showMonths('older', showOlder);
+showMonths('more', () => { view.ahead += 12; });
+
+// Pulsante "Oggi": compare scorrendo via dal mese corrente (vedi today.js), e ci riporta
+addEventListener('scroll', showToToday, { passive: true });
+document.getElementById('toToday').addEventListener('click', () => {
+  const month = document.getElementById('current');
+  month.querySelector('[tabindex="0"]').focus({ preventScroll: true });
+  month.scrollIntoView({ block: 'center', behavior: scrollMode() });
+  play('whoosh', 0.2);
+});
 
 // Guida: il pulsante "?" apre il tutorial (solo spiegazioni)
 const tutorial = document.getElementById('tutorial');
@@ -102,8 +117,6 @@ let day = new Date().toDateString();
 function refresh() {
   const changed = store.sync(), now = new Date(), newDay = now.toDateString() !== day;
   if (!changed && !newDay) return;
-  // A Capodanno chi guardava l'anno in corso passa a quello nuovo
-  if (newDay && view.year === new Date(day).getFullYear()) view.year = now.getFullYear();
   day = now.toDateString();
   hideMenu(); showLang(); render();
 }

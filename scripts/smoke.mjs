@@ -30,18 +30,14 @@ const arrow = (key, k) => js(`{ const b = document.querySelector('#grid [data-ke
 try {
   await cdp('Page.enable'); await cdp('Runtime.enable'); await cdp('Log.enable');
   await cdp('Browser.setDownloadBehavior', { behavior: 'allow', downloadPath: profile });
-  // Data finta; alert = errore (nessun controllo lo aspetta); confirm = sì (Importa, Reset tutto)
+  // Data finta; alert = errore: i messaggi dell'app sono nella sua finestra (js/ask.js)
   await cdp('Page.addScriptToEvaluateOnNewDocument', { source: `{const R=Date;let T=new R(2026,9,10,10).getTime(); window.setNow=(...a)=>{T=new R(...a).getTime()};
     class D extends R{constructor(...a){a.length?super(...a):super(T)} static now(){return T}} Date=D;
-    window.alert=m=>console.error('alert: '+m); window.confirm=()=>true;}` });
+    window.alert=m=>console.error('alert: '+m);}` });
   // Prima apertura: nessun dato salvato, tranne lingua, paese e suoni, per non dipendere dal browser
   await cdp('Page.navigate', { url: site }); await sleep(500);
   await js(`localStorage.clear(); localStorage.setItem('smartmove.v1', '{"country":"IT"}'); localStorage.setItem('smartmove.v1.lang', 'it'); localStorage.setItem('smartmove.v1.sound', '0'); location.reload()`);
   await sleep(2000);
-
-  // la legenda alla prima visita parte aperta (coi nomi)
-  const lg = `[document.getElementById('legend').hidden, document.getElementById('legend').classList.contains('away'), document.getElementById('legend').getAttribute('aria-expanded')].join()`;
-  check('legenda: aperta alla prima visita', await js(lg) === 'false,false,true');
 
   // ONBOARDING: si apre da solo, l'anteprima è cliccabile e il menu si apre dentro la finestra
   check('onboarding aperto alla prima visita', await js(`document.getElementById('onboard').open`));
@@ -50,16 +46,37 @@ try {
   check("menu aperto dentro l'onboarding", await js(`document.getElementById('menu').matches(':popover-open') && document.getElementById('onboard').contains(document.getElementById('menu'))`));
   await js(`document.querySelector('#menu [data-set="ferie"]').click()`); await sleep(700);
   check("ferie dall'anteprima", await js(`document.querySelector('#preview [data-key="2026-10-14"]').dataset.state`) === 'ferie');
+  check('legenda nella guida e nell\'onboarding', await js(`['#tutorial', '#onboard'].every(d => document.querySelectorAll(d + ' .legend i').length === 6)`));
+  // Esc e il gesto indietro di Android ("cancel") tornano al passo prima, senza chiudere
+  await js(`document.getElementById('obNext').click(); document.getElementById('onboard').dispatchEvent(new Event('cancel', { cancelable: true }))`);
+  check('onboarding: indietro torna al passo prima', await js(`document.getElementById('onboard').open && document.getElementById('obStep').textContent`) === 'Passo 1 di 5' && await js(`localStorage.getItem('smartmove.v1.tutorial')`) === null);
   for (let i = 0; i < 5; i++) { await js(`document.getElementById('obNext').click()`); await sleep(200); }
   check('onboarding chiuso dopo 5 passi', !(await js(`document.getElementById('onboard').open`)));
   check('onboarding segnato come visto', await js(`localStorage.getItem('smartmove.v1.tutorial')`) === '1');
+  check('riga di oggi: sabato, e il primo giorno di lavoro', /^Oggi weekend Prossimo (smart|ufficio): lun 12$/.test(await js(`document.querySelector('#now p').textContent`)), await js(`document.querySelector('#now p').textContent`));
+
+  // MESI MOSTRATI: 12 da quello corrente, altri 12 in fondo, quelli passati e l'anno prima dai pulsanti sopra; "Oggi" riporta al mese corrente
+  const heads = () => js(`(h => h.length + ' ' + h[0].textContent + ' – ' + h.at(-1).textContent)([...document.querySelectorAll('#grid h2')])`);
+  check('mesi: 12 da ottobre', await heads() === '12 Ottobre – Settembre 2027', await heads());
+  await js(`document.getElementById('more').click()`); await sleep(200);
+  check('mesi: altri 12', await heads() === '24 Ottobre – Settembre 2028', await heads());
+  await js(`document.getElementById('past').click(); document.getElementById('older').click()`); await sleep(200);
+  check('mesi passati e anno prima', await heads() === '45 Gennaio 2025 – Settembre 2028' && await js(`document.getElementById('older').textContent`) === 'Mostra il 2024', await heads());
+  await js(`document.getElementById('past').click(); document.getElementById('past').click(); scrollTo(0, 0)`); await sleep(300);
+  check('mesi passati: da gennaio', (await heads()).startsWith('33 Gennaio – ') && await js(`document.getElementById('past').textContent.trim()`) === 'Nascondi mesi passati');
+  await js(`scrollTo(0, document.body.scrollHeight)`); await sleep(300);
+  const away = await js(`!document.getElementById('toToday').hidden`);
+  await js(`document.getElementById('toToday').click()`); await sleep(1200);
+  check('pulsante "Oggi": riporta al mese corrente e sparisce', away && await js(`document.getElementById('toToday').hidden`));
 
   // MENU DEL GIORNO E ANNULLA
   const before = await state('2026-10-13');
   await pick('2026-10-13', '[data-set="smart"]');
   check('giorno fissato smart', await state('2026-10-13') === 'smart');
   check('contatore di ottobre', await js(`document.querySelector('#current .count').textContent`) === 'smart 10/10 · ferie 1');
-  await js(`document.getElementById('undo').click()`); await sleep(700);
+  check('avviso: cosa è cambiato', (await js(`document.querySelector('#snack:popover-open span').textContent`)).startsWith('Martedì 13 ottobre: smart'), await js(`document.querySelector('#snack span').textContent`));
+  await js(`document.getElementById('snackUndo').click()`); await sleep(700);
+  check('annulla dall\'avviso, che si chiude', !(await js(`document.getElementById('snack').matches(':popover-open')`)));
   check('annulla col pulsante', await state('2026-10-13') === before, before);
   // Lettori di schermo: voce attuale del menu, giorno della settimana, oggi
   await js(`document.querySelector('#grid [data-key="2026-10-13"]').click()`); await sleep(200);
@@ -74,40 +91,39 @@ try {
 
   // GIORNO FISSO: ufficio ogni martedì, con un'eccezione "automatico"
   await pick('2026-10-13', '[data-weekly="office"]');
-  check('tutti i martedì di ottobre in ufficio', await js(`['06', '13', '20', '27'].every(d => document.querySelector('#grid [data-key="2026-10-' + d + '"]').dataset.state === 'office')`));
+  check('i martedì di ottobre da oggi in poi in ufficio, quello passato no', await js(`['13', '20', '27'].every(d => document.querySelector('#grid [data-key="2026-10-' + d + '"]').dataset.state === 'office')`) && await state('2026-10-06') !== 'office');
   check('solo in ottobre', await state('2026-09-29') !== 'office' && await state('2026-11-03') !== 'office');
   await pick('2026-10-20', '[data-set="auto"]');
   check('eccezione alla regola', await state('2026-10-20') !== 'office' && await state('2026-10-27') === 'office');
   check('nessun mese oltre i limiti', !(await js(`!!document.querySelector('#grid .month.over')`)));
   // SMART FISSO: vale solo nel mese del giorno cliccato, e la voce del menu lo dice
   await js(`document.querySelector('#grid [data-key="2026-10-16"]').click()`); await sleep(200);
-  check('voce: smart ogni venerdì di ottobre', await js(`document.querySelector('#menu [data-weekly="smart"]').textContent`) === 'smart ogni venerdì di ottobre');
+  check('voce: smart ogni venerdì, solo ottobre', await js(`document.querySelector('#menu .weekly:last-child').textContent`) === 'smart ogni venerdìsolo ottobrefino a dicembre');
   await js(`document.querySelector('#menu [data-weekly="smart"]').click()`); await sleep(400);
-  check('tutti i venerdì di ottobre in smart', await js(`['02', '09', '16', '23', '30'].every(d => document.querySelector('#grid [data-key="2026-10-' + d + '"]').dataset.state === 'smart')`));
+  check('i venerdì di ottobre da oggi in poi in smart', await js(`['16', '23', '30'].every(d => document.querySelector('#grid [data-key="2026-10-' + d + '"]').dataset.state === 'smart')`));
   check('smart solo in ottobre', await state('2026-09-25') !== 'smart' && await state('2026-11-06') !== 'smart');
-  // Quota di ottobre ridotta a 4 con −: i 5 venerdì fissi la superano, il mese va in rosso; poi si annulla tutto
+  // Quota di ottobre ridotta a 4 con −: i 3 venerdì fissi e i 4 smart già passati la superano, il mese va in rosso; poi si annulla tutto
   // "Reset" si vede solo nei mesi toccati; usato sparisce, e il focus va sul giorno del mese
   const resetShown = k => js(`getComputedStyle(document.querySelector('#grid [data-reset="${k}"]')).visibility`);
   check('reset: visibile a ottobre, non a dicembre mai toccato', await resetShown('2026-10') === 'visible' && await resetShown('2026-12') === 'hidden');
-  await js(`document.querySelector('#grid [data-step="2026-12:-1"]').click(); { const b = document.querySelector('#grid [data-reset="2026-12"]'); b.focus(); b.click(); }`); await sleep(300);
+  await js(`document.querySelector('#grid [data-ctl="2026-12"]').click(); document.querySelector('#grid [data-step="2026-12:-1"]').click(); { const b = document.querySelector('#grid [data-reset="2026-12"]'); b.focus(); b.click(); }`); await sleep(300);
   check('reset usato: sparisce e il focus resta nel mese', await resetShown('2026-12') === 'hidden' && (await js(`document.activeElement.dataset.key`))?.startsWith('2026-12-'));
   await js(`document.getElementById('undo').click(); document.getElementById('undo').click()`); await sleep(300);
   await js(`for (let i = 0; i < 6; i++) document.querySelector('#grid [data-step="2026-10:-1"]').click()`); await sleep(300);
   const octCount = await js(`document.querySelector('#current').classList.contains('over') && document.querySelector('#current .count').textContent`);
-  check('ottobre in rosso sopra la quota ridotta', String(octCount).startsWith('smart 5/4'), octCount);
+  check('ottobre in rosso sopra la quota ridotta', String(octCount).startsWith('smart 7/4'), octCount);
   await js(`for (let i = 0; i < 6; i++) document.getElementById('undo').click()`); await sleep(300);
   check('annullate le 6 riduzioni', !(await js(`document.querySelector('#current').classList.contains('over')`)));
 
-  // ANCHE NEI MESI DOPO: il menu resta aperto e le voci cambiano; la regola vale fino a dicembre; un solo annulla la toglie
+  // FINO A DICEMBRE: la regola vale anche nei mesi dopo; un solo annulla la toglie
   await js(`document.querySelector('#grid [data-key="2026-10-16"]').click()`); await sleep(200);
-  await js(`document.getElementById('toDec').click()`); await sleep(100);
-  check('anche nei mesi dopo: voce fino a dicembre, menu aperto', await js(`document.getElementById('menu').matches(':popover-open') && document.querySelector('#menu [data-weekly="smart"]').textContent`) === 'smart ogni venerdì fino a dicembre');
-  await js(`document.querySelector('#menu [data-weekly="smart"]').click()`); await sleep(700);
+  check('giorno fisso: premuto solo il pulsante della regola attiva', await js(`[...document.querySelectorAll('#menu [data-weekly="smart"]')].map(b => b.textContent + ' ' + b.ariaPressed).join()`) === 'solo ottobre true,fino a dicembre false');
+  await js(`document.querySelector('#menu [data-weekly="smart"][data-dec]').click()`); await sleep(700);
   check('smart ogni venerdì fino a dicembre', await state('2026-11-06') === 'smart' && await state('2026-12-18') === 'smart' && await state('2026-09-25') !== 'smart');
   await js(`document.getElementById('undo').click()`); await sleep(700);
   check('annullato in tutti i mesi', await state('2026-11-06') !== 'smart' && await state('2026-10-16') === 'smart');
   await js(`document.querySelector('#grid [data-key="2026-12-18"]').click()`); await sleep(200);
-  check('a dicembre la voce non c\'è', await js(`getComputedStyle(document.getElementById('toDec')).display`) === 'none');
+  check('a dicembre la voce non c\'è', await js(`getComputedStyle(document.querySelector('#menu [data-dec]')).display`) === 'none');
   await js(`document.getElementById('menu').hidePopover()`);
 
   // FERIE PER PIÙ GIORNI: dal menu di giovedì 5 novembre fino a martedì 10; il weekend si salta, un solo annulla le toglie
@@ -162,17 +178,9 @@ try {
 
   // Pagina fino ai bordi (barra dei gesti di Android, tacca dell'iPhone): viewport-fit=cover e fissi lontani dalle zone di sistema
   check('viewport-fit=cover', (await js(`document.querySelector('meta[name="viewport"]').content`)).includes('viewport-fit=cover'));
-  // LEGENDA: capsula aperta alla prima visita; scorrendo in giù scivola via e si chiude, risalendo torna;
-  // l'interruttore #lgBtn nelle impostazioni la toglie (scelta salvata) e la rimette
-  await js(`scrollTo(0, 0)`); await sleep(300); await js(`scrollTo(0, 600)`); await sleep(300);
-  check('legenda: via scorrendo in giù, chiusa', await js(lg) === 'false,true,false' && await js(`localStorage.getItem('smartmove.v1.legend')`) === 'on');
-  await js(`scrollTo(0, 200)`); await sleep(300);
-  check('legenda: torna risalendo', await js(lg) === 'false,false,false');
-  await js(`document.getElementById('lgBtn').click()`); await sleep(100);
-  check('legenda: tolta con l\'interruttore', await js(lg).then(v => v.startsWith('true')) && await js(`localStorage.getItem('smartmove.v1.legend')`) === 'off'
-    && await js(`document.getElementById('lgBtn').getAttribute('aria-pressed')`) === 'false');
-  await js(`document.getElementById('lgBtn').click(); scrollTo(0, 0)`); await sleep(300);
-  check('legenda: rimessa con l\'interruttore, aperta', await js(lg) === 'false,false,true');
+  // FESTIVI: al tocco dicono come si chiamano
+  await js(`document.querySelector('#grid [data-holiday^="martedì 8 dicembre"]').click()`); await sleep(200);
+  check('festivo: il nome nell\'avviso', await js(`document.querySelector('#snack:popover-open span').textContent + document.getElementById('snackUndo').hidden`) === 'Martedì 8 dicembre: Immacolatatrue');
 
   // TEMA: l'interruttore forza il tema e lascia attivo solo il meta theme-color di quel tema
   await js(`document.getElementById('theme').click()`); await sleep(200);
@@ -188,13 +196,12 @@ try {
   await js(`document.querySelector('iframe').remove()`);
 
   // PAGINA LASCIATA APERTA E MESI FINITI: passa il tempo, la pagina torna in primo piano
-  const months = `[...document.querySelectorAll('#grid .month:not([hidden]) h2')].map(h => h.textContent).join()`;
   const statesOf = k => js(`[...document.querySelectorAll('#grid [data-key^="${k}-"]')].map(b => b.dataset.state).join()`);
   const go = async (...d) => { await js(`setNow(${d.join()}); dispatchEvent(new Event('focus'))`); await sleep(400); };
   const oct = await statesOf('2026-10');
   await go(2026, 11, 21, 10);
   check('cambio del giorno: oggi è il 21 dicembre', await js(`document.querySelector('#grid .today').dataset.key`) === '2026-12-21');
-  check('a dicembre si vedono tre mesi', await js(months) === 'Dicembre,Gennaio 2027,Febbraio 2027', await js(months));
+  check('oggi resta com\'era', await js(`document.querySelector('#now b').textContent`) === (/smart/.test(await state('2026-12-21')) ? 'Oggi smart' : 'Oggi in ufficio'), await js(`document.querySelector('#now').textContent`));
   await pick('2027-01-11', '[data-set="ferie"]');
   await js(`document.querySelector('#grid [data-step="2027-01:-1"]').click()`); await sleep(300);
   check('gennaio dell\'anno dopo si modifica da qui', await state('2027-01-11') === 'ferie' && await js(`JSON.parse(localStorage.getItem('smartmove.v1')).mq['2027-01']`) === 9);
@@ -202,10 +209,9 @@ try {
   check('mesi finiti: cambiare schema non li tocca', await statesOf('2026-10') === oct && !(await js(`!!document.querySelector('#grid [data-step^="2026-10"]')`)));
   await js(`document.querySelector('.seg [value="alterni"]').click()`); await sleep(1000);
   await go(2027, 0, 1, 10);
-  check('Capodanno: passa al 2027', await js(`document.getElementById('year').textContent + document.querySelector('#current h2').textContent`) === '2027Gennaio' && await state('2027-01-11') === 'ferie');
+  check('Capodanno: il mese corrente è gennaio', await js(`document.querySelector('#current h2').textContent`) === 'Gennaio' && await state('2027-01-11') === 'ferie');
   // Si torna al 10 ottobre, coi dati di prima, per i controlli dopo
   await js(`document.querySelector('#grid [data-reset="2027-01"]').click()`); await go(2026, 9, 10, 10);
-  await js(`document.getElementById('year').textContent === '2027' && document.getElementById('prev').click()`); await sleep(300);
 
   // SCHEMA: il segmento scelto è pieno, l'altro no. Nelle impostazioni la settimana lun-mer-ven / mar-gio, solo coi giorni alterni.
   // Oggi è sabato 10 ottobre: si parla della settimana del 12
@@ -229,13 +235,6 @@ try {
   check('settimana in corso: si annulla', await altWeek() === was && await state('2026-10-20') === oct20);
   await js(`document.getElementById('settingsDlg').close()`);
 
-  // ANNO E MESI PASSATI
-  await js(`document.getElementById('next').click()`); await sleep(300);
-  check('anno dopo', await js(`document.getElementById('year').textContent`) === '2027' && await js(`document.getElementById('past').hidden`));
-  check('negli altri anni "Vai al mese corrente" porta a gennaio', (await js(`document.querySelector('#current h2')?.textContent`))?.match(/^(Gennaio|January)$/));
-  await js(`document.getElementById('prev').click(); document.getElementById('past').click()`); await sleep(300);
-  check('mesi passati mostrati', await js(`[...document.querySelectorAll('#grid .month.past')].every(m => !m.hidden)`));
-
   // FILE IMPORTATO OSTILE: stessa strada di Importa (localStorage + ricaricamento); il caricamento deve ripulire tutto
   const bad = { ov: { '2026-10-12': '"><img src=x onerror=alert(1)>', '<b>': 'ferie', '2026-10-15': 'ferie' }, mq: { '2026-10': '<b>', '2026-11': 99, '2026-12': -3 },
     quota: '7', weekMax: 9, wd: ['2', 2, 7], ws: [2, 5, 'x'], country: '__proto__', mode: 'zzz', flip: 'yes' };
@@ -243,7 +242,7 @@ try {
   check('importato: niente HTML estraneo nella pagina', !(await js(`document.body.innerHTML.includes('<img')`)));
   check('importato: le ferie valide restano', await state('2026-10-15') === 'ferie');
   check('importato: limiti riportati nei bordi', await js(`document.querySelector('#settingsDlg [data-q="month"]').textContent + '/' + document.querySelector('#settingsDlg [data-q="week"]').textContent`) === '10/5');
-  check('importato: quote dei mesi riportate tra 0 e 10', await js(`document.querySelectorAll('#grid .count')[10].textContent + ' | ' + document.querySelectorAll('#grid .count')[11].textContent`) === 'smart 10/10 | smart 3/0');
+  check('importato: quote dei mesi riportate tra 0 e 10', await js(`document.querySelectorAll('#grid .count')[1].textContent + ' | ' + document.querySelectorAll('#grid .count')[2].textContent`) === 'smart 10/10 | smart 3/0');
   check('importato: martedì ufficio, venerdì smart', await state('2026-10-13') === 'office' && await state('2026-10-16') === 'smart');
   check('importato: paese e schema predefiniti', await js(`document.querySelector('#settingsDlg select.country').value + '|' + document.querySelector('[name="mode"]:checked').value`) === 'IT|alterni');
   // Il service worker controlla la pagina (ricaricata dopo la registrazione) e ha salvato la copia dei file
@@ -261,7 +260,9 @@ try {
     && await bg('#icsDlg button[value=""]') === none && await bg('#car button[value="no"]') === none, main);
   check('font caricato', await js(`document.fonts.check('16px "Google Sans Flex"') && [...document.fonts].some(f => f.status === 'loaded')`));
   // RESET TUTTO: cancella i dati e riapre l'onboarding, ma non la scelta del tema
-  await js(`document.getElementById('resetAll').click()`); await sleep(2000);
+  await js(`document.getElementById('resetAll').click(); document.querySelector('#askDlg button[value=""]').click()`); await sleep(500);
+  check('reset tutto: "Annulla" non tocca niente', await state('2026-10-15') === 'ferie');
+  await js(`document.getElementById('resetAll').click(); document.querySelector('#askDlg button[value="ok"]').click()`); await sleep(2000);
   check('reset tutto: onboarding riaperto, tema ancora scelto', await js(`document.getElementById('onboard').open`) && await js(`document.documentElement.dataset.theme`) === theme);
 } catch (e) { console.log('ERRORE', e.message); failed++; }
 finally {

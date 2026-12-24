@@ -6,15 +6,16 @@ Qui ci sono regole, decisioni e trappole. **Il come sta nei commenti del codice*
 
 ## Regole di dominio
 - Settimana lavorativa lun–ven. Sabato e domenica si segnano solo a mano, mai proposti: uno smart lì conta nella quota del mese e nella settimana lun–dom.
-- **Smart al mese** (`QUOTA`, default 10): ferie e festività non riducono la quota. Il singolo mese può averne meno (−/+ nell'intestazione, da 0 a `QUOTA`).
+- **Smart al mese** (`QUOTA`, default 10): ferie e festività non riducono la quota. Il singolo mese può averne meno (−/+, aperti dal contatore nell'intestazione, da 0 a `QUOTA`).
 - **Massimo a settimana** (`WEEK_MAX`, default 3), anche nelle settimane a cavallo tra due mesi.
-- Un mese va in rosso (`over`) se gli smart superano la sua quota, anche ridotta con −, o una settimana supera il massimo (deciso l'8/12/2026).
+- Un mese va in rosso (`over`) se gli smart superano la sua quota, anche ridotta con −, o una settimana supera il massimo (deciso l'8/12/2026). Sotto l'intestazione una riga dice perché.
 - **Schemi** (`mode`):
   - `alterni` (predefinito): settimane lun-mer-ven / mar-gio. Evita due smart in giorni lavorativi di fila (ven→lun conta) e, finché i limiti lo permettono, due giorni di fila in ufficio. Con quota bassa i giorni in ufficio si distribuiscono nel mese, e la parità può cambiare a metà mese (deciso l'8/12/2026, sostituisce la decisione dell'11/10/2026). Nelle impostazioni si sceglie se la settimana in corso (di sabato e domenica la prossima) è lun-mer-ven o mar-gio, e le altre si alternano: vale solo qui e si salva come `flip` (24/12/2026, al posto del pulsante "Inverti settimane" nella barra in alto).
   - `weekend`: prima lunedì e venerdì, poi giorni attaccati a festivi, ferie e altri smart; a parità, la settimana con meno smart.
-- **Giorno fisso** ("ufficio ogni…", "smart ogni…", nel menu del giorno): vale solo nel mese del giorno cliccato (deciso l'8/12/2026) o fino a dicembre dello stesso anno con "anche nei mesi dopo" (21/12/2026). Nello stesso mese le due regole si escludono sullo stesso giorno. Lo smart fisso conta nei limiti. Un giorno scelto a mano vince sulla regola; "automatico" su quel giorno scrive `"auto"` in `ov` come eccezione.
+- **Giorno fisso** ("ufficio ogni…", "smart ogni…", nel menu del giorno): "solo" il mese del giorno scelto (deciso l'8/12/2026) o "fino a dicembre" dello stesso anno (21/12/2026). Se vale fino a dicembre e si sceglie "solo", resta in quel mese e si toglie da quelli dopo (24/12/2026). Nello stesso mese le due regole si escludono sullo stesso giorno. Lo smart fisso conta nei limiti. Un giorno scelto a mano vince sulla regola; "automatico" su quel giorno scrive `"auto"` in `ov` come eccezione.
+- **Oggi e i giorni passati non si spostano da soli** (24/12/2026): cambiando qualunque cosa si ricalcola da domani, e gli smart già passati contano nella quota. A mano si correggono sempre. La fotografia dei giorni passati si salva (in `fz`) solo insieme alla prima modifica: vedi `hold` in `store.js`.
 - **Mesi finiti congelati** (21/12/2026): schema, limiti e paese non li toccano più. Si correggono i singoli giorni, senza −/+. Non è una modifica dell'utente, quindi non va nell'undo. Si congela solo a onboarding finito.
-- **"Reset" del mese**: toglie giorni scelti, quota ridotta e giorni fissi. Si vede solo nei mesi toccati (`store.touched()`, 22/12/2026) e nascosto tiene il suo posto, così −/+ non si spostano. Un mese congelato viene ripianificato con le regole di adesso.
+- **"Reset" del mese**: toglie giorni scelti, quota ridotta e giorni fissi. Si vede solo nei mesi toccati (`store.touched()`, 22/12/2026) e nascosto tiene il suo posto, così −/+ non si spostano. Un mese congelato viene ripianificato con le regole di adesso; di quello in corso restano com'erano oggi e i giorni passati.
 - **Festività nazionali** escluse in automatico, del paese scelto (IT, US, GB, DE, FR, ES, GR o `none`; regole in `js/holidays.js`). US: solo le sei date libere da quasi tutte le aziende private. Patrono e festività regionali li segna l'utente come ferie.
 - **Lingua** italiano o inglese (smart → "WFH", ferie → "time off"). Lingua e paese partono dal browser.
 
@@ -26,9 +27,9 @@ Sito statico senza dipendenze né build, a moduli ES: va aperto via http (`pytho
 - `js/store.js`: dati dell'utente (`Store`, istanza `store`) e `prefs`, unico punto che tocca `localStorage`.
 - `js/i18n.js` (testi inglesi e testi scritti dal JavaScript), `js/lang.js` (lingua attuale), `js/audio.js`.
 - `js/calendar.js`: `render()` ridisegna tutto a ogni modifica. `js/day-menu.js`: click e tastiera sui giorni, menu.
-- `js/legend.js`, `js/files.js`, `js/ferie.js` (ferie da un intervallo di date, usato anche dall'onboarding), `js/onboarding.js`, `js/settings.js`; `js/app.js` avvia tutto e contiene la barra in alto.
+- `js/today.js` (riga e pulsante "Oggi"), `js/snackbar.js` (avviso con "Annulla"), `js/ask.js` (domande al posto di `confirm`/`alert`), `js/files.js`, `js/ferie.js` (ferie da un intervallo di date, usato anche dall'onboarding), `js/onboarding.js`, `js/settings.js`; `js/app.js` avvia tutto e contiene la barra in alto.
 - `js/test.js`: `selfTest()`. `sw.js`: service worker "prima la rete", con una copia per l'uso offline.
-- Le dipendenze vanno in una sola direzione: `store` → `lang`/`audio` → `calendar` → `ferie` → `day-menu`/`onboarding` → `settings` → `app`. Nessun modulo fa qualcosa all'import, salvo leggere elementi del DOM.
+- Le dipendenze vanno in una sola direzione: `store` → `lang`/`audio` → `today`/`snackbar`/`ask` → `calendar` → `ferie` → `day-menu`/`onboarding` → `settings` → `app`. Nessun modulo fa qualcosa all'import, salvo leggere elementi del DOM.
 
 ## Quando aggiungi qualcosa
 - **Un testo nell'HTML**: `data-i18n` e la voce in `EN` (`js/i18n.js`). I testi scritti dal JavaScript vanno in `T.it` e `T.en`.
@@ -41,7 +42,7 @@ Sito statico senza dipendenze né build, a moduli ES: va aperto via http (`pytho
 - **La guida "?"** resta corta: solo quello che non si capisce guardando la pagina (accorciata il 22/12/2026).
 
 ## Dati salvati
-`localStorage`, chiave `smartmove.v1` → `{ ov, flip, mode, quota, weekMax, mq, wd, ws, country, fz }`: il significato di ogni campo è in testa a `Store`. Dati senza `country` = salvati prima della versione internazionale → `IT`. Le preferenze stanno accanto (`smartmove.v1.lang|theme|sound|legend|tutorial|ics`): non si annullano, e "Reset tutto" cancella solo i dati, `tutorial` e `ics`.
+`localStorage`, chiave `smartmove.v1` → `{ ov, flip, mode, quota, weekMax, mq, wd, ws, country, fz }`: il significato di ogni campo è in testa a `Store`. Dati senza `country` = salvati prima della versione internazionale → `IT`. Le preferenze stanno accanto (`smartmove.v1.lang|theme|sound|tutorial|ics`): non si annullano, e "Reset tutto" cancella solo i dati, `tutorial` e `ics`.
 
 Un'altra scheda può scrivere gli stessi dati: `store.sync()` li rilegge (vedi `refresh()` in `app.js`).
 
@@ -55,8 +56,14 @@ Un'altra scheda può scrivere gli stessi dati: `store.sync()` li rilegge (vedi `
 - Icona (24/12/2026): la S tra i giorni del mese, a colori pieni di Material (niente sfumature), uguale nei due temi.
 - La S del titolo è fatta di 10 cerchi, nel colore del testo (24/12/2026). Se la cambi, rifai `icons/icon.svg` (il comando per i PNG è nel suo commento), `icons/og.png`, `S_DAYS` e `AppIcon` in `video/src/ui.tsx` (li usano tutti e due i trailer).
 - I due trailer hanno lo stesso stile dell'app (24/12/2026): colori, font, segni e forme stanno in `video/src/` e `video-v2/` li importa da lì. Nei video l'icona è circolare.
+- **Mesi mostrati** (24/12/2026, al posto del selettore dell'anno): 12 da quello corrente, altri 12 con "Mostra altri mesi" in fondo; quelli passati con "Mostra mesi passati", e da lì un anno indietro alla volta. Fuori dallo schermo il mese corrente, compare "Oggi".
+- **Menu del giorno** (24/12/2026): su telefono (fino a 640px) è un pannello dal basso, senza velo dietro, così il calendario resta utilizzabile; altrove sta accanto al giorno. Stesso HTML.
+- **Dopo ogni modifica al piano** un avviso in basso dice cosa è cambiato, con "Annulla" (24/12/2026): vedi `snackChange`. Non nelle finestre, dove la pagina dietro è inerte.
+- La legenda sta solo nella guida e nel passo 3 dell'onboarding (24/12/2026). I suoni partono spenti (24/12/2026).
+- Testi validi per dito e mouse: "scegli" o "premi", non "clicca". Gli aiuti per la tastiera hanno la classe `keys`, quelli per iPhone `ios-only`.
 
 ## Trappole
+- **Onboarding**: è "fatto" solo con "Inizia" o "Salta". Esc e il gesto indietro di Android (evento `cancel`) tornano al passo prima. Chrome lascia bloccare la chiusura una volta sola tra due tocchi: al secondo gesto di fila si chiude, e si ripresenta alla prossima apertura.
 - **Barra dei gesti su Android** (app installata): prende il `theme_color` del manifest, uguale nei due temi. Un'app già installata va reinstallata per vedere il colore nuovo.
 - **iPhone**: l'app sulla schermata Home ha un `localStorage` suo, separato da Safari. Safari cancella i dati dopo 7 giorni senza visite, l'app no.
 - `#onboard` sta prima di `#grid` nel DOM: è quello che tiene il focus dentro la finestra dopo il menu del giorno.

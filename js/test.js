@@ -178,8 +178,10 @@ function selfTest() {
   st3.toggleWeekly('2026-10-09', 'smart', true);                // …allargato fino a dicembre
   assert(JSON.stringify(st3.ws) === '{"2026-10":[5],"2026-11":[5],"2026-12":[5]}' && !Object.keys(st3.wd).length && st3.weeklyOn('2026-10-09', 'smart', true),
     'store: giorno fisso fino a dicembre', st3.ws, st3.wd);
-  st3.toggleWeekly('2026-11-06', 'smart');                      // tolto solo a novembre
-  assert(!st3.ws['2026-11'] && st3.ws['2026-12'] && !st3.weeklyOn('2026-10-09', 'smart', true), 'store: tolto da un mese solo');
+  st3.toggleWeekly('2026-11-06', 'smart');                      // "solo a novembre": si toglie da dicembre, ottobre non cambia
+  assert(st3.ws['2026-10'] && st3.ws['2026-11'] && !st3.ws['2026-12'], 'store: ristretto a un mese solo');
+  st3.toggleWeekly('2026-11-06', 'smart');                      // riscelto: spento a novembre
+  assert(st3.ws['2026-10'] && !st3.ws['2026-11'] && !st3.weeklyOn('2026-10-09', 'smart', true), 'store: tolto da un mese solo');
   st3.toggleWeekly('2026-10-09', 'smart', true); st3.toggleWeekly('2026-10-09', 'smart', true);
   assert(!Object.keys(st3.ws).length, 'store: spento in tutti i mesi');
   setLimits(10, 3); setCountry('US');
@@ -213,6 +215,39 @@ function selfTest() {
   assert(['2026-11', '2026-12', '2027-01', '2027-02'].every(k => st2.fz[k]) && !st2.fz['2027-03'], 'congelati: recupera i mesi saltati');
   st2.load({ fz: { '2026-01': { q: 99, w: '<b>', s: [1, '<b>', 40], h: 'x' }, '<b>': { s: [] }, '2026-02': 5 }, country: 'IT' });
   assert(JSON.stringify(st2.fz) === '{"2026-01":{"q":23,"w":3,"s":[1],"h":[]}}', 'congelati: dati ostili ripuliti', st2.fz);
+  // Mese in corso: oggi è mercoledì 14 ottobre 2026, i giorni fino a oggi restano com'erano qualunque cosa cambi
+  const st4 = new Store({ set: () => true }), octo = () => st4.months(2026)[9];
+  const today = d => st4.hold(octo(), d, `2026-10-${d}`), until = d => octo().days.slice(0, d).map(x => x.state).join();
+  for (const mode of ['alterni', 'weekend']) {
+    st4.load({ country: 'IT', mode, quota: 10, weekMax: 3, ws: { '2026-10': [1] } });   // lunedì sempre in smart: 5 e 12 già fatti
+    const before = until(31), past = until(14);
+    today(14);
+    assert(until(31) === before && !st4.fz['2026-10'], `giorni passati (${mode}): senza modifiche non cambia niente`);
+    for (const change of [() => st4.setDay('2026-10-30', 'ferie'), () => st4.toggleWeekly('2026-10-19', 'smart'), () => st4.toggleWeekly('2026-10-20', 'smart'),
+      () => st4.setMode(mode === 'alterni' ? 'weekend' : 'alterni'), () => st4.stepLimit('week', -1), () => st4.setCountry('US'), () => st4.stepMonthQuota(2026, 9, -1)]) {
+      change(); today(14);
+      assert(until(14) === past, `giorni passati (${mode}): restano fermi`, String(change), until(14), past);
+    }
+    assert(smartOf(octo().days).length === 9, `giorni passati (${mode}): contano nella quota`, smartOf(octo().days).map(x => x.d));
+    st4.setDay('2026-10-13', 'office'); today(14); st4.resetMonth(2026, 9); today(14);
+    assert(st4.ov['2026-10-13'] === 'office' && !st4.ov['2026-10-30'] && !st4.touched('2026-10'), `giorni passati (${mode}): il Reset non li tocca`);
+    while (st4.canUndo) { st4.undo(); today(14); }
+    assert(until(31) === before && !st4.fz['2026-10'], `giorni passati (${mode}): annullando tutto il mese torna com'era`);
+  }
+  // Un giorno passato corretto a mano e rimesso "automatico" torna com'era
+  const thu = octo().days.find(x => x.d < 14 && x.state === 'smart-auto').key;
+  st4.setDay(thu, 'office'); today(14); st4.setDay(thu, 'auto'); today(14);
+  assert(octo().days.find(x => x.key === thu).state === 'smart-auto', 'giorni passati: "automatico" rimette quello di allora');
+  // Annullare il giorno dopo: ciò che nel frattempo è passato resta. Finito il mese, si congela com'era, regole tolte comprese
+  st4.setMode('alterni'); today(16); const lived = until(16);
+  st4.undo(); assert(until(16) === lived, 'giorni passati: annulla non riscrive quelli passati dopo la modifica');
+  const all = until(31);
+  st4.freezePast('2026-11');
+  assert(until(31) === all && st4.isFrozen('2026-10') && st4.fz['2026-10'].f.join() === '5,12', 'giorni passati: a fine mese si congela tutto', st4.fz['2026-10']);
+  setLimits(10, 3);
+  st4.load({ country: 'IT', fz: { '2026-10': { t: 14, s: [1, '<b>'], h: [], f: 'x', o: [2] }, '2026-11': { t: '<b>', s: [] } } });
+  assert(JSON.stringify(st4.fz) === '{"2026-10":{"t":14,"f":[],"o":[2],"s":[1],"h":[]},"2026-11":{"q":10,"w":3,"s":[],"h":[]}}', 'giorni passati: dati ostili ripuliti', st4.fz);
+  setLimits(10, 3); setCountry('IT');
   // Due schede sullo stesso browser: prima di modificare, la seconda rilegge quello che ha salvato la prima
   const a = new Store(st2.storage), b = new Store(st2.storage);
   delete disk['']; a.load({}); b.load({}); a.setDay('2026-10-12', 'ferie');
