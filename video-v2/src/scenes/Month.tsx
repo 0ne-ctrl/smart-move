@@ -1,42 +1,47 @@
 // ============================================================
-// SCENE 4–8 (battute 5–13): un solo mese, ottobre 2026, ripreso da una telecamera che si muove.
-// Tutti i piani sono quelli veri dell'app (monthPlan), e ogni passaggio mostra cosa cambia davvero.
+// SCENE 4–8 (battute 5–13): un solo mese, ottobre 2027, ripreso da una telecamera che si muove.
+// Tutti i piani sono quelli veri dell'app (yearPlan), e ogni passaggio mostra cosa cambia davvero.
 //   RITMO   (5–6)  primo piano su due settimane inclinate: il calendario è un sequencer, un giorno per ottavo;
 //                  lun-mer-ven cadono in battere, mar-gio in levare (la musica suona lo stesso schema)
-//   FERIE   (7–8)  la telecamera si allarga sul mese; un evidenziatore si trascina sulla settimana del 12,
-//                  sul battere gli smart che cambiano volano ad arco sui giorni nuovi
+//   FERIE   (7–8)  la telecamera si allarga sul mese; un evidenziatore si trascina sulla settimana dell'11,
+//                  sul battere gli smart che cambiano volano ad arco sui giorni nuovi, e l'avviso dice quanti sono
 //   WEEKEND (9–10) il mese si gira come una carta (con motion blur) e dietro c'è lo schema "vicino al weekend";
 //                  i ponti lunghi si colorano con quanti giorni di fila fuori ufficio regalano
-//   FISSO   (11)   voce del menu "ufficio ogni lunedì": i lunedì si timbrano uno dopo l'altro e gli smart si spostano
+//   FISSO   (11)   nel menu del giorno, ufficio ogni lunedì "fino a dicembre": i lunedì si timbrano uno dopo l'altro e gli smart si spostano
 //   EXPORT  (12–13) il mese si rimpicciolisce, gli eventi volano uno per sedicesimo nel calendario del telefono
 // ============================================================
+import { useContext } from 'react';
 import { Audio } from '@remotion/media';
 import { CameraMotionBlur } from '@remotion/motion-blur';
 import { AbsoluteFill, Easing, interpolate, spring, staticFile, useCurrentFrame, useVideoConfig } from 'remotion';
 import { ink, Mark, type Look } from '../fx/Mark';
-import { useT } from '../i18n';
+import { LangContext, useT } from '../i18n';
 import { useLayout, type Layout } from '../layout';
-import { type Day, FERIE, flights, isSmart, monthPlan, withWeekly } from '../plan';
+import { type Day, FERIE, flights, isSmart, movedDays, OCTOBER, QUOTA, withWeekly, YEAR, yearPlan } from '../plan';
 import { Shape } from '../../../video/src/shapes';
-import { C, FONT, K, mix, R, ROUND, SHADOW } from '../../../video/src/theme';
-import { Arrow, bold, Count, pressed, Schemes, SIGN, veil } from '../../../video/src/ui';
+import { C, FONT, mix, R, ROUND, SHADOW } from '../../../video/src/theme';
+import { bold, Count, Schemes, Snack, Weekly } from '../../../video/src/ui';
 import { BAR, BEAT, EIGHTH, lerp, ease, out, punch } from '../timing';
 
-// ---------- I PIANI (ottobre 2026: inizia di giovedì, 5 righe) ----------
-const OFFSET = 3, ROWS = 5;
-const alterni = monthPlan(2026, 9), conFerie = monthPlan(2026, 9, FERIE);
-const weekend = monthPlan(2026, 9, FERIE, 'weekend'), fisso = monthPlan(2026, 9, withWeekly(FERIE, { '2026-10': [1] }, 2026), 'weekend');
+// ---------- I PIANI (ottobre 2027: inizia di venerdì, 5 righe; lunedì 4 è festa, San Francesco) ----------
+const OFFSET = 4, ROWS = 5;
+const yAlterni = yearPlan(YEAR), yFerie = yearPlan(YEAR, FERIE); // l'anno intero: l'avviso conta gli smart spostati in tutti i mesi
+const alterni = yAlterni[9], conFerie = yFerie[9], MOVED = movedDays(yAlterni, yFerie);
+const weekend = yearPlan(YEAR, FERIE, 'weekend')[9], fisso = yearPlan(YEAR, withWeekly(FERIE, { [OCTOBER]: [1] }, YEAR), 'weekend')[9];
+// Primo giorno di ferie: da lì parte l'evidenziatore
+const FIRST = conFerie.find(x => x.state === 'ferie')!.d, FERIE_DAYS = Object.keys(FERIE).length;
 const col = (d: number) => (OFFSET + d - 1) % 7, row = (d: number) => Math.floor((OFFSET + d - 1) / 7);
-// Settimane del ritmo: la riga del 19 (lun-mer-ven) e quella del 26 (mar-gio), lo stesso schema che suona la musica
+// Settimane del ritmo: la riga del 18 (lun-mer-ven) e quella del 25 (mar-gio), lo stesso schema che suona la musica
 const BEATS = 3, inRhythm = (d: number) => row(d) >= BEATS;
 
 // ---------- I TEMPI (fotogrammi della scena, 0 = battuta 5) ----------
 const RH = 0, FE = 2 * BAR, WK = 4 * BAR, FX = 6 * BAR, EX = 7 * BAR, LEN = 9 * BAR;
 const PULL = FE - 4;                         // la telecamera si allarga sul mese intero
-const PRESS = FE + 2 * BEAT, RELEASE = FE + BAR; // evidenziatore: si preme sul 12, si rilascia sul 16
+const PRESS = FE + 2 * BEAT, RELEASE = FE + BAR; // evidenziatore: si preme sull'11, si rilascia sul 15
+const NOTICE = RELEASE + BEAT;                // avviso con "Annulla"
 const FLIP = WK + BEAT, FLIP_LEN = BEAT;     // il mese si gira
 const RIBBON = WK + 3 * BEAT;                // primo ponte, poi uno per battito
-const PICK = FX + BEAT;                      // click sulla voce "ufficio ogni lunedì"
+const PICK = FX + BEAT;                      // click su "fino a dicembre"
 const FLY = 13;                              // durata di un volo
 const PHONE = EX + 4, CARDS = EX + BEAT + EIGHTH, CARD_STEP = BEAT / 4;
 const DONE = CARDS + 14 * CARD_STEP + FLY + 4; // avviso "importato" sul telefono
@@ -65,7 +70,7 @@ fly(flights(alterni, conFerie, row).sort(([a], [b]) => +inFerie(b) - +inFerie(a)
 // Weekend: a metà del giro tutto il mese passa al nuovo schema, senza animazione (lo fa la carta che gira)
 weekend.forEach(x => ev(x.d, FLIP + FLIP_LEN / 2, x.state, false));
 // Giorno fisso: un lunedì per ottavo dopo il click; lo smart che c'era vola via in quel momento
-const MONDAYS = fisso.filter(x => col(x.d) === 0).map(x => x.d);
+const MONDAYS = fisso.filter(x => x.state === 'office').map(x => x.d); // (non quelli di festa o ferie)
 const mondayAt = (d: number) => PICK + (1 + MONDAYS.indexOf(d)) * EIGHTH;
 fisso.forEach(x => { if (col(x.d) === 0 && x.state === 'office' && !isSmart(weekend[x.d - 1].state)) ev(x.d, mondayAt(x.d), 'office'); });
 fly(flights(weekend, fisso, row), from => col(from) === 0 ? mondayAt(from) : mondayAt(from - col(from)) + 3, weekend, fisso,
@@ -126,7 +131,7 @@ export const MonthScene: React.FC = () => {
 
 const Stage: React.FC = () => {
   const frame = useCurrentFrame();
-  const t = useT(), L = useLayout();
+  const t = useT(), L = useLayout(), lang = useContext(LangContext);
   const cell = L.cell, P = cell * 0.3, HH = cell * 0.85, DR = cell * 0.42;
   const cardW = 7 * cell + 2 * P, cardH = HH + DR + ROWS * cell + 2 * P;
   const cx = (d: number) => P + (col(d) + 0.5) * cell, cy = (d: number) => P + HH + DR + (row(d) + 0.5) * cell;
@@ -137,7 +142,10 @@ const Stage: React.FC = () => {
 
   // Contatore nell'intestazione: smart visibili (in volo contano già)
   const smartNow = alterni.filter(x => isSmart(lookAt(x.d, frame)[1])).length + FLIGHTS.filter(fl => frame >= fl.at && frame < fl.at + FLY).length;
-  const showCount = frame >= PULL;
+  const ferieNow = conFerie.filter(x => lookAt(x.d, frame)[1] === 'ferie').length, showCount = frame >= PULL;
+
+  // Primo e ultimo giorno di ferie come li scrive l'app nell'avviso: "11 ottobre"
+  const range = Object.keys(FERIE), date = (key: string) => new Date(key).toLocaleDateString(lang, { timeZone: 'UTC', day: 'numeric', month: 'long' });
 
   // Righe che nel ritmo non si vedono ancora
   const reveal = lerp(frame, [PULL, PULL + 16], [0, 1]);
@@ -145,9 +153,9 @@ const Stage: React.FC = () => {
   const step = frame < 2 * BAR ? Math.floor(frame / EIGHTH) : -1;
   const stepDay = step >= 0 && step % 8 < 7 ? 7 * (BEATS + Math.floor(step / 8)) + (step % 8) - OFFSET + 1 : -1;
 
-  // Evidenziatore: dalla sinistra del 12 alla destra del 16
+  // Evidenziatore: dalla sinistra del primo giorno di ferie alla destra dell'ultimo
   const drag = lerp(frame, [PRESS, RELEASE - 3], [0, 1], Easing.inOut(Easing.sin));
-  const dragX = P + col(12) * cell + drag * 5 * cell;
+  const dragX = P + col(FIRST) * cell + drag * FERIE_DAYS * cell;
   // (resta steso finché ogni giorno non è diventato ferie: gli smart partono uno dopo l'altro)
   const hp = (d: number) => inFerie(d) && frame >= PRESS && frame < RELEASE + BEAT ? Math.max(0, Math.min(1, (dragX - P - col(d) * cell) / cell)) : undefined;
 
@@ -186,9 +194,9 @@ const Stage: React.FC = () => {
         {/* scheda piena, come i mesi dell'app: si stacca per il colore, senza ombra */}
         <div style={{ position: 'absolute', inset: 0, borderRadius: cell * 0.7, background: C.card, opacity: reveal }} />
         <div style={{ position: 'absolute', left: P + cell * 0.1, top: P, height: HH, display: 'flex', alignItems: 'center', fontSize: cell * 0.42,
-          fontWeight: 600, ...ROUND, color: C.primary, opacity: lerp(frame, [PULL, PULL + 12], [0, 1]) }}>{t.months[9]} 2026</div>
+          fontWeight: 600, ...ROUND, opacity: lerp(frame, [PULL, PULL + 12], [0, 1]) }}>{t.months[9]}</div>
         {showCount && <div key={smartNow} style={{ position: 'absolute', right: P + cell * 0.1, top: P, height: HH, display: 'flex', alignItems: 'center',
-          fontSize: cell * 0.28, fontWeight: 500, fontVariantNumeric: 'tabular-nums', color: C.muted, opacity: lerp(frame, [PULL, PULL + 12], [0, 1]) }}><Count n={smartNow} q={10} size={cell * 0.21} /></div>}
+          fontSize: cell * 0.28, fontWeight: 500, fontVariantNumeric: 'tabular-nums', color: C.muted, opacity: lerp(frame, [PULL, PULL + 12], [0, 1]) }}><Count n={smartNow} q={QUOTA} ferie={ferieNow} size={cell * 0.21} /></div>}
         {/* nel ritmo le iniziali stanno sopra le due settimane inquadrate, poi salgono al loro posto */}
         {t.dow.map((x, i) => (
           <div key={i} style={{ position: 'absolute', left: P + i * cell, width: cell, top: P + HH + lerp(frame, [PULL, PULL + 16], [BEATS * cell, 0], ease), height: DR, textAlign: 'center',
@@ -217,7 +225,7 @@ const Stage: React.FC = () => {
         {/* cursore che trascina l'evidenziatore */}
         {frame >= PRESS - 26 && frame < RELEASE + 26 && (
           <Pointer x={frame < PRESS ? lerp(frame, [PRESS - 24, PRESS - 3], [dragX + 3 * cell, dragX], ease) : dragX}
-            y={frame < PRESS ? lerp(frame, [PRESS - 24, PRESS - 3], [cy(12) + 3 * cell, cy(12)], ease) : cy(12)}
+            y={frame < PRESS ? lerp(frame, [PRESS - 24, PRESS - 3], [cy(FIRST) + 3 * cell, cy(FIRST)], ease) : cy(FIRST)}
             down={frame >= PRESS - 1 && frame < RELEASE} cell={cell}
             opacity={lerp(frame, [PRESS - 26, PRESS - 20, RELEASE + 14, RELEASE + 26], [0, 1, 1, 0])} />
         )}
@@ -225,21 +233,21 @@ const Stage: React.FC = () => {
 
       {/* RITMO: contatore della settimana, sale a ogni smart */}
       {frame < FE && <WeekCounter frame={frame} />}
+      {/* FERIE: l'avviso con "Annulla", quando gli smart hanno finito di volare */}
+      {frame >= NOTICE && frame < WK && (
+        <Snack frame={frame} at={NOTICE} k={L.k} undo={t.undo} text={`${t.app.marked(date(range[0]), date(range[range.length - 1]), FERIE_DAYS)}. ${t.app.moved(MOVED)}`}
+          style={{ position: 'absolute', ...L.ui, width: L.panel }} />
+      )}
       {/* WEEKEND: i due schemi, la scelta passa al secondo e il mese si gira */}
       {frame >= WK - 2 && frame < FX && (
         <Schemes labels={t.seg} frame={frame} at={FLIP - 2} w={L.seg.w} h={L.seg.font * 2.9} font={L.seg.font} style={{ position: 'absolute', ...L.ui,
           ...punch(frame, WK, 1.25), opacity: lerp(frame, [WK, WK + 3, FX - 6, FX], [0, 1, 1, 0]) }} />
       )}
-      {/* FISSO: la voce del menu del giorno; cliccata prende il velo e poi la spunta */}
+      {/* FISSO: la parte del menu del giorno col giorno fisso; "fino a dicembre" premuto si riempie */}
       {frame >= FX - 2 && frame < EX + 6 && (
-        <div style={{ position: 'absolute', ...L.ui, padding: 4 * K, borderRadius: R.lg, background: C.surfaceHigh, boxShadow: SHADOW.menu,
+        <div style={{ position: 'absolute', ...L.ui, boxSizing: 'border-box', width: L.panel, padding: 12 * L.k, borderRadius: 16 * L.k, background: C.surfaceHigh, boxShadow: SHADOW.menu,
           ...punch(frame, FX, 1.25), opacity: lerp(frame, [FX, FX + 3, EX, EX + 6], [0, 1, 1, 0]) }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 24, height: 92, padding: '0 28px', borderRadius: R.md, backgroundImage: veil(pressed(frame, PICK)),
-            fontSize: L.menu, whiteSpace: 'nowrap' }}>
-            <i style={{ width: 42, height: 42, flex: 'none', boxSizing: 'border-box', ...SIGN.office }} />
-            {t.weekly}
-            <span style={{ fontWeight: 700, color: C.primary, ...punch(frame, PICK, 1.6) }}>✓</span>
-          </div>
+          <Weekly labels={[t.app.every(false, t.monday), t.app.only(t.october), t.toDec]} frame={frame} at={PICK} pick={1} w={L.panel - 24 * L.k} k={L.k} />
         </div>
       )}
       {/* EXPORT: il telefono e le carte in volo */}
@@ -308,7 +316,14 @@ const Ribbon: React.FC<{ run: number[]; at: number; out: number; cell: number; c
     );
   };
 
-// Freccia del mouse; down = tasto premuto (più piccola, con un anello)
+// Freccia del mouse, larga size; press = quanto è rimpicciolita mentre clicca (1 = per niente). La punta è a 4/24 da sinistra e 2/24 dall'alto
+const Arrow: React.FC<{ size: number; press: number; style: React.CSSProperties }> = ({ size, press, style }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" style={{ position: 'absolute', scale: String(press), filter: 'drop-shadow(0 4px 6px rgb(0 0 0 / .3))', ...style }}>
+    <path d="M4 2l16 11.5-7 1.3L9 22z" style={{ fill: C.text, stroke: C.surface }} strokeWidth="1.4" strokeLinejoin="round" />
+  </svg>
+);
+
+// La freccia sul calendario; down = tasto premuto (più piccola, con un anello)
 const Pointer: React.FC<{ x: number; y: number; down: boolean; cell: number; opacity: number }> = ({ x, y, down, cell, opacity }) => (
   <div style={{ position: 'absolute', left: x, top: y, zIndex: 9, opacity }}>
     {down && <div style={{ position: 'absolute', width: cell * 0.7, height: cell * 0.7, left: -cell * 0.35, top: -cell * 0.35, borderRadius: '50%',
@@ -345,11 +360,11 @@ const Phone: React.FC<{ frame: number; cam: Cam; cardW: number; cardH: number; c
           ))}
           {/* avviso di Material ("snackbar"): colori invertiti */}
           {landed === EVENTS_ICS.length && <div style={{ position: 'absolute', left: pad, right: pad, bottom: ph.h * 0.05, padding: '18px 22px', borderRadius: R.xs,
-            background: C.text, color: C.surface, display: 'flex', alignItems: 'center', gap: 16, fontSize: ph.w * 0.042, fontWeight: 600,
+            background: C.inverseSurface, color: C.onInverse, display: 'flex', alignItems: 'center', gap: 16, fontSize: ph.w * 0.042, fontWeight: 600,
             ...punch(frame, CARDS + (EVENTS_ICS.length - 1) * CARD_STEP + FLY + 4, 1.2),
             translate: `0px ${lerp(frame, [DONE, DONE + 8], [40, 0], out)}px` }}>
             <span style={{ width: ph.w * 0.08, height: ph.w * 0.08, borderRadius: '50%', background: C.primaryContainer, color: C.onPrimaryContainer, display: 'grid', placeItems: 'center', fontWeight: 700 }}>✓</span>
-            <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>smart-move-2026-10.ics</span>
+            <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>smart-move-{OCTOBER}.ics</span>
           </div>}
         </div>
         {/* le carte: dal giorno nel mese al giorno nel telefono, con un arco e un giro */}

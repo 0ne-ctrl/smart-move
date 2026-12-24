@@ -3,6 +3,7 @@
 // Le scene leggono da qui misure e posizioni; il resto del codice è uguale per i due formati.
 // ============================================================
 import { useVideoConfig } from 'remotion';
+import { YEAR } from './plan';
 
 export function useLayout() {
   const { width: W, height: H } = useVideoConfig();
@@ -28,7 +29,8 @@ export function useLayout() {
     ui: portrait
       ? { left: W / 2, top: 1500, translate: '-50% 0px' }
       : { left: 110, top: 760, translate: '0px 0px' },
-    menu: portrait ? 44 : 34,
+    // Avviso e menu del giorno, sempre nel posto di ui: larghezza e pixel del video per ogni px dell'app
+    panel: portrait ? 940 : 760, k: portrait ? 2.7 : 2.1,
     // Schema: larghezza di un segmento e corpo della scritta (in orizzontale lo stringe il mese a destra)
     seg: portrait ? { w: 440, font: 40 } : { w: 380, font: 34 },
     // Export: dove va il mese e dove sta il telefono
@@ -38,8 +40,8 @@ export function useLayout() {
 }
 export type Layout = ReturnType<typeof useLayout>;
 
-// L'anno in griglia: angolo in alto a sinistra del mese m del 2026 e colonna del suo primo giorno (0 = lunedì)
+// L'anno in griglia: angolo in alto a sinistra del mese m e colonna del suo primo giorno (0 = lunedì)
 export const monthSlot = (Y: Layout['year'], m: number) => ({
   x: Y.x0 + (m % Y.cols) * (7 * Y.cell + Y.gapX), y: Y.y0 + Math.floor(m / Y.cols) * (Y.title + 6 * Y.cell + Y.gapY),
-  offset: (new Date(Date.UTC(2026, m, 1)).getUTCDay() + 6) % 7,
+  offset: (new Date(Date.UTC(YEAR, m, 1)).getUTCDay() + 6) % 7,
 });

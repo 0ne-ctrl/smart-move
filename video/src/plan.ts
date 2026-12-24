@@ -1,35 +1,38 @@
 // ============================================================
-// LOGICA DI SMART MOVE: la stessa dell'app, importata da js/plan.js (niente copia da tenere allineata).
-// Qui restano solo i tipi e il piano dell'anno e del mese che mostrano i video.
-// Li usa anche il secondo trailer (video-v2/src/plan.ts).
+// LOGICA DI SMART MOVE: la stessa dell'app, importata da js/plan.js e js/store.js (niente copia da tenere allineata).
+// Qui restano solo i tipi e i piani della demo. I tipi li usa anche il secondo trailer (video-v2/src/plan.ts).
 // Limiti predefiniti dell'app: 10 smart al mese, massimo 3 a settimana.
 // ============================================================
 import * as app from '../../js/plan.js';
+import { Store } from '../../js/store.js';
 
 export const QUOTA: number = app.QUOTA;
 
 export type State = 'weekend' | 'holiday' | 'ferie' | 'office' | 'smart' | 'smart-auto' | 'auto';
 export type Day = { d: number; key: string; wi: number; state: State; over?: boolean };
-type Mode = 'alterni' | 'weekend';
-type Ov = Record<string, State>;
-
-// plan.js è JavaScript: qui gli si danno i tipi
-const planMonth = app.planMonth as (y: number, m: number, ov: Ov, prev?: number[], quota?: number, mode?: Mode) => Day[];
-const smartWi = app.smartWi as (days: Day[]) => number[];
-// Giorno fisso: copia di ov con "office" sui giorni della settimana scelti (1 = lunedì … 5 = venerdì), mese per mese: { "AAAA-MM": [1] }
-export const withWeekly = app.withWeekly as (ov: Ov, wd: Record<string, number[]>, y: number) => Ov;
 
 export const isSmart = (state: string) => app.isSmart({ state });
 
-// I 12 mesi come li mostra l'app: come render(), passa gli smart di ogni mese al successivo
-// partendo dal dicembre dell'anno prima. Così le settimane a cavallo tornano uguali all'app.
-export function yearPlan(y: number, ov: Ov = {}, mode: Mode = 'alterni') {
-  let prev = smartWi(planMonth(y - 1, 11, ov, [], QUOTA, mode));
-  return Array.from({ length: 12 }, (_, m) => {
-    const days = planMonth(y, m, ov, prev, QUOTA, mode);
-    prev = smartWi(days);
-    return days;
+// Quanti altri giorni diventano smart proposti passando da un anno pianificato all'altro: il numero dell'avviso in basso,
+// contato come animateChanges() in js/calendar.js. picked = il giorno scelto a mano, che non conta
+export const movedDays = (before: Day[][], after: Day[][], picked?: string) => {
+  const was = new Map(before.flat().map(x => [x.key, x.state]));
+  return after.flat().filter(x => x.state === 'smart-auto' && was.get(x.key) !== x.state && x.key !== picked).length;
+};
+
+// Ottobre 2026 dopo ogni modifica della demo, nell'ordine in cui si vede. Le modifiche passano dallo Store dell'app, con oggi fermo
+// al primo ottobre: così oggi non cambia mai, come nell'app (vedi hold in js/store.js).
+// Per ogni passo: il mese prima e dopo, e quanti altri smart si sono spostati nei 12 mesi mostrati. picked = come in movedDays
+const TODAY = '2026-10-01';
+export function changes(steps: { change: (s: Store) => void; picked?: string }[]) {
+  const store = new Store({ get: () => null, set: () => true, del: () => {} }); // non salva niente
+  store.load({});
+  const shown = () => store.months(2026, 21).slice(9).map(x => x.days as Day[]); // da ottobre a settembre dopo
+  return steps.map(({ change, picked }) => {
+    const before = shown();
+    store.hold(store.months(2026)[9], TODAY);
+    change(store);
+    const after = shown();
+    return { before: before[0], after: after[0], moved: movedDays(before, after, picked) };
   });
 }
-// Un mese solo (m da 0)
-export const monthPlan = (y: number, m: number, ov?: Ov, mode?: Mode) => yearPlan(y, ov, mode)[m];

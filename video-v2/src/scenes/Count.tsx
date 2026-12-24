@@ -1,16 +1,16 @@
-// SCENA 1 (battute 0–1): i numeri veri. Un contachilometri gira fino ai giorni di lavoro del 2026 (254),
+// SCENA 1 (battute 0–1): i numeri veri. Un contachilometri gira fino ai giorni di lavoro del 2027 (254),
 // sulla battuta 1 scende a 120 (10 smart × 12 mesi) e diventa blu, sul terzo battito arriva "Quali?".
 // Negli ultimi fotogrammi tutto implode al centro: da lì esplodono i 365 giorni della scena dopo.
 import { Audio } from '@remotion/media';
 import { AbsoluteFill, Easing, staticFile, useCurrentFrame } from 'remotion';
 import { useT } from '../i18n';
 import { useLayout } from '../layout';
-import { QUOTA, workdays } from '../plan';
+import { QUOTA, workdays, YEAR } from '../plan';
 import { Shape } from '../../../video/src/shapes';
 import { C, FONT, mix, ROUND, SPRING } from '../../../video/src/theme';
 import { BAR, BEAT, lerp, out, punch } from '../timing';
 
-const WORK = workdays(2026), SMART = QUOTA * 12;
+const WORK = workdays(), SMART = QUOTA * 12;
 const UP = Math.round(1.5 * 30 * 0.92), DOWN = BAR, DOWN_LEN = 13.5; // come roll.wav e rolldown.wav
 const WHICH = BAR + 2 * BEAT, IMPLODE = 2 * BAR - 8;
 
@@ -61,7 +61,7 @@ export const CountScene: React.FC = () => {
           <Shape name="cookie12" to="cookie4" p={lerp(frame, [DOWN, DOWN + DOWN_LEN], [0, 1], SPRING)} x={0} y={0} r={L.big * 1.25} turn={v * 0.4} color={C.surfaceHigh} />
         </div>
         {/* l'anno, piccolo e spaziato, sopra il numero */}
-        <div style={{ position: 'relative', fontSize: 44, fontWeight: 700, letterSpacing: '0.5em', marginRight: '-0.5em', color: C.primary, ...punch(frame, 0, 1.1) }}>2026</div>
+        <div style={{ position: 'relative', fontSize: 44, fontWeight: 700, letterSpacing: '0.5em', marginRight: '-0.5em', color: C.primary, ...punch(frame, 0, 1.1) }}>{YEAR}</div>
         <div style={{ position: 'relative', ...punch(frame, 0, 1.3) }}>
           <Odometer v={v} speed={speed} size={L.big}
             color={mix(C.text, C.primary, blue)} />

@@ -1,43 +1,49 @@
 // SCENA 3 (battute 5–14): la demo. Un solo calendario, sempre nello stesso punto, per cinque momenti di 2 battute:
 //   A) i limiti si scelgono con −/+ (come nell'onboarding), poi gli smart cadono uno per ottavo, dal primo all'ultimo del mese
-//   B) un click segna martedì 13 come ferie e gli altri smart si risistemano da soli
+//   B) un tocco su martedì 13 apre il pannello del giorno: "ferie", gli altri smart si risistemano e l'avviso dice quanti
 //   C) il segmento passa a "Vicino al weekend" e il mese si ripianifica a ondata
-//   D) click sul 19 → "Ufficio ogni lunedì": i lunedì diventano ufficio fissato e gli smart vanno a fine settimana
+//   D) tocco sul 19 → ufficio ogni lunedì, "solo ottobre": i lunedì diventano ufficio fissato e gli smart vanno a fine settimana
 //   E) l'icona calendario apre l'export, "Scarica", e smart e ferie atterrano come eventi in una vista calendario
-// Cambiano solo le scritte sopra, con un colpo sul primo battito di ogni momento.
+// Cambiano solo le scritte sopra, con un colpo sul primo battito di ogni momento. È l'app su telefono, il primo ottobre 2026.
 import { Audio } from '@remotion/media';
 import { AbsoluteFill, Easing, interpolate, spring, staticFile, useCurrentFrame, useVideoConfig } from 'remotion';
 import { lerp } from '../anim';
-import { Calendar } from '../Calendar';
-import { useT } from '../i18n';
-import { isSmart, monthPlan, QUOTA, withWeekly } from '../plan';
-import { Cursor, Menu, menuRow } from '../Pointer';
+import { Calendar, dayCenter, row } from '../Calendar';
+import { cap, useT } from '../i18n';
+import { changes, isSmart, QUOTA } from '../plan';
+import { Finger, Sheet, STATE_Y, WEEKLY_Y } from '../Sheet';
 import { C, FONT, K, R, ROUND, SHADOW } from '../theme';
-import { Button, Count, pressed, Schemes, SIGN } from '../ui';
+import { Today } from '../Today';
+import { Button, Count, pressed, Schemes, Snack } from '../ui';
 import { BAR, BEAT, punch } from '../timing';
 
-const DAY = '2026-10-13', FERIE = { [DAY]: 'ferie' as const };
-// I quattro piani mostrati, calcolati con la vera logica dell'app
-const alterni = monthPlan(2026, 9), order = alterni.filter(x => x.state === 'smart-auto').map(x => x.key);
-const conFerie = monthPlan(2026, 9, FERIE), weekend = monthPlan(2026, 9, FERIE, 'weekend');
-// D: ogni lunedì di ottobre in ufficio (1 = lunedì, come wd nell'app); E: gli stessi giorni senza segni, per la vista calendario
-const MON = '2026-10-19', fisso = monthPlan(2026, 9, withWeekly(FERIE, { '2026-10': [1] }, 2026), 'weekend');
+const DAY = '2026-10-13', MON = '2026-10-19', TODAY = 1;
+// I quattro piani mostrati, calcolati con la vera logica dell'app: le modifiche di B, C e D, una dopo l'altra
+const [stepB, stepC, stepD] = changes([
+  { change: s => s.setDay(DAY, 'ferie'), picked: DAY }, { change: s => s.setMode('weekend') }, { change: s => s.toggleWeekly(MON, 'office') },
+]);
+const alterni = stepB.before, conFerie = stepB.after, weekend = stepC.after, fisso = stepD.after;
+const order = alterni.filter(x => x.state === 'smart-auto').map(x => x.key);
+// E: gli stessi giorni di D senza segni, per la vista calendario
 const plain = fisso.map(x => ({ ...x, state: x.state === 'weekend' ? x.state : 'auto' as const }));
 const events = fisso.filter(x => isSmart(x.state) || x.state === 'ferie');
-const row = (key: string) => Math.floor((3 + +key.slice(8) - 1) / 7); // riga della griglia (ottobre 2026 parte di giovedì)
 
 // Inizio dei tre momenti e degli eventi (fotogrammi della scena, tutti su battiti o ottavi)
 const A = 0, B = 2 * BAR, CC = 4 * BAR, D = 6 * BAR, E = 8 * BAR, LEN = 10 * BAR;
 const PLUS1 = A, PLUS2 = A + BEAT;           // "+" degli smart al mese (9 → 10) e del massimo a settimana (2 → 3), sul battere
 const PICK0 = A + BEAT, PICK = BEAT / 2;      // primo smart al secondo battito, insieme al secondo "+", poi uno per ottavo
-const CLICK1 = B + 2 * BEAT, CLICK2 = B + BAR; // click sul giorno, click su "Ferie" (battere della battuta dopo)
+const CLICK1 = B + 2 * BEAT, CLICK2 = B + BAR; // tocco sul giorno, tocco su "ferie" (battere della battuta dopo)
 const SWITCH = CC + BEAT;                      // scatto dell'interruttore
-const CLICK3 = D + 2 * BEAT, CLICK4 = D + BAR; // click sul 19, click su "Ufficio ogni lunedì"
+const CLICK3 = D + 2 * BEAT, CLICK4 = D + BAR; // tocco sul 19, tocco su "solo ottobre"
 const WAVE = CLICK4 + 4;                       // ondata dei lunedì: una riga per ottavo
-const CLICK5 = E + BEAT, CLICK6 = E + 3 * BEAT; // click sull'icona calendario, click su "Scarica"
+const CLICK5 = E + BEAT, CLICK6 = E + 3 * BEAT; // tocco sull'icona calendario, tocco su "Scarica"
 const SWAP = E + BAR;                          // battuta 14: il calendario diventa vista calendario
 const LAND = SWAP + BEAT / 2;                  // gli eventi atterrano una riga per ottavo
 const ROWS = [0, 1, 2, 3, 4];
+// Posizioni sullo schermo: angolo del calendario, bordo alto del pannello del giorno (in D più su, fino ai pulsanti del giorno fisso),
+// quanto scorre la pagina in D per lasciare il 19 sopra il pannello (nell'app lo fa openMenu)
+const LEFT = 83, TOP = 600, SHEET_B = 1400, SHEET_D = 1165, SCROLL = 130;
+const at = (d: number, scroll = 0): [number, number] => [LEFT + dayCenter(d)[0], TOP + dayCenter(d)[1] - scroll];
 const SEG = 460, SEG_H = 120; // un segmento dello schema: ci sta la scritta più lunga con l'icona e ~30px per lato
 
 // Comparsa dei comandi sotto il calendario, centrati: salgono di poco mentre si accendono
@@ -51,7 +57,7 @@ const Caption: React.FC<{ frame: number; from: number; to: number; i: number }> 
   if (frame < from || frame >= to) return null;
   const out = lerp(frame, [to - 7, to], [0, 1]);
   return (
-    <div style={{ position: 'absolute', top: 210, left: 40, right: 40, textAlign: 'center', whiteSpace: 'nowrap', opacity: 1 - out, translate: `0px ${-50 * out}px` }}>
+    <div style={{ position: 'absolute', top: 196, left: 40, right: 40, textAlign: 'center', whiteSpace: 'nowrap', opacity: 1 - out, translate: `0px ${-50 * out}px` }}>
       <div style={{ fontSize: 100, fontWeight: 700, lineHeight: 1.05, letterSpacing: '-0.02em', ...ROUND }}>
         {title.split(' ').map((w, i) => (
           <span key={i} style={{ display: 'inline-block', margin: '0 0.125em', ...punch(frame, from + i * 3, 1.6) }}>{w}</span>
@@ -86,26 +92,23 @@ export const DemoScene: React.FC = () => {
   } else if (frame < SWAP) {
     days = fisso; prevDays = weekend;
     // riga per riga: prima il lunedì diventa ufficio, 3 fotogrammi dopo si spostano gli smart della settimana
-    p = key => sp(WAVE + row(key) * PICK + (fisso.find(x => x.key === key)?.state === 'office' ? 0 : 3), 13);
+    p = key => sp(WAVE + row(+key.slice(8)) * PICK + (fisso.find(x => x.key === key)?.state === 'office' ? 0 : 3), 13);
     label = <Count n={QUOTA} q={QUOTA} ferie={1} size={30} />;
   } else {
     days = plain; prevDays = fisso;
     p = () => sp(SWAP, 20); // i segni dell'app si spengono tutti insieme sul battere
-    label = t.events(events.filter(x => frame >= LAND + row(x.key) * PICK).length);
+    label = t.events(events.filter(x => frame >= LAND + row(x.d) * PICK).length);
   }
 
-  // Telecamera: entra con un piccolo zoom, si avvicina al 13 durante il click, esce alla fine
+  // Telecamera: entra con un piccolo zoom, si avvicina al giorno toccato, esce alla fine. In D la pagina scorre in su finché il pannello è aperto
   const enter = sp(0, 200), leave = lerp(frame, [LEN - 8, LEN], [0, 1], Easing.in(Easing.quad));
-  const push = lerp(frame, [B, CLICK1, CLICK2 + BEAT, CC, D, CLICK3, CLICK4 + BEAT, E], [1, 1.08, 1.08, 1, 1, 1.08, 1.08, 1], Easing.inOut(Easing.cubic));
-  // Finestra dell'export: si apre dopo il click sull'icona, si chiude dopo "Scarica" (come Menu)
+  const push = lerp(frame, [B, CLICK1, CLICK2 + BEAT, CC, D, CLICK3, CLICK4 + BEAT, E], [1, 1.05, 1.05, 1, 1, 1.05, 1.05, 1], Easing.inOut(Easing.cubic));
+  const zoomed = dayCenter(frame < CC ? 13 : 19), scroll = lerp(frame, [CLICK3, CLICK3 + 12, CLICK4 + 3, CLICK4 + 15], [0, SCROLL, SCROLL, 0], Easing.inOut(Easing.cubic));
+  // Finestra dell'export: si apre dopo il click sull'icona, si chiude dopo "Scarica" (come Sheet)
   const dlg = sp(CLICK5 + 2, 18) * lerp(frame, [CLICK6 + 3, CLICK6 + 10], [1, 0]);
-  // Overlay sui giorni: menu e cursore in B e D, etichette degli eventi in E
-  const overlay: Record<string, React.ReactNode> =
-    frame >= B && frame < CC ? { [DAY]: <><Menu frame={frame} c1={CLICK1} c2={CLICK2} weekday={t.tuesday} pick={3} /><Cursor frame={frame} c1={CLICK1} c2={CLICK2} b={[110, menuRow(3)]} /></> }
-    : frame >= D && frame < E ? { [MON]: <><Menu frame={frame} c1={CLICK3} c2={CLICK4} weekday={t.monday} pick={4} />
-        <Cursor frame={frame} c1={CLICK3} c2={CLICK4} b={[250, menuRow(4)]} /></> }
-    : frame >= SWAP ? Object.fromEntries(events.map(x => [x.key, <Chip key={x.key} ferie={x.state === 'ferie'} p={sp(LAND + row(x.key) * PICK, 14)} />]))
-    : {};
+  // Giorno col pannello aperto (13 in B, 19 in D); in E, sopra i giorni, le etichette degli eventi
+  const open = frame >= CLICK1 && frame < CLICK2 ? 13 : frame >= CLICK3 && frame < CLICK4 ? 19 : undefined;
+  const overlay = frame < SWAP ? {} : Object.fromEntries(events.map(x => [x.key, <Chip key={x.key} ferie={x.state === 'ferie'} p={sp(LAND + row(x.d) * PICK, 14)} />]));
 
   return (
     <AbsoluteFill style={{ fontFamily: FONT, color: C.text, colorScheme: 'light' }}>
@@ -136,20 +139,31 @@ export const DemoScene: React.FC = () => {
         <Caption frame={frame} from={E} to={LEN} i={4} />
 
         {/* Il calendario: sempre qui, cambia solo il contenuto */}
-        <div style={{ position: 'absolute', top: 560, left: '50%', translate: '-50% 0px', transformOrigin: frame < CC ? '30% 50%' : '12% 62%',
+        <div style={{ position: 'absolute', top: TOP, left: LEFT, translate: `0px ${-scroll}px`, transformOrigin: frame < B ? '50% 50%' : `${zoomed[0]}px ${zoomed[1]}px`,
           opacity: enter, scale: String(interpolate(enter, [0, 1], [0.85, 1]) * push) }}>
-          <Calendar y={2026} m={9} days={days} prevDays={prevDays} p={p} label={label} overlay={overlay} />
+          <Calendar days={days} prevDays={prevDays} p={p} label={label} overlay={overlay} today={frame < SWAP ? TODAY : undefined} open={open} />
         </div>
+        {/* La riga di oggi, dal primo smart in poi; se ne va mentre la pagina scorre e quando il mese diventa vista calendario */}
+        <Today days={days} today={TODAY} style={{ position: 'absolute', left: LEFT, width: 914, top: 416,
+          opacity: lerp(frame, [PICK0, PICK0 + 6, SWAP, SWAP + 6], [0, 1, 1, 0]) * lerp(scroll, [0, SCROLL * 0.3], [1, 0]), translate: `0px ${-scroll}px` }} />
 
         {/* A: i due limiti dell'onboarding, con −/+ (solo nel primo momento): elenco a segmenti, angoli larghi solo agli estremi */}
-        {frame < B && <div style={{ position: 'absolute', top: 1480, left: 83, width: 914, display: 'grid', gap: 2 * K, ...punch(frame, A, 1.3) }}>
+        {frame < B && <div style={{ position: 'absolute', top: 1490, left: LEFT, width: 914, display: 'grid', gap: 2 * K, ...punch(frame, A, 1.3) }}>
           <Stepper frame={frame} label={t.steppers[0]} from={9} at={PLUS1} radius={`${R.xl}px ${R.xl}px ${R.xs}px ${R.xs}px`} />
           <Stepper frame={frame} label={t.steppers[1]} from={2} at={PLUS2} radius={`${R.xs}px ${R.xs}px ${R.xl}px ${R.xl}px`} />
         </div>}
 
-        {/* B e D: la legenda dell'app, coi segni che si vedono in quel momento */}
-        {frame >= B && frame < CC && <Legend frame={frame - B} states={['smart-auto', 'ferie']} />}
-        {frame >= D && frame < E && <Legend frame={frame - D} states={['smart-auto', 'office', 'ferie']} />}
+        {/* B e D: tocco sul giorno, pannello dal basso, scelta; chiuso il pannello, l'avviso con "Annulla" */}
+        {frame >= B && frame < CC && <>
+          <Notice frame={frame} at={CLICK2 + 13} what={t.app.set(t.app.day(t.tuesday, 13, t.october), t.states[3])} moved={stepB.moved} />
+          <Sheet frame={frame} c1={CLICK1} c2={CLICK2} top={SHEET_B} day={13} weekday={t.tuesday} state={3} />
+          <Finger frame={frame} c1={CLICK1} c2={CLICK2} a={at(13)} b={[905, SHEET_B + STATE_Y]} />
+        </>}
+        {frame >= D && frame < E && <>
+          <Notice frame={frame} at={CLICK4 + 13} what={cap(t.app.weekly(false, t.monday, t.october, false))} moved={stepD.moved} />
+          <Sheet frame={frame} c1={CLICK3} c2={CLICK4} top={SHEET_D} day={19} weekday={t.monday} office />
+          <Finger frame={frame} c1={CLICK3} c2={CLICK4} a={at(19)} b={[290, SHEET_D + WEEKLY_Y]} scroll={scroll} />
+        </>}
 
         {/* C: i due schemi, come .seg nell'app (solo nel terzo momento) */}
         {frame >= CC && frame < D && <Schemes labels={t.seg} frame={frame} at={SWITCH} w={SEG} h={SEG_H} font={42}
@@ -163,30 +177,20 @@ export const DemoScene: React.FC = () => {
             </svg>
           </Button>
           {dlg > 0.01 && <ExportDialog open={dlg} press={pressed(frame, CLICK6)} />}
-          <div style={{ position: 'absolute', left: 540, top: 1570 }}>
-            <Cursor frame={frame} c1={CLICK5} c2={CLICK6} b={[290, -190]} />
-          </div>
+          <Finger frame={frame} c1={CLICK5} c2={CLICK6} a={[540, 1570]} b={[790, 1486]} />
         </>}
       </AbsoluteFill>
     </AbsoluteFill>
   );
 };
 
-// Legenda, come la barra flottante in basso nell'app: segno e nome. frame parte da 0 quando compare
-type Known = keyof ReturnType<typeof useT>['legend'];
-const Legend: React.FC<{ frame: number; states: Known[] }> = ({ frame, states }) => {
-  const names = useT().legend;
-  return (
-    <div style={{ position: 'absolute', top: 1500, left: '50%', ...rise(frame), display: 'flex', alignItems: 'center', gap: 44, height: 120, padding: '0 50px',
-      borderRadius: 60, background: C.surfaceHigh, boxShadow: SHADOW.dialog, whiteSpace: 'nowrap', fontSize: 36 }}>
-      {states.map(s => (
-        <div key={s} style={{ display: 'flex', alignItems: 'center', gap: 18 }}><i style={{ width: 42, height: 42, flex: 'none', boxSizing: 'border-box', ...SIGN[s] }} />{names[s]}</div>
-      ))}
-    </div>
-  );
+// Avviso dopo una modifica: cosa hai scelto e quanti altri smart si sono spostati (snackChange nell'app)
+const Notice: React.FC<{ frame: number; at: number; what: string; moved: number }> = ({ frame, at, what, moved }) => {
+  const t = useT();
+  return <Snack frame={frame} at={at} text={`${what}. ${t.app.moved(moved)}`} undo={t.undo} k={K} style={{ position: 'absolute', left: 16 * K, right: 16 * K, top: 1540 }} />;
 };
 
-// Finestra "Esporta un mese" semplificata (#icsDlg): mese, testo degli smart e delle ferie, Annulla / Scarica.
+// Finestra "Esporta un mese" semplificata (#icsDlg): mese, testo degli smart e delle ferie, copia come testo, Annulla / Scarica.
 // Dietro, come nell'app, tutto si scurisce
 const ExportDialog: React.FC<{ open: number; press: number }> = ({ open, press }) => {
   const t = useT();
@@ -206,7 +210,8 @@ const ExportDialog: React.FC<{ open: number; press: number }> = ({ open, press }
               style={{ position: 'absolute', right: 34, top: 42 }}><path d="M4 6l4 4 4-4" /></svg>}
           </div>
         ))}
-        <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 * K, marginTop: 48, fontSize: 42 }}>
+        <Button kind="tonal" h={110} style={{ marginTop: 8 * K, fontSize: 42 }}>{t.copy}</Button>
+        <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 * K, marginTop: 40, fontSize: 42 }}>
           <Button kind="text" h={110}>{t.cancel}</Button>
           <Button kind="filled" h={110} press={press}>{t.download}</Button>
         </div>
