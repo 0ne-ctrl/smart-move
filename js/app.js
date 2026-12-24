@@ -6,6 +6,7 @@
 //   plan.js       calcoli del piano (puro)        store.js      dati dell'utente, salvataggio, undo
 //   dates.js      date come testo "AAAA-MM-GG"    i18n.js       tutti i testi, in italiano e inglese
 //   lang.js       lingua attuale                  audio.js      suoni (calcolati da sounds.js)
+//   haptics.js    vibrazione su Android
 //   calendar.js   disegno dei mesi (render)       day-menu.js   click e tastiera sui giorni, menu del giorno
 //   today.js      riga e pulsante "Oggi"         files.js      Esporta/Importa e calendario .ics
 //   snackbar.js   avviso in basso con "Annulla"  ask.js        domande e messaggi in una finestra
@@ -16,6 +17,7 @@ import { todayKey } from './dates.js';
 import { store, KEY } from './store.js';
 import { L, startLang, setLang, showLang } from './lang.js';
 import { startSound, play } from './audio.js';
+import { startHaptics, buzz } from './haptics.js';
 import { view, render, togglePast, showOlder, scrollMode } from './calendar.js';
 import { initDayMenu, hideMenu } from './day-menu.js';
 import { showToToday } from './today.js';
@@ -41,6 +43,7 @@ store.onSaveFail = () => tell(L.saveFail);
 document.querySelectorAll('[data-copy]').forEach(e => { e.innerHTML = document.querySelector(e.dataset.copy).innerHTML; });
 setLang(lang);
 startSound();
+startHaptics();
 
 // ============================================================
 // MODULI DELL'INTERFACCIA
@@ -59,7 +62,7 @@ initOnboarding();
 function undo() {
   if (!store.canUndo) return;
   hideSnack(); hideMenu(); // il menu aperto si riferisce a un giorno che potrebbe cambiare
-  store.undo(); showLang(); render(); play('whoosh', 0.25);
+  store.undo(); showLang(); render(); play('whoosh', 0.25); buzz('tap');
 }
 document.getElementById('undo').addEventListener('click', undo);
 // Ctrl+Z (Cmd+Z su Mac), ma non dentro i campi di testo, dove annulla quello che hai scritto.

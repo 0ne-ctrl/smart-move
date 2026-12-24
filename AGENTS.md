@@ -35,7 +35,7 @@ Static site, ES modules, no dependencies and no build. Serve it over http (`pyth
 - **Pure modules, no DOM**: `dates.js` (the only place that builds dates; keys are "YYYY-MM-DD" and "YYYY-MM"), `plan.js` (the algorithm), `holidays.js`, `ics.js`, `sounds.js`. The trailers import `plan.js` too.
 - `store.js`: the user's data (`Store`, instance `store`) and `prefs`. Only this file touches `localStorage`, except the small theme script in the `<head>`, which runs before the first paint.
 - `calendar.js`: `render()` redraws everything on every change.
-- Dependencies go one way only: pure modules → `store` → `lang`/`audio` → `today`/`snackbar`/`ask` → `calendar` → `ferie`/`files` → `day-menu`/`onboarding` → `settings` → `app`.
+- Dependencies go one way only: pure modules → `store` → `lang`/`audio`/`haptics` → `today`/`snackbar`/`ask` → `calendar` → `ferie`/`files` → `day-menu`/`onboarding` → `settings` → `app`.
 - Importing a module has no side effects beyond looking up DOM elements. Only `app.js` and `test.js` run code.
 
 ## When you add or change something
@@ -54,7 +54,7 @@ Static site, ES modules, no dependencies and no build. Serve it over http (`pyth
 ## Saved data
 `localStorage` key `smartmove.v1` → `{ ov, mode, quota, weekMax, mq, wd, ws, country, fz }`; each field is explained above `class Store`. Data without `country` predates the international version → `IT`.
 
-Preferences sit next to it (`smartmove.v1.lang|theme|sound|soundset|tutorial|ics`): they are not undoable, and "Reset tutto" clears only the data, `tutorial` and `ics`.
+Preferences sit next to it (`smartmove.v1.lang|theme|haptics|sound|soundset|tutorial|ics`): they are not undoable, and "Reset tutto" clears only the data, `tutorial` and `ics`.
 
 Another tab can write the same data: `store.sync()` rereads it (see `refresh()` in `app.js`).
 
@@ -70,6 +70,7 @@ Another tab can write the same data: `store.sync()` rereads it (see `refresh()` 
 - Months shown: 12 from the current one, 12 more with "Mostra altri mesi"; past ones with "Mostra mesi passati", then one year back at a time. "Oggi" appears when the current month is off screen.
 - After every plan change, a snackbar says what changed and offers "Annulla" (`snackChange`). Not inside dialogs, where the page behind is inert.
 - Sounds are off by default.
+- Vibration (`js/haptics.js`): only when a day is marked from the menu, on each −/+ step (double at the limit) and on "Annulla"; never on every tap or while scrolling. On by default and separate from sounds. Its switch shows only where it works (Android, not iPhone).
 - Wording must suit touch and mouse: "scegli" or "premi", never "clicca". Keyboard hints get the class `keys`, iPhone hints `ios-only`.
 
 ## Pitfalls
