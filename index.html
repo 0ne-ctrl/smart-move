@@ -133,6 +133,10 @@
   <!-- Interruttori: tutta la riga è il pulsante, aria-pressed (acceso/spento) lo scrive il JavaScript -->
   <button id="theme" class="toggle"><svg class="ico" aria-hidden="true"><use href="#i-theme"/></svg><span data-i18n="theme">Tema scuro</span><i aria-hidden="true"></i></button>
   <button id="sound" class="toggle"><svg class="ico" aria-hidden="true"><use href="#i-sound"/></svg><span data-i18n="sound">Suoni</span><i aria-hidden="true"></i></button>
+  <!-- Famiglie di js/sounds.js. Si vede solo coi suoni accesi (style.css) -->
+  <div class="range" id="soundSetRow"><label><span data-i18n="soundSet">Tipo di suoni</span> <select id="soundSet">
+    <option value="felt" data-i18n="sFelt">Feltro</option><option value="classic">Classic</option><option value="wood" data-i18n="sWood">Legno</option>
+    <option value="bubbles" data-i18n="sBubbles">Bolle</option><option value="glass" data-i18n="sGlass">Vetro</option><option value="paper" data-i18n="sPaper">Carta</option></select></label></div>
   <h3 data-i18n="tData">I tuoi dati</h3>
   <p class="help" data-i18n="dataHelp">I dati restano salvati solo in questo browser: la pagina non invia niente a nessuno. <b>Esporta</b> ne salva una copia, <b>Importa</b> la riprende.</p>
   <!-- Solo su iPhone e iPad (classe "ios" su <html>, vedi js/settings.js) -->

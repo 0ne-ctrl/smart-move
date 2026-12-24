@@ -42,6 +42,12 @@ const EN = {
   tLook: 'Look and sounds',
   theme: 'Dark theme',
   sound: 'Sounds',
+  soundSet: 'Sound style',
+  sFelt: 'Felt',
+  sWood: 'Wood',
+  sBubbles: 'Bubbles',
+  sGlass: 'Glass',
+  sPaper: 'Paper',
   tData: 'Your data',
   dataHelp: 'Your data is saved only in this browser: the page sends nothing to anyone. <b>Export</b> saves a copy, <b>Import</b> restores it.',
   iosHelp: `Safari deletes the data after 7 days without visits: add the page to your Home Screen, where it becomes an app that also works offline.

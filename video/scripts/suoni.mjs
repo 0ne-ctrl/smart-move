@@ -4,6 +4,7 @@
 // Scrive file WAV in public/sfx/. Rilancialo dopo aver cambiato questo script o strumenti.mjs.
 // ============================================================
 import { drumRoll, hz, lp, normalize, saturate, smooth, SR, studio, TAU } from './strumenti.mjs';
+import { NOTES } from '../../js/sounds.js';
 
 // ============================================================
 // MUSICA: electro-pop, La minore, giro Lam – Fa – Do – Sol (un accordo per battuta).
@@ -20,7 +21,7 @@ const CH = { Am: [45, [57, 60, 64, 69]], F: [41, [57, 60, 65, 69]], C: [48, [55,
 const chordOf = b => CH[b === END ? 'Am' : PROG[b % 4]];
 
 const OUT = new URL('../public/sfx/', import.meta.url);
-const { rnd, hiss, saw, wav, bus, add, reverb, fx, pops, clicks } = studio({ out: OUT, seed: 7, n: N });
+const { rnd, hiss, saw, wav, bus, add, reverb, appSounds } = studio({ out: OUT, seed: 7, n: N });
 const chords = bus(), bass = bus(), lead = bus(), drums = bus(), hits = bus();
 
 // ---------- ACCORDI (supersaw: 5 seghe un po' stonate tra loro, allargate in stereo) ----------
@@ -136,19 +137,8 @@ normalize(0.9, L, R);
 wav('music.wav', L, R);
 
 // ============================================================
-// EFFETTI SONORI (mono)
+// EFFETTI SONORI: quelli dell'app, con le sue note (pentatonica di Do, intonata anche con questo brano)
 // ============================================================
-pops([72, 74, 76, 79, 81, 84, 86, 88, 91, 93]); // scala pentatonica di Do
-clicks();
-
-// Rumore filtrato con taglio che si sposta: base per fruscio di transizione ed evidenziatore
-const swish = (len, f0, f1, shape) => { let y = 0; return fx(len, t => {
-  const u = t / len, fc = f0 * (f1 / f0) ** u, a = 1 - Math.exp(-TAU * fc / SR);
-  y += a * (rnd() - y); return y * shape(u);
-}); };
-// Fruscio leggero sui tagli di scena: sale e scende
-wav('whoosh.wav', swish(0.6, 300, 3000, u => Math.sin(Math.PI * u) ** 2));
-// Evidenziatore delle ferie: strisciata breve che si chiude netta
-wav('ferie.wav', swish(0.3, 900, 5000, u => Math.min(1, u * 4) * (1 - u) ** 0.5));
+appSounds(NOTES);
 
 console.log('Suoni scritti in', decodeURIComponent(OUT.pathname));

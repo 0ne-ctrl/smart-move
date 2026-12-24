@@ -63,7 +63,7 @@ Export a month as an `.ics` file and import it into Google Calendar, Outlook or 
 - Designed for phones too, and **installable as an app** ("Add to Home Screen"): it works offline.
 - At the top you see right away whether today is a WFH day, and when that changes.
 - Today and past days stay as they were, even if you later change pattern or limits.
-- Light and dark theme, and subtle sounds, if you turn them on.
+- Light and dark theme, and subtle sounds, if you turn them on: six styles to choose from, from felt piano to wood.
 - No server: everything stays in your browser. Use **Export / Import** (in the settings, the gear icon) to move your data to another device.
 
 ## Development

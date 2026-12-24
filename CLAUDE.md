@@ -43,7 +43,7 @@ Sito statico senza dipendenze né build, a moduli ES: va aperto via http (`pytho
 - **La guida "?"** resta corta: solo quello che non si capisce guardando la pagina (accorciata il 22/12/2026).
 
 ## Dati salvati
-`localStorage`, chiave `smartmove.v1` → `{ ov, mode, quota, weekMax, mq, wd, ws, country, fz }`: il significato di ogni campo è in testa a `Store`. Dati senza `country` = salvati prima della versione internazionale → `IT`. Le preferenze stanno accanto (`smartmove.v1.lang|theme|sound|tutorial|ics`): non si annullano, e "Reset tutto" cancella solo i dati, `tutorial` e `ics`.
+`localStorage`, chiave `smartmove.v1` → `{ ov, mode, quota, weekMax, mq, wd, ws, country, fz }`: il significato di ogni campo è in testa a `Store`. Dati senza `country` = salvati prima della versione internazionale → `IT`. Le preferenze stanno accanto (`smartmove.v1.lang|theme|sound|soundset|tutorial|ics`): non si annullano, e "Reset tutto" cancella solo i dati, `tutorial` e `ics`.
 
 Un'altra scheda può scrivere gli stessi dati: `store.sync()` li rilegge (vedi `refresh()` in `app.js`).
 
@@ -63,7 +63,7 @@ Un'altra scheda può scrivere gli stessi dati: `store.sync()` li rilegge (vedi `
 - **Menu del giorno** (24/12/2026): su telefono (fino a 640px) è un pannello dal basso, senza velo dietro, così il calendario resta utilizzabile; altrove sta accanto al giorno. Stesso HTML.
 - **Dopo ogni modifica al piano** un avviso in basso dice cosa è cambiato, con "Annulla" (24/12/2026): vedi `snackChange`. Non nelle finestre, dove la pagina dietro è inerte.
 - La legenda sta solo nella guida e nel passo 3 dell'onboarding (24/12/2026). I suoni partono spenti (24/12/2026).
-- Suoni a pianoforte col feltro (24/12/2026), sintetizzati in `js/sounds.js`. I trailer hanno ancora quelli di prima, fatti da `video/scripts/strumenti.mjs` e dai due `suoni.mjs`.
+- Sei famiglie di suoni in `js/sounds.js` (24/12/2026): Feltro (predefinita, anche nei trailer), Classic (quelli di prima), Legno, Bolle, Vetro e Carta. Si scelgono nelle impostazioni, coi suoni accesi. Una famiglia nuova va anche nella tendina `#soundSet`.
 - Testi validi per dito e mouse: "scegli" o "premi", non "clicca". Gli aiuti per la tastiera hanno la classe `keys`, quelli per iPhone `ios-only`.
 
 ## Trappole
