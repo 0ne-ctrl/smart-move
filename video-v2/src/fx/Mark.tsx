@@ -2,7 +2,6 @@
 // SEGNO DI UN GIORNO, come le caselle dell'app (.d::before in style.css), in scala per una casella di "cell" px.
 // In più rispetto a v1: il timbro ha schiacciamento ed elasticità (squash & stretch) quando cade.
 // ============================================================
-import { interpolate } from 'remotion';
 import type { State } from '../plan';
 import { C } from '../../../video/src/theme';
 import { INK } from '../../../video/src/ui';
@@ -17,7 +16,7 @@ export const Mark: React.FC<{ state: Look; cell: number; t?: number | null; hp?:
   const K = cell / 40;
   // Timbro: cade grande (1.6 → 1), all'impatto si schiaccia e rimbalza
   const s = t === null ? 1 : lerp(t, [0, 4], [1.6, 1]);
-  const squash = t === null ? 0 : interpolate(t, [3, 5, 8, 12], [0, 0.16, -0.06, 0], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' });
+  const squash = t === null ? 0 : lerp(t, [3, 5, 8, 12], [0, 0.16, -0.06, 0]);
   const o = t === null ? 1 : lerp(t, [0, 2], [0, 1]);
   const box: React.CSSProperties = { position: 'absolute', inset: 4 * K, borderRadius: '50%', opacity: o,
     scale: `${s * (1 + squash)} ${s * (1 - squash)}` };

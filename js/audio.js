@@ -4,9 +4,9 @@
 import { synth } from './sounds.js';
 import { prefs } from './store.js';
 
-// Si possono spegnere dalle impostazioni (scelta salvata a parte, "Reset tutto" non la tocca)
-export let soundOn = true;
-export function startSound() { soundOn = prefs.get('sound') !== '0'; }
+// Spenti finché non li accendi dalle impostazioni (scelta salvata a parte, "Reset tutto" non la tocca)
+export let soundOn = false;
+export function startSound() { soundOn = prefs.get('sound') === '1'; }
 export function toggleSound() { soundOn = !soundOn; prefs.set('sound', soundOn ? '1' : '0'); }
 
 // L'AudioContext nasce al primo suono, cioè dopo un click: prima il browser non lo lascerebbe suonare

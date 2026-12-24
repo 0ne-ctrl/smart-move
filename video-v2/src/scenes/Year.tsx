@@ -8,8 +8,8 @@
 import { Audio } from '@remotion/media';
 import { AbsoluteFill, Easing, interpolate, random, spring, staticFile, useCurrentFrame, useVideoConfig } from 'remotion';
 import { useT } from '../i18n';
-import { useLayout } from '../layout';
-import { yearPlan } from '../plan';
+import { monthSlot, useLayout } from '../layout';
+import { isSmart, yearPlan } from '../plan';
 import { Shape } from '../../../video/src/shapes';
 import { C, FONT, mix, ROUND } from '../../../video/src/theme';
 import { AppIcon, ICON_DAY, iconDay, Title } from '../../../video/src/ui';
@@ -36,20 +36,19 @@ export const YearScene: React.FC = () => {
   const dive = lerp(frame, [DIVE, 3 * BAR], [0, 1], Easing.in(Easing.cubic));
 
   const cx = L.W / 2, cy = L.H / 2;
-  const monthW = 7 * Y.cell + Y.gapX, monthH = Y.title + 6 * Y.cell + Y.gapY;
   const dots: React.ReactNode[] = [];
   PLAN.forEach((days, m) => {
-    const offset = (new Date(Date.UTC(2026, m, 1)).getUTCDay() + 6) % 7;
+    const slot = monthSlot(Y, m);
     let nth = 0;
     days.forEach((day, i) => {
-      const col = (offset + i) % 7, row = Math.floor((offset + i) / 7);
+      const col = (slot.offset + i) % 7, row = Math.floor((slot.offset + i) / 7);
       const gx = (m % Y.cols) * 7 + col, gy = Math.floor(m / Y.cols) * 6 + row;
-      const px = Y.x0 + (m % Y.cols) * monthW + (col + 0.5) * Y.cell, py = Y.y0 + Math.floor(m / Y.cols) * monthH + Y.title + (row + 0.5) * Y.cell;
+      const px = slot.x + (col + 0.5) * Y.cell, py = slot.y + Y.title + (row + 0.5) * Y.cell;
       // esplosione dal centro, a onda diagonale
       const b = spring({ frame: frame - (gx + gy) * 0.35, fps, config: { damping: 15, stiffness: 110 } });
       const jx = (random(`x${m}-${i}`) - 0.5) * 140, jy = (random(`y${m}-${i}`) - 0.5) * 140;
       let x = interpolate(b, [0, 1], [cx + jx, px]), y = interpolate(b, [0, 1], [cy + jy, py]);
-      const smart = day.state.startsWith('smart'), weekend = day.state === 'weekend', holiday = day.state === 'holiday';
+      const smart = isSmart(day.state), weekend = day.state === 'weekend', holiday = day.state === 'holiday';
       const lit = smart ? spring({ frame: frame - IGNITE - (gx + gy) * 0.22, fps, config: { damping: 11 } }) : 0;
       const red = holiday ? spring({ frame: frame - HOLI - m * 0.5, fps, config: { damping: 12 } }) : 0;
       // volo verso la S: il k-esimo smart del mese va sul k-esimo giorno della S
@@ -88,7 +87,7 @@ export const YearScene: React.FC = () => {
         <AbsoluteFill style={{ scale: String(push * (1 - 0.03 * breath)), translate: shake }}>
           {/* nomi dei mesi, a onda come i giorni */}
           {t.months.map((name, m) => (
-            <div key={name} style={{ position: 'absolute', left: Y.x0 + (m % Y.cols) * monthW, top: Y.y0 + Math.floor(m / Y.cols) * monthH,
+            <div key={name} style={{ position: 'absolute', left: monthSlot(Y, m).x, top: monthSlot(Y, m).y,
               fontSize: Y.title * 0.62, fontWeight: 700, letterSpacing: '0.12em', color: dark ? C.primary : C.onPrimaryContainer, textTransform: 'uppercase',
               opacity: lerp(frame, [8 + m * 1.2, 16 + m * 1.2], [0, 1]) * lerp(frame, [IGNITE + 4, IGNITE + 12], [1, 0]),
               translate: `0px ${lerp(frame, [8 + m * 1.2, 18 + m * 1.2], [16, 0], out)}px` }}>{name.slice(0, 3)}</div>

@@ -1,5 +1,5 @@
 // Fotogrammi di controllo: un solo bundle, poi un PNG per ogni (composizione, fotogramma).
-// Uso (in remotion-box, dentro video-v2/): node scripts/stills.mjs <cartella> <fotogrammi, es. 10,60,95> [composizioni, es. PromoV2,PromoV2Wide]
+// Uso (nel distrobox video-box, dentro video-v2/): node scripts/stills.mjs <cartella> <fotogrammi, es. 10,60,95> [composizioni, es. PromoV2,PromoV2Wide]
 import { bundle } from '@remotion/bundler';
 import { renderStill, selectComposition } from '@remotion/renderer';
 import path from 'node:path';

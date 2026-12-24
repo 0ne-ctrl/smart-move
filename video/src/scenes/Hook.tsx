@@ -1,11 +1,10 @@
 // SCENA 1 (battute 0–3): il problema. La domanda entra parola per parola sui colpi della musica,
 // poi intorno esplodono i dubbi (con i segni dell'app), tutto viene risucchiato e resta "Ci pensa".
-import { AbsoluteFill, Easing, interpolate, spring, useCurrentFrame, useVideoConfig } from 'remotion';
+import { AbsoluteFill, Easing, spring, useCurrentFrame, useVideoConfig } from 'remotion';
+import { lerp } from '../anim';
 import { useT } from '../i18n';
 import { C, FONT, ROUND } from '../theme';
 import { BAR, BEAT, punch } from '../timing';
-
-const clamp = { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' } as const;
 
 // La domanda (una riga per battito della prima battuta) e i testi dei dubbi stanno in i18n.ts
 
@@ -34,16 +33,16 @@ export const HookScene: React.FC = () => {
   const { fps } = useVideoConfig();
   const t = useT();
   // Telecamera che trema sempre di più mentre i dubbi si accumulano
-  const amp = interpolate(frame, [BAR, SUCK + BEAT], [0, 14], clamp);
+  const amp = lerp(frame, [BAR, SUCK + BEAT], [0, 14]);
   const shake = `${amp * Math.sin(frame * 1.7) * Math.cos(frame * 0.9)}px ${amp * Math.sin(frame * 2.3 + 1)}px`;
   // Battuta 3: tutto viene risucchiato al centro girando
-  const suck = interpolate(frame, [SUCK, SUCK + 26], [0, 1], { ...clamp, easing: Easing.in(Easing.cubic) });
+  const suck = lerp(frame, [SUCK, SUCK + 26], [0, 1], Easing.in(Easing.cubic));
   return (
     <AbsoluteFill style={{ fontFamily: FONT, color: C.text, colorScheme: 'dark' }}>
       <AbsoluteFill style={{ translate: shake, scale: String(1 - suck), rotate: `${-25 * suck}deg`, opacity: 1 - suck }}>
         {/* Domanda: si spegne quando arrivano i dubbi */}
         <AbsoluteFill style={{ alignItems: 'center', justifyContent: 'center', padding: '100px 80px',
-          opacity: interpolate(frame, [BAR, BAR + 8], [1, 0.22], clamp), scale: String(interpolate(frame, [BAR, BAR + 8], [1, 0.92], clamp)) }}>
+          opacity: lerp(frame, [BAR, BAR + 8], [1, 0.22]), scale: String(lerp(frame, [BAR, BAR + 8], [1, 0.92])) }}>
           {t.question.map((line, i) => (
             <div key={i} style={{ fontSize: 144, whiteSpace: 'nowrap', fontWeight: 700, lineHeight: 1.06, letterSpacing: '-0.02em',
               color: i === 3 ? C.primary : C.text, ...ROUND, ...punch(frame, i * BEAT) }}>{line}</div>

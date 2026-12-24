@@ -3,6 +3,8 @@
 // In fondo toText(): lo stesso mese come testo da incollare in una chat o in una mail.
 // Solo testo, niente pagina: la usano files.js (pulsante "Calendario") e test.js.
 // ============================================================
+import { DAY_MS, keyAt } from './dates.js';
+
 // days = [["AAAA-MM-GG", "Titolo"], ...]: un evento di un giorno intero per ogni data.
 // stamp = momento dell'esportazione come "AAAAMMGGTHHMMSSZ" (DTSTAMP, obbligatorio nel formato).
 // L'UID dipende solo dalla data: reimportando il file, il calendario aggiorna l'evento invece di duplicarlo.
@@ -12,8 +14,8 @@
 // Limite noto: righe lunghe non spezzate a 75 byte come vorrebbe il formato; i titoli sono al massimo 60 caratteri
 // (maxlength in index.html) e i calendari le leggono lo stesso. Da spezzare se si accettano testi lunghi.
 export function toIcs(days, stamp) {
-  const ymd = k => k.replaceAll('-', '');                                             // "2026-10-09" → "20261009"
-  const next = k => new Date(Date.parse(k) + 864e5).toISOString().slice(0, 10);      // giorno dopo (fine evento, esclusa)
+  const ymd = k => k.replaceAll('-', '');              // "2026-10-09" → "20261009"
+  const next = k => keyAt(Date.parse(k) + DAY_MS);     // giorno dopo (fine evento, esclusa)
   const text = s => s.replace(/[\\;,]/g, '\\$&').replace(/\r?\n/g, '\\n');
   return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Smart Move//IT',
     ...days.flatMap(([k, title]) => ['BEGIN:VEVENT', `UID:${k}@smart-move`, `DTSTAMP:${stamp}`,

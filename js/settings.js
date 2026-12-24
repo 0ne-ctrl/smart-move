@@ -1,6 +1,6 @@
 // ============================================================
 // IMPOSTAZIONI (<dialog id="settingsDlg">, icona a ingranaggio): limiti, settimane dei giorni alterni, lingua e festività,
-// interruttori dell'aspetto (tema e suoni; la legenda sta in legend.js) e "Reset tutto".
+// interruttori dell'aspetto (tema e suoni) e "Reset tutto".
 // Ogni modifica vale e si salva subito.
 // ============================================================
 import { thisMonday } from './plan.js';
@@ -9,16 +9,16 @@ import { setLang, showLang, L } from './lang.js';
 import { soundOn, toggleSound, play } from './audio.js';
 import { render } from './calendar.js';
 import { stepTexts } from './onboarding.js';
+import { ask } from './ask.js';
 
 const root = document.documentElement;
 
 // Interruttore (aria-pressed): isOn() dice se è acceso, flip() lo cambia e salva la scelta.
-// Al click cambia, si ridisegna e fa lo scatto.
+// Al click cambia, si aggiorna e fa lo scatto.
 function toggle(id, isOn, flip) {
   const btn = document.getElementById(id), show = () => btn.setAttribute('aria-pressed', isOn());
   btn.addEventListener('click', () => { flip(); show(); play('switch'); });
   show();
-  return show;
 }
 
 // ---------- Tema chiaro/scuro ----------
@@ -40,14 +40,17 @@ export function initSettings() {
   const dlg = document.getElementById('settingsDlg');
   document.getElementById('settings').addEventListener('click', () => dlg.showModal());
 
+  // iPhone e iPad (che si presenta come un Mac, ma col touch): solo lì servono le istruzioni su Safari (.ios-only in style.css)
+  root.classList.toggle('ios', /iPhone|iPad/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1));
+
   toggle('theme', isDark, flipTheme);
   showThemeColor();
   toggle('sound', () => soundOn, toggleSound);
 
-  // − / + dei limiti (impostazioni e passo 1 dell'onboarding): data-set="quota:-1", "week:1"…
-  // I numeri accanto li riscrive render() (showLimits).
-  document.querySelectorAll('.stepper [data-set]').forEach(b => b.addEventListener('click', () => {
-    const [what, d] = b.dataset.set.split(':');
+  // − / + dei limiti (impostazioni e passo 1 dell'onboarding): data-limit="quota:-1", "week:1"…
+  // I numeri accanto li riscrive render() (showBar in calendar.js).
+  document.querySelectorAll('[data-limit]').forEach(b => b.addEventListener('click', () => {
+    const [what, d] = b.dataset.limit.split(':');
     store.stepLimit(what, +d);
     render(); play(+d > 0 ? 'pop7' : 'pop2', 0.4);
   }));
@@ -68,9 +71,9 @@ export function initSettings() {
   }));
 
   // "Reset tutto": dopo una conferma cancella i dati salvati e ricarica la pagina, che riparte come alla prima
-  // apertura (onboarding compreso). Lingua, tema, suoni e legenda restano.
-  document.getElementById('resetAll').addEventListener('click', () => {
-    if (!confirm(L.resetAll)) return;
+  // apertura (onboarding compreso). Lingua, tema e suoni restano.
+  document.getElementById('resetAll').addEventListener('click', async () => {
+    if (!await ask(L.resetAll, L.resetAllOk)) return;
     prefs.del('', 'tutorial', 'ics');
     location.reload();
   });

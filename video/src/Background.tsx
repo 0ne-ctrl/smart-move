@@ -2,11 +2,10 @@
 // SFONDO DEI TRAILER (video e video-v2): colori pieni e forme di Material al posto degli aloni sfumati.
 // Ogni sezione ha il suo fondo; il cambio cade sul battere: una forma parte dal centro e riempie lo schermo col colore nuovo.
 // ============================================================
-import { AbsoluteFill, Easing, interpolate, useVideoConfig } from 'remotion';
+import { AbsoluteFill, Easing, useVideoConfig } from 'remotion';
+import { lerp } from './anim';
 import { Shape, type ShapeName } from './shapes';
 import { C, mix, SPRING } from './theme';
-
-const clamp = { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' } as const;
 
 // I tre fondi: scuro, chiaro (i due temi dell'app) e blu pieno per logo e chiusura.
 // tint = le due forme negli angoli, un tono sopra il fondo
@@ -27,11 +26,11 @@ export const Background: React.FC<{ frame: number; sections: Section[]; beat: nu
   const { width: W, height: H } = useVideoConfig();
   const now = sections.reduce((last, s, i) => frame >= s.from ? i : last, 0);
   const { from, wipe } = sections[now], { color, tint, scheme } = TONES[sections[now].tone], before = TONES[sections[Math.max(0, now - 1)].tone];
-  const grow = now ? interpolate(frame, [from - 1, from + WIPE], [0, 1], { ...clamp, easing: Easing.out(Easing.quad) }) : 1;
+  const grow = now ? lerp(frame, [from - 1, from + WIPE], [0, 1], Easing.out(Easing.quad)) : 1;
   // Dal drop in poi le forme si gonfiano a ogni cassa
   const kick = now ? 1 + 0.07 * Math.exp(-(frame % beat) / 4) : 1;
   const t = frame - start + 3 * step, k = Math.floor(t / step); // 3 passi in più: prima di start ce ne stanno meno, così t non è mai negativo
-  const morph = interpolate(t % step, [0, 12], [0, 1], { ...clamp, easing: SPRING });
+  const morph = lerp(t % step, [0, 12], [0, 1], SPRING);
   const corner = (shift: number) => ({ name: CORNERS[(k + shift) % 5], to: CORNERS[(k + shift + 1) % 5], p: morph, color: tint });
   return (
     <AbsoluteFill style={{ background: grow < 1 ? before.color : color, colorScheme: grow < 1 ? before.scheme : scheme, overflow: 'hidden' }}>

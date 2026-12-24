@@ -2,6 +2,7 @@
 // FESTIVITÀ NAZIONALI DI OGNI PAESE
 // Solo calcoli, niente pagina: la usa plan.js (holidays), che sceglie il paese con setCountry().
 // ============================================================
+import { DAY_MS, keyAt } from './dates.js';
 
 // Calcola la data di Pasqua di un anno (algoritmo di Meeus/Jones/Butcher).
 // È una formula astronomica standard: non serve capirla, basta sapere che
@@ -36,7 +37,7 @@ export const COUNTRIES = {
   IT: { rules: ['01-01', '01-06', 'E+1', '04-25', '05-01', '06-02', '08-15', '10-04@2026', '11-01', '12-08', '12-25', '12-26'] },
   // US: le sei festività che quasi tutte le aziende private danno libere (Capodanno, Memorial Day, 4 luglio, Labor Day,
   // Thanksgiving, Natale); le altre federali (MLK, Presidents' Day, Juneteenth, Columbus, Veterans) molte aziende le lavorano.
-  // (i festivi non si possono cliccare: chi li ha liberi li segna come ferie)
+  // (chi ha libere anche quelle le segna come ferie)
   US: { obs: 'us', rules: ['01-01', '05:-1:1', '07-04', '09:1:1', '11:4:4', '12-25'] },
   GB: { obs: 'uk', rules: ['01-01', 'E-2', 'E+1', '05:1:1', '05:-1:1', '08:-1:1', '12-25', '12-26'] },
   DE: { rules: ['01-01', 'E-2', 'E+1', '05-01', 'E+39', 'E+50', '10-03', '12-25', '12-26'] },
@@ -48,12 +49,12 @@ export const COUNTRIES = {
   GR: { rules: ['01-01', '01-06', 'O-48', '03-25', 'O-2', 'O+1', '05-01', '08-15', '10-28', '12-25', '12-26'] },
 };
 
-// Le date di un anno secondo le regole, come millisecondi UTC (Date.UTC gestisce da solo i cambi di mese)
+// Le date di un anno secondo le regole, come coppie [millisecondi UTC, regola] (Date.UTC gestisce da solo i cambi di mese)
 function dates(y, rules) {
   const [em, ed] = easter(y);
-  return rules.flatMap(r => {
+  const of = r => {
     if (r[0] === 'E') return [Date.UTC(y, em, ed + +r.slice(1))];
-    if (r[0] === 'O') return [orthodoxEaster(y) + +r.slice(1) * 864e5];
+    if (r[0] === 'O') return [orthodoxEaster(y) + r.slice(1) * DAY_MS];
     if (r.includes(':')) {
       const [m, n, g] = r.split(':').map(Number);
       if (n > 0) { const f = new Date(Date.UTC(y, m - 1, 1)).getUTCDay(); return [Date.UTC(y, m - 1, 1 + (g - f + 7) % 7 + 7 * (n - 1))]; }
@@ -62,31 +63,32 @@ function dates(y, rules) {
     }
     const [md, from] = r.split('@'), [m, d] = md.split('-').map(Number);
     return from && y < +from ? [] : [Date.UTC(y, m - 1, d)];
-  });
+  };
+  return rules.flatMap(r => of(r).map(t => [t, r.split('@')[0]]));
 }
 
-// Restituisce l'insieme (Set) delle festività di un anno per il paese c, come chiavi "AAAA-MM-GG"
-// ('none' o paese sconosciuto = nessuna). Memorizzato in cache: ogni anno e paese si calcola una volta sola.
+// Festività di un anno per il paese c, come Map "AAAA-MM-GG" → regola da cui viene (es. '2026-04-06' → 'E+1').
+// 'none' o paese sconosciuto = nessuna. Memorizzate in cache: ogni anno e paese si calcola una volta sola.
 const cache = {};
 export function holidaysOf(y, c) {
   const key = c + y, rules = COUNTRIES[c]?.rules;
   if (cache[key]) return cache[key];
-  if (!rules) return cache[key] = new Set();
-  const day = t => new Date(t).getUTCDay(), DAY = 864e5, out = new Set();
-  const add = t => out.add(new Date(t).toISOString().slice(0, 10));
+  if (!rules) return cache[key] = new Map();
+  const day = t => new Date(t).getUTCDay(), out = new Map();
+  const add = (t, r) => { if (!out.has(keyAt(t))) out.set(keyAt(t), r); };
   if (COUNTRIES[c].obs === 'us') {
     // Anche l'anno dopo: il 1° gennaio di sabato si festeggia il 31 dicembre di quest'anno
-    [...dates(y, rules), ...dates(y + 1, rules)].forEach(t => add(day(t) === 6 ? t - DAY : day(t) === 0 ? t + DAY : t));
+    [...dates(y, rules), ...dates(y + 1, rules)].forEach(([t, r]) => add(day(t) === 6 ? t - DAY_MS : day(t) === 0 ? t + DAY_MS : t, r));
   } else {
-    const all = dates(y, rules).sort((a, b) => a - b);
-    all.forEach(add);
+    const all = dates(y, rules).sort((a, b) => a[0] - b[0]);
+    all.forEach(([t, r]) => add(t, r));
     // 'uk': in ordine di data, ogni festa nel weekend passa al primo feriale non già festivo
     // (Natale sabato → lunedì 27, Santo Stefano domenica → martedì 28)
-    if (COUNTRIES[c].obs === 'uk') all.filter(t => day(t) % 6 === 0).forEach(t => {
-      while (day(t) % 6 === 0 || out.has(new Date(t).toISOString().slice(0, 10))) t += DAY;
-      add(t);
+    if (COUNTRIES[c].obs === 'uk') all.filter(([t]) => day(t) % 6 === 0).forEach(([t, r]) => {
+      while (day(t) % 6 === 0 || out.has(keyAt(t))) t += DAY_MS;
+      add(t, r);
     });
   }
   // Solo le date di quest'anno (la regola 'us' ne calcola anche dell'anno dopo)
-  return cache[key] = new Set([...out].filter(k => k.startsWith(y + '-')));
+  return cache[key] = new Map([...out].filter(([k]) => k.startsWith(y + '-')));
 }

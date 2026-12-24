@@ -4,9 +4,11 @@
 //   site                    indirizzo della pagina (http://127.0.0.1:8765/)
 //   cdp(metodo, parametri)  comando DevTools → risultato (es. 'Page.navigate', 'Page.captureScreenshot')
 //   js(espressione)         esegue JavaScript nella pagina e ne dà il valore; se la pagina lancia un errore, lo rilancia qui
+//   click(selettore, ms)    preme il primo elemento trovato e aspetta (0 = non aspetta)
 //   onEvent(fn)             fn riceve ogni evento DevTools (es. Runtime.consoleAPICalled, dopo Runtime.enable)
 //   profile                 cartella del profilo temporaneo (dentro il sandbox del flatpak: lì Chromium può scrivere)
 //   close()                 chiude Chromium e il server e cancella il profilo
+// Le pagine vedono una data finta, sabato 10/10/2026: prove e immagini non cambiano da un giorno all'altro.
 // Nessuna dipendenza: WebSocket e fetch sono quelli di Node.
 import { spawn } from 'node:child_process';
 import { rmSync } from 'node:fs';
@@ -18,6 +20,10 @@ export const sleep = ms => new Promise(r => setTimeout(r, ms));
 // Aspetta che un indirizzo risponda con JSON, al massimo un minuto: sulle macchine di GitHub Chrome parte di solito
 // in una decina di secondi, a volte di più (con 15 secondi il test è fallito il 24/12/2026)
 const until = async url => { for (let i = 0; i < 240; i++) { try { return await (await fetch(url)).json(); } catch { await sleep(250); } } throw new Error('non risponde: ' + url); };
+
+// Data finta, messa in ogni pagina prima dei suoi script; dalla pagina si sposta con setNow(anno, mese da 0, giorno, ora)
+const FAKE_DATE = `{const R=Date;let T=new R(2026,9,10,10).getTime(); window.setNow=(...a)=>{T=new R(...a).getTime()};
+  class D extends R{constructor(...a){a.length?super(...a):super(T)} static now(){return T}} Date=D;}`;
 
 export async function launch() {
   const HTTP = 8765, DEVTOOLS = 9333, site = `http://127.0.0.1:${HTTP}/`;
@@ -44,6 +50,9 @@ export async function launch() {
     if (r.exceptionDetails) throw new Error('nella pagina: ' + (r.exceptionDetails.exception?.description || r.exceptionDetails.text));
     return r.result.value;
   };
+  const click = async (sel, ms = 0) => { await js(`document.querySelector(${JSON.stringify(sel)}).click()`); await sleep(ms); };
+  await cdp('Page.enable');
+  await cdp('Page.addScriptToEvaluateOnNewDocument', { source: FAKE_DATE });
   const close = async () => {
     // chiude solo questo Chromium (via DevTools) e il server, poi cancella il profilo temporaneo
     const b = new WebSocket(browser.webSocketDebuggerUrl);
@@ -53,5 +62,5 @@ export async function launch() {
     await sleep(1000);
     rmSync(profile, { recursive: true, force: true });
   };
-  return { site, cdp, js, onEvent: f => listeners.push(f), profile, close };
+  return { site, cdp, js, click, onEvent: f => listeners.push(f), profile, close };
 }

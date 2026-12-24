@@ -44,7 +44,7 @@
 <script>
   // icona a tratto 16×16 (frecce, ricarica, finestra)
   const icon = (d, size = 16) => `<svg width="${size}" height="${size}" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="${d}"/></svg>`;
-  // Disegna la cornice attorno all'immagine e aspetta che sia caricata
+  // Telefono: schermata, tasti sul lato, foro e barra di stato. Sotto, la finestra del browser
   const phone = (theme, img) => `<div class="phone ${theme}"><div class="screen">${img}</div><div class="btn" style="top:170px;height:64px"></div><div class="btn" style="top:260px;height:112px"></div>
       <div class="hole"></div><div class="status"><span>10:00</span>
       <span class="right"><svg width="16" height="14" viewBox="0 0 16 14" fill="currentColor"><path d="M1 12h2v-2H1zM5 12h2V8H5zM9 12h2V5H9zM13 12h2V2h-2z"/></svg>
