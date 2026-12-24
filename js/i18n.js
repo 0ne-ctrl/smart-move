@@ -41,7 +41,6 @@ const EN = {
   tLook: 'Look and sounds',
   theme: 'Dark theme',
   sound: 'Sounds',
-  glass: 'Glass effects',
   lgBtn: 'Key',
   tData: 'Your data',
   dataHelp: `Your data is saved only in this browser: the page sends nothing to anyone. On iPhone, Safari deletes it after 7 days without visits:

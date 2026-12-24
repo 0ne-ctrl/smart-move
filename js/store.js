@@ -9,7 +9,7 @@ import { COUNTRIES } from './holidays.js';
 // PREFERENZE NEL BROWSER (localStorage)
 // ============================================================
 // Nome con cui i dati vengono salvati nel browser. Le preferenze che non fanno parte del piano
-// (lingua, tema, suoni, vetro, legenda, tutorial visto, testi .ics) stanno accanto: "smartmove.v1.lang" ecc.
+// (lingua, tema, suoni, legenda, tutorial visto, testi .ics) stanno accanto: "smartmove.v1.lang" ecc.
 export const KEY = 'smartmove.v1';
 const keyOf = name => name ? `${KEY}.${name}` : KEY;
 // try/catch in un posto solo: in navigazione privata, o con i dati del sito bloccati, localStorage può dare errore.

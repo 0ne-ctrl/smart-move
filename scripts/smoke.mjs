@@ -1,6 +1,6 @@
 // Prova dell'app in Chromium headless (scripts/chromium.mjs): i flussi che selfTest() non copre perché stanno in js/app.js
 // e hanno bisogno della pagina: onboarding con anteprima, menu del giorno, annulla (pulsante e Ctrl+Z), giorno fisso con
-// eccezione, export .ics e .json, lingua e paese, frecce della tastiera, anno e mesi passati, effetti vetro (lente, copia tradotta, interruttore, Reset tutto), un file importato ostile
+// eccezione, export .ics e .json, lingua e paese, frecce della tastiera, anno e mesi passati, aspetto dei comandi, Reset tutto, un file importato ostile
 // (chiavi e valori non validi), service worker. Fallisce anche se la pagina scrive errori o "Assertion failed" in console
 // o apre un alert.
 // Uso, dalla cartella del progetto: node scripts/smoke.mjs → una riga PASS/FAIL per controllo; esce con codice 1 se qualcosa fallisce.
@@ -36,7 +36,7 @@ try {
     window.alert=m=>console.error('alert: '+m); window.confirm=()=>true;}` });
   // Prima apertura: nessun dato salvato, tranne lingua, paese e suoni, per non dipendere dal browser
   await cdp('Page.navigate', { url: site }); await sleep(500);
-  await js(`localStorage.clear(); localStorage.setItem('smartmove.v1', '{"country":"IT"}'); localStorage.setItem('smartmove.v1.lang', 'it'); localStorage.setItem('smartmove.v1.sound', '0'); localStorage.setItem('smartmove.v1.glass', '1'); location.reload()`);
+  await js(`localStorage.clear(); localStorage.setItem('smartmove.v1', '{"country":"IT"}'); localStorage.setItem('smartmove.v1.lang', 'it'); localStorage.setItem('smartmove.v1.sound', '0'); location.reload()`);
   await sleep(2000);
 
   // la legenda alla prima visita parte aperta (coi nomi)
@@ -207,37 +207,16 @@ try {
   await js(`document.querySelector('#grid [data-reset="2027-01"]').click()`); await go(2026, 9, 10, 10);
   await js(`document.getElementById('year').textContent === '2027' && document.getElementById('prev').click()`); await sleep(300);
 
-  // EFFETTI VETRO (accesi all'inizio): su Chromium la lente piega lo sfondo; la pillola dello schema ha la copia delle scritte,
-  // anche dopo il cambio di lingua; l'interruttore li spegne tutti (anche le sfocature) e la scelta resta salvata
-  check('vetro: lente sullo sfondo della legenda', await js(`document.documentElement.dataset.lens === 'backdrop' && getComputedStyle(document.querySelector('body > .legend')).backdropFilter.includes('url(')`));
-  // aprendo e chiudendo la legenda le lenti non si accumulano, e a misura ferma la lente c'è
-  const nLens = () => js(`document.querySelectorAll('filter').length`), lens0 = await nLens();
-  for (let i = 0; i < 6; i++) { await js(`document.getElementById('legend').click()`); await sleep(700); }
-  check('vetro: le lenti non si accumulano', await nLens() <= lens0 + 2 && (await js(`document.getElementById('legend').style.getPropertyValue('--lens')`)).startsWith('url('), [lens0, await nLens()]);
-  // anche su touch (telefono) la lente sullo sfondo c'è
-  await cdp('Emulation.setTouchEmulationEnabled', { enabled: true }); await sleep(100);
-  check('vetro: lente sullo sfondo anche su touch', (await js(`getComputedStyle(document.querySelector('body > .legend')).backdropFilter`)).includes('url('));
-  await cdp('Emulation.setTouchEmulationEnabled', { enabled: false });
-  // la pillola piega le scritte solo mentre scivola: ferma niente filtro
-  const pillFilter = `getComputedStyle(document.querySelector('.seg .lens .bend')).filter`;
-  check('vetro: pillola ferma senza piega', (await js(`document.querySelector('.seg .lens .bend').style.getPropertyValue('--pill-lens')`)).startsWith('url(') && await js(pillFilter) === 'none');
-  check('vetro: riflesso disegnato sul bordo dei mesi', (await js(`getComputedStyle(document.querySelector('#grid .month')).borderImageSource`)).startsWith('url("data:image/png'));
-  await js(`document.querySelector('.seg [value="weekend"]').click()`); await sleep(100);
-  const moving = await js(pillFilter);
-  await sleep(1000);
-  check('inverti settimane sparisce con "vicino al weekend"', await js(`document.getElementById('flip').hidden && getComputedStyle(document.getElementById('flip')).display === 'none'`));
-  check('vetro: piega solo durante la corsa', moving.includes('url(') && await js(pillFilter) === 'none', moving);
-  await js(`document.querySelector('.seg [value="alterni"]').click()`); await sleep(1000);
-  check('inverti settimane ricompare con "giorni alterni"', await js(`!document.getElementById('flip').hidden && getComputedStyle(document.getElementById('flip')).display === 'flex'`));
-  const segTexts = `[...document.querySelectorAll('.seg label > span')].map(s => s.textContent).join() + ' = ' + [...document.querySelectorAll('.seg .lens .ink [data-i18n]')].map(s => s.textContent).join()`;
-  await select('lang', 'en'); await sleep(300);
-  const segEn = await js(segTexts);
-  check('vetro: copia delle scritte tradotta', segEn.split(' = ')[0] === segEn.split(' = ')[1] && segEn.includes('weekend'), segEn);
-  await select('lang', 'it'); await sleep(300);
-  await js(`document.getElementById('glass').click()`); await sleep(200);
-  check('vetro spento: niente lente né sfocatura', await js(`document.documentElement.dataset.glass === 'off' && document.getElementById('glass').getAttribute('aria-pressed') === 'false'
-    && getComputedStyle(document.querySelector('body > .legend')).backdropFilter === 'none' && getComputedStyle(document.querySelector('.seg .lens')).display === 'none'
-    && localStorage.getItem('smartmove.v1.glass') === '0'`));
+  // SCHEMA E "INVERTI SETTIMANE": il segmento scelto è pieno, l'altro no; "inverti settimane" c'è solo coi giorni alterni
+  const segBg = v => js(`getComputedStyle(document.querySelector('.seg label:has([value="${v}"])')).backgroundColor`);
+  const flipShown = () => js(`getComputedStyle(document.getElementById('flip')).display !== 'none'`);
+  const filled = await segBg('alterni');
+  check('schema: pieno solo il segmento scelto', filled !== await segBg('weekend'), filled);
+  await js(`document.querySelector('.seg [value="weekend"]').click()`); await sleep(600);
+  check('schema: il pieno passa all\'altro segmento', await segBg('weekend') === filled && await segBg('alterni') !== filled);
+  check('inverti settimane sparisce con "vicino al weekend"', !(await flipShown()));
+  await js(`document.querySelector('.seg [value="alterni"]').click()`); await sleep(600);
+  check('inverti settimane ricompare con "giorni alterni"', await flipShown());
 
   // ANNO E MESI PASSATI
   await js(`document.getElementById('next').click()`); await sleep(300);
@@ -264,16 +243,15 @@ try {
   // (clearBrowserCache: ricaricando subito, Chromium riuserebbe i file che ha in memoria senza passare dal service worker)
   await cdp('Network.enable'); await cdp('Network.clearBrowserCache'); await cdp('Page.reload'); await sleep(2000);
   check('service worker: copia aggiornata ricaricando', await js(`caches.open('smart-move').then(c => c.match('js/plan.js')).then(r => r.text()).then(t => t.includes('planMonth'))`));
-  // COMPONENTI: niente blu pieno; nelle finestre l'azione principale è vetro col testo blu, "Annulla" e "No" col testo normale
-  const cs = (sel, p) => js(`getComputedStyle(document.querySelector('${sel}'))['${p}']`);
-  const glassBg = await cs('#icsDlg button[value=""]', 'backgroundColor');
-  check('pulsanti: tutti di vetro, il principale col testo blu', await cs('#icsDlg button[value="ok"]', 'backgroundColor') === glassBg
-    && await cs('#car button[value="si"]', 'backgroundColor') === glassBg
-    && await cs('#icsDlg button[value="ok"]', 'color') !== await cs('#icsDlg button[value=""]', 'color'), glassBg);
-  check('vetro: resta spento dopo il ricaricamento', await js(`document.documentElement.dataset.glass`) === 'off');
-  // RESET TUTTO: cancella i dati e riapre l'onboarding, ma non la scelta sugli effetti vetro
+  // PULSANTI: nelle finestre l'azione principale è piena, "Annulla" e "No" sono solo testo
+  const bg = sel => js(`getComputedStyle(document.querySelector('${sel}')).backgroundColor`);
+  const main = await bg('#icsDlg button[value="ok"]'), none = 'rgba(0, 0, 0, 0)';
+  check('pulsanti: pieno il principale, di testo gli altri', main !== none && await bg('#car button[value="si"]') === main
+    && await bg('#icsDlg button[value=""]') === none && await bg('#car button[value="no"]') === none, main);
+  check('font caricato', await js(`document.fonts.check('16px "Google Sans Flex"') && [...document.fonts].some(f => f.status === 'loaded')`));
+  // RESET TUTTO: cancella i dati e riapre l'onboarding, ma non la scelta del tema
   await js(`document.getElementById('resetAll').click()`); await sleep(2000);
-  check('reset tutto: onboarding riaperto, vetro ancora spento', await js(`document.getElementById('onboard').open && document.documentElement.dataset.glass === 'off'`));
+  check('reset tutto: onboarding riaperto, tema ancora scelto', await js(`document.getElementById('onboard').open`) && await js(`document.documentElement.dataset.theme`) === theme);
 } catch (e) { console.log('ERRORE', e.message); failed++; }
 finally {
   check('nessun errore in console', !logs.length, logs.length ? logs : undefined);

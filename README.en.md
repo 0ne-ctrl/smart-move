@@ -84,4 +84,4 @@ The same tests run on GitHub on every pull request (`.github/workflows/test.yml`
 
 Code comments are in Italian.
 
-Code under the [MIT](LICENSE) license. Font [Titillium Web](https://fonts.google.com/specimen/Titillium+Web), SIL OFL license (`fonts/OFL.txt`).
+Code under the [MIT](LICENSE) license. Font [Google Sans Flex](https://fonts.google.com/specimen/Google+Sans+Flex), SIL OFL license (`fonts/OFL.txt`).

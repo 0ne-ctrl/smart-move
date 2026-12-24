@@ -8,8 +8,7 @@
 //   calendar.js   disegno dei mesi (render)       day-menu.js   click e tastiera sui giorni, menu del giorno
 //   legend.js     legenda in basso                files.js      Esporta/Importa e calendario .ics
 //   ferie.js      ferie da un intervallo di date  onboarding.js prima apertura
-//   settings.js   impostazioni                    glass.js      effetti vetro
-//   test.js       autoverifica (solo in locale)
+//   settings.js   impostazioni                    test.js       autoverifica (solo in locale)
 // ============================================================
 import { store, prefs, KEY } from './store.js';
 import { L, startLang, browserCountry, setLang, showLang } from './lang.js';
@@ -21,7 +20,6 @@ import { initFiles } from './files.js';
 import { initFerie } from './ferie.js';
 import { initOnboarding, openOnboardingIfFirst } from './onboarding.js';
 import { initSettings } from './settings.js';
-import { glassUp } from './glass.js';
 
 // Autoverifica (test.js) solo in locale, mentre si lavora al sito: ai visitatori rallenterebbe l'apertura (circa 0,3 s su un
 // telefono lento). Prima di tutto il resto: usa i limiti predefiniti 10/3, prima che si carichino quelli salvati
@@ -46,7 +44,6 @@ startSound();
 // MODULI DELL'INTERFACCIA
 // ============================================================
 initSettings();
-glassUp(); // riflessi e lenti (js/glass.js), solo a effetti accesi
 initLegend();
 initDayMenu();
 initFiles();
@@ -75,11 +72,8 @@ document.getElementById('flip').addEventListener('click', () => { store.toggleFl
 
 // Schema in alto (due segmenti): giorni alterni o vicino al weekend.
 // Le schede del passo 2 dell'onboarding (omode) fanno la stessa cosa; render() le tiene allineate.
-// .moving sullo schema per la durata della corsa della pillola (.9s in style.css): solo allora la lente degli effetti vetro piega le scritte
-const seg = document.querySelector('header .seg'); let segT;
 document.querySelectorAll('[name="mode"], [name="omode"]').forEach(r => r.addEventListener('change', () => {
   store.setMode(r.value); render(); play('switch');
-  seg.classList.add('moving'); clearTimeout(segT); segT = setTimeout(() => seg.classList.remove('moving'), 900);
 }));
 
 // Frecce per cambiare anno, e mesi passati dell'anno in corso (compaiono sotto il pulsante, prima del mese corrente)
