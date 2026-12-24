@@ -1,26 +1,27 @@
 // SCENA 3 (battute 5–14): la demo. Un solo calendario, sempre nello stesso punto, per cinque momenti di 2 battute:
-//   A) i limiti si scelgono con −/+ (come nell'onboarding), poi gli smart cadono uno per ottavo, nell'ordine di planMonth
-//   B) un click segna martedì 13 come ferie e lo smart si sposta da solo sul 27
+//   A) i limiti si scelgono con −/+ (come nell'onboarding), poi gli smart cadono uno per ottavo, dal primo all'ultimo del mese
+//   B) un click segna martedì 13 come ferie e gli altri smart si risistemano da soli
 //   C) il segmento passa a "Vicino al weekend" e il mese si ripianifica a ondata
-//   D) click sul 19 → "Ufficio ogni lunedì": i lunedì diventano ufficio fissato e gli smart vanno su gio-ven
+//   D) click sul 19 → "Ufficio ogni lunedì": i lunedì diventano ufficio fissato e gli smart vanno a fine settimana
 //   E) l'icona calendario apre l'export, "Scarica", e smart e ferie atterrano come eventi in una vista calendario
 // Cambiano solo le scritte sopra, con un colpo sul primo battito di ogni momento.
 import { Audio } from '@remotion/media';
 import { AbsoluteFill, Easing, interpolate, spring, staticFile, useCurrentFrame, useVideoConfig } from 'remotion';
 import { Calendar } from '../Calendar';
 import { useT } from '../i18n';
-import { monthPlan, pickOrder, QUOTA, withWeekly } from '../plan';
-import { Cursor, Menu } from '../Pointer';
-import { C, Count, FONT, glassBtn, SegIcon } from '../theme';
+import { monthPlan, QUOTA, withWeekly } from '../plan';
+import { Cursor, Menu, menuRow } from '../Pointer';
+import { C, FONT, K, R, ROUND, SHADOW } from '../theme';
+import { Button, Count, pressed, Schemes, SIGN } from '../ui';
 import { BAR, BEAT, punch } from '../timing';
 
 const clamp = { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' } as const;
-const DAY = '2026-10-13', MOVED = '2026-10-27', FERIE = { [DAY]: 'ferie' as const };
+const DAY = '2026-10-13', FERIE = { [DAY]: 'ferie' as const };
 // I quattro piani mostrati, calcolati con la vera logica dell'app
-const alterni = monthPlan(2026, 9), order = pickOrder(2026, 9);
+const alterni = monthPlan(2026, 9), order = alterni.filter(x => x.state === 'smart-auto').map(x => x.key);
 const conFerie = monthPlan(2026, 9, FERIE), weekend = monthPlan(2026, 9, FERIE, 'weekend');
-// D: ogni lunedì in ufficio (1 = lunedì, come wd nell'app); E: gli stessi giorni senza segni, per la vista calendario
-const MON = '2026-10-19', fisso = monthPlan(2026, 9, withWeekly(FERIE, [1], 2026), 'weekend');
+// D: ogni lunedì di ottobre in ufficio (1 = lunedì, come wd nell'app); E: gli stessi giorni senza segni, per la vista calendario
+const MON = '2026-10-19', fisso = monthPlan(2026, 9, withWeekly(FERIE, { '2026-10': [1] }, 2026), 'weekend');
 const plain = fisso.map(x => ({ ...x, state: x.state === 'weekend' ? x.state : 'auto' as const }));
 const events = fisso.filter(x => x.state.startsWith('smart') || x.state === 'ferie');
 const row = (key: string) => Math.floor((3 + +key.slice(8) - 1) / 7); // riga della griglia (ottobre 2026 parte di giovedì)
@@ -37,7 +38,12 @@ const CLICK5 = E + BEAT, CLICK6 = E + 3 * BEAT; // click sull'icona calendario, 
 const SWAP = E + BAR;                          // battuta 14: il calendario diventa vista calendario
 const LAND = SWAP + BEAT / 2;                  // gli eventi atterrano una riga per ottavo
 const ROWS = [0, 1, 2, 3, 4];
-const SEG = 460; // larghezza di un segmento dello schema: la scritta più lunga con l'icona e ~30px per lato
+const SEG = 460, SEG_H = 120; // un segmento dello schema: ci sta la scritta più lunga con l'icona e ~30px per lato
+
+// Comparsa dei comandi sotto il calendario, centrati: salgono di poco mentre si accendono
+const rise = (frame: number): React.CSSProperties => ({
+  opacity: interpolate(frame, [0, 6], [0, 1], clamp), translate: `-50% ${interpolate(frame, [0, 8], [40, 0], clamp)}px`,
+});
 
 // Titolo e sottotitolo di un momento: le parole entrano a colpi, all'uscita salgono e spariscono
 const Caption: React.FC<{ frame: number; from: number; to: number; i: number }> = ({ frame, from, to, i: n }) => {
@@ -45,13 +51,13 @@ const Caption: React.FC<{ frame: number; from: number; to: number; i: number }> 
   if (frame < from || frame >= to) return null;
   const out = interpolate(frame, [to - 7, to], [0, 1], clamp);
   return (
-    <div style={{ position: 'absolute', top: 210, left: 80, right: 80, textAlign: 'center', opacity: 1 - out, translate: `0px ${-50 * out}px` }}>
-      <div style={{ fontSize: 100, fontWeight: 700, lineHeight: 1.05, letterSpacing: '-0.02em' }}>
+    <div style={{ position: 'absolute', top: 210, left: 40, right: 40, textAlign: 'center', whiteSpace: 'nowrap', opacity: 1 - out, translate: `0px ${-50 * out}px` }}>
+      <div style={{ fontSize: 100, fontWeight: 700, lineHeight: 1.05, letterSpacing: '-0.02em', ...ROUND }}>
         {title.split(' ').map((w, i) => (
-          <span key={i} style={{ display: 'inline-block', marginRight: '0.25em', ...punch(frame, from + i * 3, 1.6) }}>{w}</span>
+          <span key={i} style={{ display: 'inline-block', margin: '0 0.125em', ...punch(frame, from + i * 3, 1.6) }}>{w}</span>
         ))}
       </div>
-      <div style={{ fontSize: 50, fontWeight: 600, color: C.muted, marginTop: 18,
+      <div style={{ fontSize: 48, fontWeight: 500, color: C.muted, marginTop: 18,
         opacity: interpolate(frame, [from + 10, from + 16], [0, 1], clamp),
         translate: `0px ${interpolate(frame, [from + 10, from + 18], [24, 0], { ...clamp, easing: Easing.out(Easing.cubic) })}px` }}>{sub}</div>
     </div>
@@ -71,7 +77,7 @@ export const DemoScene: React.FC = () => {
     label = <Count n={order.filter((_, i) => frame >= PICK0 + i * PICK).length} q={QUOTA} size={30} />;
   } else if (frame < CC) {
     days = conFerie; prevDays = alterni;
-    p = key => key === DAY ? sp(CLICK2 + 2, 14) : key === MOVED ? sp(CLICK2 + BEAT) : 1;
+    p = key => key === DAY ? sp(CLICK2 + 2, 14) : sp(CLICK2 + BEAT); // prima le ferie, poi gli smart che cambiano
     label = <Count n={QUOTA} q={QUOTA} ferie={frame < CLICK2 ? 0 : 1} size={30} />;
   } else if (frame < D) {
     days = weekend; prevDays = conFerie;
@@ -92,19 +98,18 @@ export const DemoScene: React.FC = () => {
   const enter = sp(0, 200), leave = interpolate(frame, [LEN - 8, LEN], [0, 1], { ...clamp, easing: Easing.in(Easing.quad) });
   const push = interpolate(frame, [B, CLICK1, CLICK2 + BEAT, CC, D, CLICK3, CLICK4 + BEAT, E], [1, 1.08, 1.08, 1, 1, 1.08, 1.08, 1],
     { ...clamp, easing: Easing.inOut(Easing.cubic) });
-  const knob = sp(SWITCH, 16);
   // Finestra dell'export: si apre dopo il click sull'icona, si chiude dopo "Scarica" (come Menu)
   const dlg = sp(CLICK5 + 2, 18) * interpolate(frame, [CLICK6 + 3, CLICK6 + 10], [1, 0], clamp);
   // Overlay sui giorni: menu e cursore in B e D, etichette degli eventi in E
   const overlay: Record<string, React.ReactNode> =
-    frame >= B && frame < CC ? { [DAY]: <><Menu frame={frame} c1={CLICK1} c2={CLICK2} weekday={t.tuesday} /><Cursor frame={frame} c1={CLICK1} c2={CLICK2} /></> }
-    : frame >= D && frame < E ? { [MON]: <><Menu frame={frame} c1={CLICK3} c2={CLICK4} weekday={t.monday} pick={t.weekly(t.monday)} left />
-        <Cursor frame={frame} c1={CLICK3} c2={CLICK4} b={[150, -212]} /></> }
+    frame >= B && frame < CC ? { [DAY]: <><Menu frame={frame} c1={CLICK1} c2={CLICK2} weekday={t.tuesday} pick={3} /><Cursor frame={frame} c1={CLICK1} c2={CLICK2} b={[110, menuRow(3)]} /></> }
+    : frame >= D && frame < E ? { [MON]: <><Menu frame={frame} c1={CLICK3} c2={CLICK4} weekday={t.monday} pick={4} />
+        <Cursor frame={frame} c1={CLICK3} c2={CLICK4} b={[250, menuRow(4)]} /></> }
     : frame >= SWAP ? Object.fromEntries(events.map(x => [x.key, <Chip key={x.key} ferie={x.state === 'ferie'} p={sp(LAND + row(x.key) * PICK, 14)} />]))
     : {};
 
   return (
-    <AbsoluteFill style={{ fontFamily: FONT, color: C.text }}>
+    <AbsoluteFill style={{ fontFamily: FONT, color: C.text, colorScheme: 'light' }}>
       {/* Suoni: un pop per smart (scala che sale), clic, evidenziatore, interruttore, fruscio d'uscita */}
       {order.map((_, i) => <Audio key={i} name={`Pop smart ${i + 1}`} from={PICK0 + i * PICK} src={staticFile(`sfx/pop-${i}.wav`)} volume={0.4} />)}
       {/* il secondo "+" non ha clic: cade insieme al primo pop */}
@@ -137,38 +142,30 @@ export const DemoScene: React.FC = () => {
           <Calendar y={2026} m={9} days={days} prevDays={prevDays} p={p} label={label} overlay={overlay} />
         </div>
 
-        {/* A: i due limiti dell'onboarding, con −/+ (solo nel primo momento) */}
-        {frame < B && <div style={{ position: 'absolute', top: 1480, left: 130, width: 820, padding: '20px 36px', borderRadius: 63,
-          background: C.panel, border: `2px solid ${C.glassEdge}`, boxShadow: '0 40px 90px -20px rgb(0 0 0 / .6)', ...punch(frame, A, 1.3) }}>
-          <Stepper frame={frame} label={t.steppers[0]} from={9} at={PLUS1} />
-          <Stepper frame={frame} label={t.steppers[1]} from={2} at={PLUS2} />
+        {/* A: i due limiti dell'onboarding, con −/+ (solo nel primo momento): elenco a segmenti, angoli larghi solo agli estremi */}
+        {frame < B && <div style={{ position: 'absolute', top: 1480, left: 83, width: 914, display: 'grid', gap: 2 * K, ...punch(frame, A, 1.3) }}>
+          <Stepper frame={frame} label={t.steppers[0]} from={9} at={PLUS1} radius={`${R.xl}px ${R.xl}px ${R.xs}px ${R.xs}px`} />
+          <Stepper frame={frame} label={t.steppers[1]} from={2} at={PLUS2} radius={`${R.xs}px ${R.xs}px ${R.xl}px ${R.xl}px`} />
         </div>}
 
-        {/* Segmento dei due schemi, come .seg nell'app (solo nel terzo momento) */}
-        {frame < D && <div style={{ position: 'absolute', top: 1500, left: '50%', translate: `-50% ${interpolate(frame, [CC, CC + 8], [40, 0], clamp)}px`,
-          opacity: interpolate(frame, [CC, CC + 6], [0, 1], clamp), display: 'flex', padding: 6, borderRadius: 999,
-          ...glassBtn(), fontSize: 42, fontWeight: 400 }}>
-          <div style={{ position: 'absolute', top: 6, bottom: 6, left: 6, width: SEG, borderRadius: 999, background: C.tintBg,
-            boxShadow: `inset 0 0 0 2px ${C.tintEdge}, 0 3px 8px -3px rgb(0 0 0 / .35)`, translate: `${knob * SEG}px 0px` }} />
-          {t.seg.map((x, i) => (
-            <div key={x} style={{ position: 'relative', width: SEG, padding: '18px 0', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 16, whiteSpace: 'nowrap',
-              color: (i === 1) === knob > 0.5 ? C.tint : C.text }}><SegIcon week={i === 1} size={46} />{x}</div>
-          ))}
-        </div>}
+        {/* B e D: la legenda dell'app, coi segni che si vedono in quel momento */}
+        {frame >= B && frame < CC && <Legend frame={frame - B} states={['smart-auto', 'ferie']} />}
+        {frame >= D && frame < E && <Legend frame={frame - D} states={['smart-auto', 'office', 'ferie']} />}
+
+        {/* C: i due schemi, come .seg nell'app (solo nel terzo momento) */}
+        {frame >= CC && frame < D && <Schemes labels={t.seg} frame={frame} at={SWITCH} w={SEG} h={SEG_H} font={42}
+          style={{ position: 'absolute', top: 1500, left: '50%', ...rise(frame - CC) }} />}
 
         {/* E: icona calendario (la stessa di #ics nella barra dell'app), poi la finestra dell'export */}
         {frame >= E && <>
-          <div style={{ position: 'absolute', top: 1500, left: 470, ...punch(frame, E, 1.4) }}>
-            <div style={{ width: 140, height: 140, borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center',
-              ...glassBtn(frame >= CLICK5 - 1 && frame < CLICK5 + 12) }}>
-              <svg viewBox="0 0 16 16" width="72" height="72" fill="none" stroke={C.text} strokeWidth="1.5" strokeLinecap="round">
-                <rect x="2" y="3" width="12" height="11" rx="2" /><path d="M2 7h12M5.5 1.5v3M10.5 1.5v3" />
-              </svg>
-            </div>
-          </div>
-          {dlg > 0.01 && <ExportDialog open={dlg} pressed={frame >= CLICK6 - 1 && frame < CLICK6 + 10} />}
+          <Button kind="tonal" h={140} icon press={pressed(frame, CLICK5)} style={{ position: 'absolute', top: 1500, left: 470, ...punch(frame, E, 1.4) }}>
+            <svg viewBox="0 0 16 16" width="68" height="68" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round">
+              <rect x="2" y="3" width="12" height="11" rx="2" /><path d="M2 7h12M5.5 1.5v3M10.5 1.5v3" />
+            </svg>
+          </Button>
+          {dlg > 0.01 && <ExportDialog open={dlg} press={pressed(frame, CLICK6)} />}
           <div style={{ position: 'absolute', left: 540, top: 1570 }}>
-            <Cursor frame={frame} c1={CLICK5} c2={CLICK6} b={[212, -233]} />
+            <Cursor frame={frame} c1={CLICK5} c2={CLICK6} b={[290, -190]} />
           </div>
         </>}
       </AbsoluteFill>
@@ -176,58 +173,72 @@ export const DemoScene: React.FC = () => {
   );
 };
 
-// Finestra "Esporta in calendario" semplificata (#icsDlg): mese, testo degli smart e delle ferie, Annulla / Scarica.
-// Piena come il menu, non vetro, perché sta sopra il calendario.
-const ExportDialog: React.FC<{ open: number; pressed: boolean }> = ({ open, pressed }) => {
-  const t = useT();
-  const field = (label: string, value: string) => (
-    <div style={{ marginTop: 28 }}>
-      <div style={{ fontSize: 32, fontWeight: 600, color: C.muted, marginBottom: 8 }}>{label}</div>
-      <div style={{ fontSize: 42, padding: '12px 36px', borderRadius: 999, border: `2px solid ${C.btnEdge}`, background: C.btnGlass,
-        boxShadow: 'inset 0 2px 4px rgb(0 0 0 / .25)' }}>{value}</div>
-    </div>
-  );
+// Legenda, come la barra flottante in basso nell'app: segno e nome. frame parte da 0 quando compare
+type Known = keyof ReturnType<typeof useT>['legend'];
+const Legend: React.FC<{ frame: number; states: Known[] }> = ({ frame, states }) => {
+  const names = useT().legend;
   return (
-    <div style={{ position: 'absolute', top: 640, left: 160, width: 760, padding: 48, borderRadius: 63, background: C.panel,
-      border: `2px solid ${C.glassEdge}`, boxShadow: '0 40px 90px -20px rgb(0 0 0 / .7)', opacity: open, scale: String(interpolate(open, [0, 1], [0.9, 1])) }}>
-      <div style={{ fontSize: 58, fontWeight: 700 }}>{t.exportTitle}</div>
-      {t.fields.map(([label, value]) => <div key={label}>{field(label, value)}</div>)}
-      <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 20, marginTop: 40, fontSize: 42, fontWeight: 600 }}>
-        {/* secondario col testo normale, principale col testo blu: tutti e due di vetro */}
-        <div style={{ padding: '16px 44px', borderRadius: 999, ...glassBtn(), color: C.text, fontWeight: 400 }}>{t.cancel}</div>
-        <div style={{ padding: '16px 44px', borderRadius: 999, ...glassBtn(pressed), color: C.tint }}>{t.download}</div>
-      </div>
+    <div style={{ position: 'absolute', top: 1500, left: '50%', ...rise(frame), display: 'flex', alignItems: 'center', gap: 44, height: 120, padding: '0 50px',
+      borderRadius: 60, background: C.surfaceHigh, boxShadow: SHADOW.dialog, whiteSpace: 'nowrap', fontSize: 36 }}>
+      {states.map(s => (
+        <div key={s} style={{ display: 'flex', alignItems: 'center', gap: 18 }}><i style={{ width: 42, height: 42, flex: 'none', boxSizing: 'border-box', ...SIGN[s] }} />{names[s]}</div>
+      ))}
     </div>
   );
 };
 
-// Evento di un giorno intero nella vista calendario: etichetta in basso nella casella, cade dall'alto.
-// Il testo lungo si tronca con "…", come nei calendari veri.
-const Chip: React.FC<{ ferie: boolean; p: number }> = ({ ferie, p }) => {
+// Finestra "Esporta un mese" semplificata (#icsDlg): mese, testo degli smart e delle ferie, Annulla / Scarica.
+// Dietro, come nell'app, tutto si scurisce
+const ExportDialog: React.FC<{ open: number; press: number }> = ({ open, press }) => {
   const t = useT();
+  return (
+    <>
+      <AbsoluteFill style={{ background: 'rgb(0 0 0 / .4)', opacity: Math.min(1, open), scale: '1.2' /* copre anche i bordi durante l'uscita */ }} />
+      <div style={{ position: 'absolute', top: 640, left: 140, width: 800, padding: 60, borderRadius: R.xl, background: C.surfaceHigh, boxShadow: SHADOW.dialog,
+        opacity: Math.min(1, open), scale: String(interpolate(open, [0, 1], [0.92, 1])) }}>
+        <div style={{ fontSize: 66, fontWeight: 600, marginBottom: 36, ...ROUND }}>{t.exportTitle}</div>
+        {/* campi pieni: etichetta piccola, valore, linea in basso; il primo è una tendina */}
+        {t.fields.map(([label, value], i) => (
+          <div key={label} style={{ position: 'relative', marginTop: 8 * K, padding: '16px 40px 18px', borderRadius: `${R.sm}px ${R.sm}px 0 0`, background: C.surfaceHighest,
+            boxShadow: `inset 0 ${-K}px ${C.muted}` }}>
+            <div style={{ fontSize: 32, color: C.muted }}>{label}</div>
+            <div style={{ fontSize: 44 }}>{value}</div>
+            {i === 0 && <svg viewBox="0 0 16 16" width="52" height="52" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"
+              style={{ position: 'absolute', right: 34, top: 42 }}><path d="M4 6l4 4 4-4" /></svg>}
+          </div>
+        ))}
+        <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 * K, marginTop: 48, fontSize: 42 }}>
+          <Button kind="text" h={110}>{t.cancel}</Button>
+          <Button kind="filled" h={110} press={press}>{t.download}</Button>
+        </div>
+      </div>
+    </>
+  );
+};
+
+// Evento di un giorno intero nella vista calendario: etichetta in basso nella casella, cade dall'alto
+const Chip: React.FC<{ ferie: boolean; p: number }> = ({ ferie, p }) => {
+  const [, smartText, ferieText] = useT().fields.map(([, value]) => value);
   return p <= 0 ? null : (
-  <div style={{ position: 'absolute', left: 4, right: 4, bottom: 4, height: 30, lineHeight: '30px', padding: '0 6px', borderRadius: 8,
-    fontSize: 20, fontWeight: 700, textAlign: 'left', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis',
-    background: ferie ? C.ferie : C.smart, color: ferie ? C.ferieText : C.smartText,
-    opacity: Math.min(1, p * 2), translate: `0px ${interpolate(p, [0, 1], [-40, 0])}px` }}>
-    {ferie ? t.fields[2][1] : t.fields[1][1]}
-  </div>
+    <div style={{ position: 'absolute', left: 2, right: 2, bottom: -2, height: 34, lineHeight: '34px', borderRadius: R.xs,
+      fontSize: 24, fontWeight: 600, textAlign: 'center', whiteSpace: 'nowrap',
+      background: ferie ? C.ferie : C.primary, color: ferie ? C.onFerie : C.onPrimary,
+      opacity: Math.min(1, p * 2), translate: `0px ${interpolate(p, [0, 1], [-40, 0])}px` }}>
+      {ferie ? ferieText : smartText}
+    </div>
   );
 };
 
 // Una riga dei limiti, come .stepper nell'onboarding: etichetta, −, numero, +.
-// In "at" il + si accende e si preme, e il numero sale di uno con un colpo.
-const Stepper: React.FC<{ frame: number; label: string; from: number; at: number }> = ({ frame, label, from, at }) => {
-  // cerchi di vetro, come i −/+ dell'app: premuto si illumina (niente blu pieno)
-  const btn = (on: boolean): React.CSSProperties => ({ width: 84, height: 84, borderRadius: '50%', display: 'flex', alignItems: 'center',
-    justifyContent: 'center', fontSize: 52, ...glassBtn(on) });
+// In "at" il + si preme (cambia forma) e il numero sale di uno con un colpo.
+const Stepper: React.FC<{ frame: number; label: string; from: number; at: number; radius: string }> = ({ frame, label, from, at, radius }) => {
   const on = frame >= at;
   return (
-    <div style={{ display: 'flex', alignItems: 'center', gap: 20, padding: '12px 0', fontSize: 40, fontWeight: 600 }}>
-      <div style={{ marginRight: 'auto', color: C.muted }}>{label}</div>
-      <div style={btn(false)}>−</div>
-      <div style={{ width: 80, textAlign: 'center', fontSize: 64, fontWeight: 700, ...(on ? punch(frame, at, 1.6) : {}) }}>{on ? from + 1 : from}</div>
-      <div style={btn(frame >= at - 1 && frame < at + 10)}>+</div>
+    <div style={{ display: 'flex', alignItems: 'center', gap: 20, padding: '20px 40px', borderRadius: radius, background: C.surfaceHigh, fontSize: 42, fontWeight: 500 }}>
+      <div style={{ marginRight: 'auto' }}>{label}</div>
+      <Button kind="tonal" h={96} icon style={{ fontSize: 52 }}>−</Button>
+      <div style={{ width: 84, textAlign: 'center', fontSize: 66, fontWeight: 700, ...ROUND, ...(on ? punch(frame, at, 1.6) : {}) }}>{on ? from + 1 : from}</div>
+      <Button kind="tonal" h={96} icon press={pressed(frame, at)} style={{ fontSize: 52 }}>+</Button>
     </div>
   );
 };

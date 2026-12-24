@@ -2,7 +2,7 @@
 // poi intorno esplodono i dubbi (con i segni dell'app), tutto viene risucchiato e resta "Ci pensa".
 import { AbsoluteFill, Easing, interpolate, spring, useCurrentFrame, useVideoConfig } from 'remotion';
 import { useT } from '../i18n';
-import { C, FONT } from '../theme';
+import { C, FONT, ROUND } from '../theme';
 import { BAR, BEAT, punch } from '../timing';
 
 const clamp = { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' } as const;
@@ -15,16 +15,16 @@ type Kind = 'plain' | 'dash' | 'smart' | 'ferie' | 'holiday';
 const CHIPS: [Kind, number, number, number][] = [
   ['plain', 24, 10, -6], ['dash', 64, 17, 4], ['ferie', 20, 26, -3], ['smart', 76, 30, 5],
   ['plain', 28, 70, -5], ['holiday', 72, 75, 3], ['plain', 30, 84, 6], ['dash', 64, 91, -4],
-  ['plain', 78, 8, 3], ['dash', 18, 42, -8], ['ferie', 72, 52, 4], ['holiday', 22, 60, -4],
-  ['plain', 80, 64, 7], ['plain', 46, 4, -2], ['dash', 46, 96, 3], ['plain', 50, 47, 0],
+  ['plain', 78, 8, 3], ['dash', 18, 42, -8], ['ferie', 70, 58, 4], ['holiday', 22, 60, -4],
+  ['plain', 80, 67, 7], ['plain', 46, 4, -2], ['dash', 46, 96, 3], ['plain', 50, 47, 0],
 ];
 // Stile di ogni segno, come gli stati del calendario (a capsula, come le forme dell'app)
 const KIND: Record<Kind, React.CSSProperties> = {
   plain: { color: C.text },
-  dash: { background: C.smartAuto, border: `3px dashed ${C.smartAutoText}`, color: C.smartAutoText, padding: '6px 26px', borderRadius: 999 },
-  smart: { background: C.smart, color: C.smartText, fontWeight: 700, padding: '8px 28px', borderRadius: 999 },
-  ferie: { background: C.ferie, color: C.ferieText, padding: '2px 22px', borderRadius: 999 },
-  holiday: { background: C.holiday, color: C.holidayText, fontWeight: 700, padding: '8px 28px', borderRadius: 999 },
+  dash: { background: C.tonal, border: `3px dashed ${C.onTonal}`, color: C.onTonal, padding: '6px 28px', borderRadius: 999 },
+  smart: { background: C.primary, color: C.onPrimary, fontWeight: 700, padding: '8px 30px', borderRadius: 999 },
+  ferie: { background: C.ferie, color: C.onFerie, padding: '2px 26px', borderRadius: 999 },
+  holiday: { background: C.holiday, color: C.onHoliday, fontWeight: 700, padding: '8px 30px', borderRadius: 999 },
 };
 
 const SUCK = 3 * BAR, THINK = 3 * BAR + 2 * BEAT; // risucchio (battuta 3) e "Ci pensa" (terzo battito)
@@ -39,14 +39,14 @@ export const HookScene: React.FC = () => {
   // Battuta 3: tutto viene risucchiato al centro girando
   const suck = interpolate(frame, [SUCK, SUCK + 26], [0, 1], { ...clamp, easing: Easing.in(Easing.cubic) });
   return (
-    <AbsoluteFill style={{ fontFamily: FONT, color: C.text }}>
+    <AbsoluteFill style={{ fontFamily: FONT, color: C.text, colorScheme: 'dark' }}>
       <AbsoluteFill style={{ translate: shake, scale: String(1 - suck), rotate: `${-25 * suck}deg`, opacity: 1 - suck }}>
         {/* Domanda: si spegne quando arrivano i dubbi */}
         <AbsoluteFill style={{ alignItems: 'center', justifyContent: 'center', padding: '100px 80px',
           opacity: interpolate(frame, [BAR, BAR + 8], [1, 0.22], clamp), scale: String(interpolate(frame, [BAR, BAR + 8], [1, 0.92], clamp)) }}>
           {t.question.map((line, i) => (
-            <div key={i} style={{ fontSize: 150, fontWeight: 700, lineHeight: 1.02, letterSpacing: '-0.02em',
-              color: i === 3 ? C.print : C.text, ...punch(frame, i * BEAT) }}>{line}</div>
+            <div key={i} style={{ fontSize: 144, whiteSpace: 'nowrap', fontWeight: 700, lineHeight: 1.06, letterSpacing: '-0.02em',
+              color: i === 3 ? C.primary : C.text, ...ROUND, ...punch(frame, i * BEAT) }}>{line}</div>
           ))}
         </AbsoluteFill>
         {/* Dubbi a ottavi */}
@@ -55,13 +55,13 @@ export const HookScene: React.FC = () => {
           return (
             <div key={i} style={{ position: 'absolute', left: `${x}%`, top: `${y}%`, translate: '-50% -50%', rotate: `${rot}deg`,
               scale: String(s * (i === CHIPS.length - 1 ? 1.6 : 1)), opacity: frame >= at ? 1 : 0,
-              fontSize: 58, fontWeight: 600, whiteSpace: 'nowrap', ...KIND[kind] }}>{t.chips[i]}</div>
+              fontSize: 58, fontWeight: 500, whiteSpace: 'nowrap', ...KIND[kind] }}>{t.chips[i]}</div>
           );
         })}
       </AbsoluteFill>
       {/* Terzo battito della battuta 3: resta solo la risposta, poi silenzio fino al drop */}
       <AbsoluteFill style={{ alignItems: 'center', justifyContent: 'center' }}>
-        <div style={{ fontSize: 150, fontWeight: 700, letterSpacing: '-0.02em', ...punch(frame, THINK, 1.8) }}>{t.think}</div>
+        <div style={{ fontSize: 150, fontWeight: 700, letterSpacing: '-0.02em', ...ROUND, ...punch(frame, THINK, 1.8) }}>{t.think}</div>
       </AbsoluteFill>
     </AbsoluteFill>
   );

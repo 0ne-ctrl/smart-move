@@ -1,13 +1,13 @@
 import { Composition } from 'remotion';
-import { Promo } from './Promo';
+import { BACKGROUND, Promo } from './Promo';
 import { MonthScene } from './scenes/Month';
 import { LangContext, type Lang } from './i18n';
-import { Background } from './theme';
-import { END, MONTH, OUTRO } from './timing';
+import { Background } from '../../video/src/Background';
+import { BAR, END, MONTH, OUTRO } from './timing';
 
-// Solo il mese (ritmo → export) con gli aloni dello sfondo fermi, per la GIF orizzontale del README (docs/demo-wide*.gif)
+// Solo il mese (ritmo → export) con lo sfondo fermo, per la GIF orizzontale del README (docs/demo-wide*.gif)
 const MonthOnly: React.FC<{ lang: Lang }> = ({ lang }) => (
-  <LangContext.Provider value={lang}><Background still /><MonthScene /></LangContext.Provider>
+  <LangContext.Provider value={lang}><Background frame={MONTH + BAR} {...BACKGROUND} /><MonthScene /></LangContext.Provider>
 );
 
 // Promo v2: lo stesso componente in verticale (Reels, TikTok, Shorts) e in orizzontale (YouTube, README),

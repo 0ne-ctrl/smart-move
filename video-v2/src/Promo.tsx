@@ -10,26 +10,30 @@ import { YearScene } from './scenes/Year';
 import { MonthScene } from './scenes/Month';
 import { OutroScene } from './scenes/Outro';
 import { LangContext, type Lang } from './i18n';
-import { Background } from './theme';
-import { BAR, BEAT, DROP, END, lerp, MONTH, OUTRO, YEAR } from './timing';
+import { Background, type Section } from '../../video/src/Background';
+import { BAR, BEAT, DROP, END, MONTH, OUTRO, YEAR } from './timing';
 
-const HIT = END - BAR; // colpo finale
+// Fondo di ogni sezione: conteggio e anno al buio, sul drop esplode il blu, poi il mese è chiaro; il blu torna sul colpo finale.
+// Le forme negli angoli si trasformano ogni 2 battute, contate dal mese
+export const BACKGROUND = {
+  sections: [
+    { from: 0, tone: 'dark', wipe: 'cookie9' }, { from: DROP, tone: 'blue', wipe: 'softBurst' },
+    { from: MONTH, tone: 'light', wipe: 'cookie9' }, { from: END - BAR, tone: 'blue', wipe: 'sunny' },
+  ] satisfies Section[],
+  beat: BEAT, start: MONTH, step: 2 * BAR,
+};
 
 export const Promo: React.FC<{ lang: Lang }> = ({ lang }) => {
   const frame = useCurrentFrame();
-  // Gli aloni dello sfondo si accendono a ogni cassa, dal drop alla pausa e sul colpo finale
-  const pulse = (frame >= DROP && frame < OUTRO) || frame >= HIT ? Math.exp(-(frame % BEAT) / 5) : 0;
-  const flash = Math.max(...[DROP, HIT].map(t => (frame >= t ? lerp(frame, [t, t + 9], [0.32, 0]) : 0)));
   return (
     <LangContext.Provider value={lang}>
       <AbsoluteFill>
-        <Background pulse={pulse} />
+        <Background frame={frame} {...BACKGROUND} />
         <Audio name="Musica" src={staticFile('sfx/music.wav')} />
         <Sequence name="Conteggio" durationInFrames={YEAR}><CountScene /></Sequence>
         <Sequence name="Anno e drop" from={YEAR} durationInFrames={MONTH - YEAR}><YearScene /></Sequence>
         <Sequence name="Il mese" from={MONTH} durationInFrames={OUTRO - MONTH}><MonthScene /></Sequence>
         <Sequence name="Anno pianificato e chiusura" from={OUTRO} durationInFrames={END - OUTRO}><OutroScene /></Sequence>
-        <AbsoluteFill style={{ background: '#9cc8ff', mixBlendMode: 'screen', opacity: flash, pointerEvents: 'none' }} />
       </AbsoluteFill>
     </LangContext.Provider>
   );

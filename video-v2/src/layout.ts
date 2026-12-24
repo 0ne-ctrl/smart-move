@@ -23,8 +23,12 @@ export function useLayout() {
     month: portrait ? { x: W / 2, y: 1000 } : { x: 1330, y: 560 },
     caption: portrait
       ? { top: 220, left: 70, width: W - 140, align: 'center' as const, title: 96, sub: 46 }
-      : { top: 330, left: 110, width: 730, align: 'left' as const, title: 88, sub: 40 },
-    ui: portrait ? { x: W / 2, y: 1500 } : { x: 120 + 320, y: 760 },
+      : { top: 330, left: 110, width: 770, align: 'left' as const, title: 88, sub: 36 },
+    // (centrati in verticale, allineati alle didascalie in orizzontale)
+    ui: portrait
+      ? { left: W / 2, top: 1500, translate: '-50% 0px' }
+      : { left: 110, top: 760, translate: '0px 0px' },
+    menu: portrait ? 44 : 34,
     // Schema: larghezza di un segmento e corpo della scritta (in orizzontale lo stringe il mese a destra)
     seg: portrait ? { w: 440, font: 40 } : { w: 380, font: 34 },
     // Export: dove va il mese e dove sta il telefono
