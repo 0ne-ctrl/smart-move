@@ -6,6 +6,7 @@ import { dayOf, keyAt } from './dates.js';
 import { store } from './store.js';
 import { L, MONTHS, DAYS, cap } from './lang.js';
 import { play } from './audio.js';
+import { buzz, buzzStep } from './haptics.js';
 import { view, render, scrollMode } from './calendar.js';
 import { openFerie } from './ferie.js';
 import { snack, snackChange, hideSnack } from './snackbar.js';
@@ -37,7 +38,7 @@ function onDayClick(e) {
   if (t.dataset.step) {
     // − / + sul mese: + più acuto, − più grave
     const [k, delta] = t.dataset.step.split(':'), d = +delta; // "2026-10:-1"
-    store.stepMonthQuota(...ym(k), d);
+    buzzStep(store.stepMonthQuota(...ym(k), d));
     play(d > 0 ? 'pop7' : 'pop2', 0.4);
     snackChange(L.quotaOf(monthName(k), store.qOf(...ym(k))), render());
   } else if (t.dataset.reset) {
@@ -136,6 +137,7 @@ function onMenuClick(e) {
   const s = e.target.closest('[data-set]')?.dataset.set;
   if (!s) return;
   store.setDay(menuKey, s);
+  buzz('tap');
   hideMenu();
   snackChange(L.set(dayName(menuKey), menu.querySelector(`[data-set="${s}"]`).textContent), render(menuKey)); // render() suona anche i pop degli smart spostati
   // Suono della scelta: timbro per smart/ufficio, evidenziatore per le ferie

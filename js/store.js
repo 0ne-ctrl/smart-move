@@ -10,7 +10,7 @@ import { COUNTRIES } from './holidays.js';
 // PREFERENZE NEL BROWSER (localStorage)
 // ============================================================
 // Nome con cui i dati vengono salvati nel browser. Le preferenze che non fanno parte del piano
-// (lingua, tema, suoni, tutorial visto, testi .ics) stanno accanto: "smartmove.v1.lang" ecc.
+// (lingua, tema, suoni, vibrazione, tutorial visto, testi .ics) stanno accanto: "smartmove.v1.lang" ecc.
 export const KEY = 'smartmove.v1';
 const keyOf = name => name ? `${KEY}.${name}` : KEY;
 // try/catch in un posto solo: in navigazione privata, o con i dati del sito bloccati, localStorage può dare errore.
@@ -285,10 +285,12 @@ export class Store {
     this.save();
   }
   // − / + sul mese: quanti smart fare in quel mese, tra 0 e la quota normale. Tornati alla quota normale la voce si cancella.
+  // Restituisce true se è arrivato in fondo, per la doppia vibrazione (js/haptics.js).
   stepMonthQuota(y, m, delta) {
     const k = mKey(y, m), q = clampInt(this.qOf(y, m) + delta, 0, QUOTA, QUOTA);
     if (q === QUOTA) delete this.mq[k]; else this.mq[k] = q;
     this.save();
+    return q === 0 || q === QUOTA;
   }
   // "Reset" del mese: cancella le scelte del singolo giorno, la quota ridotta e i giorni fissi (valgono solo lì).
   // Un mese finito viene ripianificato con le regole di adesso, e congelato di nuovo; di quello in corso i giorni passati restano.
@@ -300,11 +302,12 @@ export class Store {
     this.save();
   }
   // − / + dei limiti (impostazioni e onboarding): what = 'quota' (smart al mese) o 'week' (massimo a settimana).
-  // Le quote ridotte dei singoli mesi restano salvate: qOf le tiene sotto la nuova quota.
+  // Le quote ridotte dei singoli mesi restano salvate: qOf le tiene sotto la nuova quota. Anche qui true = arrivato in fondo.
   stepLimit(what, delta) {
-    if (what === 'quota') setLimits(clampInt(QUOTA + delta, 1, 23, QUOTA), WEEK_MAX);
-    else setLimits(QUOTA, clampInt(WEEK_MAX + delta, 1, 5, WEEK_MAX));
+    const month = what === 'quota', max = month ? 23 : 5, v = clampInt((month ? QUOTA : WEEK_MAX) + delta, 1, max, 1);
+    setLimits(month ? v : QUOTA, month ? WEEK_MAX : v);
     this.save();
+    return v === 1 || v === max;
   }
   setMode(mode) { this.mode = mode; this.save(); }
   setCountry(c) { setCountry(c); this.save(); }

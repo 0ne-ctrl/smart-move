@@ -41,6 +41,7 @@ const EN = {
   country: 'Public holidays',
   tLook: 'Look and sounds',
   theme: 'Dark theme',
+  haptics: 'Vibration',
   sound: 'Sounds',
   soundSet: 'Sound style',
   sFelt: 'Felt',

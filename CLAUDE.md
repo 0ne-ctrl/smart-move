@@ -25,11 +25,11 @@ Sito statico senza dipendenze né build, a moduli ES: va aperto via http (`pytho
 - `style.css`: tutti gli stili; font Google Sans Flex in `fonts/` (un file variabile: peso e punte arrotondate `ROND`).
 - Moduli puri, senza DOM: `js/dates.js` (chiavi "AAAA-MM-GG" e "AAAA-MM": le date si fanno solo da qui), `js/plan.js` (algoritmo: `planMonth`, `withWeekly`, `freeze`, `ferieRange`…; lo importano anche i video), `js/holidays.js`, `js/ics.js`, `js/sounds.js`.
 - `js/store.js`: dati dell'utente (`Store`, istanza `store`) e `prefs`, unico punto che tocca `localStorage`.
-- `js/i18n.js` (testi inglesi e testi scritti dal JavaScript), `js/lang.js` (lingua attuale), `js/audio.js`.
+- `js/i18n.js` (testi inglesi e testi scritti dal JavaScript), `js/lang.js` (lingua attuale), `js/audio.js`, `js/haptics.js` (vibrazione).
 - `js/calendar.js`: `render()` ridisegna tutto a ogni modifica. `js/day-menu.js`: click e tastiera sui giorni, menu.
 - `js/today.js` (riga e pulsante "Oggi"), `js/snackbar.js` (avviso con "Annulla"), `js/ask.js` (domande al posto di `confirm`/`alert`, e `openDialog` per le finestre con OK/Annulla), `js/files.js`, `js/ferie.js` (ferie da un intervallo di date, usato anche dall'onboarding), `js/onboarding.js`, `js/settings.js`; `js/app.js` avvia tutto e contiene la barra in alto.
 - `js/test.js`: `selfTest()`. `sw.js`: service worker "prima la rete", con una copia per l'uso offline.
-- Le dipendenze vanno in una sola direzione: moduli puri → `store` → `lang`/`audio` → `today`/`snackbar`/`ask` → `calendar` → `ferie` → `day-menu`/`onboarding` → `settings` → `app`. Nessun modulo fa qualcosa all'import, salvo leggere elementi del DOM.
+- Le dipendenze vanno in una sola direzione: moduli puri → `store` → `lang`/`audio`/`haptics` → `today`/`snackbar`/`ask` → `calendar` → `ferie` → `day-menu`/`onboarding` → `settings` → `app`. Nessun modulo fa qualcosa all'import, salvo leggere elementi del DOM.
 
 ## Quando aggiungi qualcosa
 - **Un testo nell'HTML**: `data-i18n` e la voce in `EN` (`js/i18n.js`). I testi scritti dal JavaScript vanno in `T.it` e `T.en`.
@@ -43,7 +43,7 @@ Sito statico senza dipendenze né build, a moduli ES: va aperto via http (`pytho
 - **La guida "?"** resta corta: solo quello che non si capisce guardando la pagina (accorciata il 22/12/2026).
 
 ## Dati salvati
-`localStorage`, chiave `smartmove.v1` → `{ ov, mode, quota, weekMax, mq, wd, ws, country, fz }`: il significato di ogni campo è in testa a `Store`. Dati senza `country` = salvati prima della versione internazionale → `IT`. Le preferenze stanno accanto (`smartmove.v1.lang|theme|sound|soundset|tutorial|ics`): non si annullano, e "Reset tutto" cancella solo i dati, `tutorial` e `ics`.
+`localStorage`, chiave `smartmove.v1` → `{ ov, mode, quota, weekMax, mq, wd, ws, country, fz }`: il significato di ogni campo è in testa a `Store`. Dati senza `country` = salvati prima della versione internazionale → `IT`. Le preferenze stanno accanto (`smartmove.v1.lang|theme|haptics|sound|soundset|tutorial|ics`): non si annullano, e "Reset tutto" cancella solo i dati, `tutorial` e `ics`.
 
 Un'altra scheda può scrivere gli stessi dati: `store.sync()` li rilegge (vedi `refresh()` in `app.js`).
 
@@ -65,6 +65,7 @@ Un'altra scheda può scrivere gli stessi dati: `store.sync()` li rilegge (vedi `
 - **Dopo ogni modifica al piano** un avviso in basso dice cosa è cambiato, con "Annulla" (24/12/2026): vedi `snackChange`. Non nelle finestre, dove la pagina dietro è inerte.
 - La legenda sta solo nella guida e nel passo 3 dell'onboarding (24/12/2026). I suoni partono spenti (24/12/2026).
 - Sei famiglie di suoni in `js/sounds.js` (24/12/2026): Feltro (predefinita, anche nei trailer), Classic (quelli di prima), Legno, Bolle, Vetro e Carta. Si scelgono nelle impostazioni, coi suoni accesi. Una famiglia nuova va anche nella tendina `#soundSet`.
+- Vibrazione (24/12/2026): solo quando si segna un giorno dal menu, a ogni passo di −/+ (doppia in fondo) e con "Annulla"; mai a ogni tocco o scorrendo. Accesa in partenza, separata dai suoni; l'interruttore si vede solo dove funziona (Android, non iPhone).
 - Testi validi per dito e mouse: "scegli" o "premi", non "clicca". Gli aiuti per la tastiera hanno la classe `keys`, quelli per iPhone `ios-only`.
 
 ## Trappole

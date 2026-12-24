@@ -183,7 +183,7 @@ function selfTest() {
   const was = plan(2026);
   st2.freezePast('2026-10');
   assert(Object.keys(st2.fz).length === 9 && !st2.canUndo && JSON.parse(disk['']).fz['2026-09'], 'congelati: gennaio–settembre, salvati, niente undo', Object.keys(st2.fz));
-  st2.setMode('weekend'); st2.stepLimit('quota', -2); st2.setCountry('US');
+  st2.setMode('weekend'); assert(!st2.stepLimit('quota', -2) && st2.stepLimit('week', 9) && !st2.stepLimit('week', -2), 'limiti: dice quando si arriva in fondo'); st2.setCountry('US');
   const now = plan(2026);
   assert(was.slice(0, 9).join() === now.slice(0, 9).join() && was[9] !== now[9], 'congelati: schema, limiti e paese non li toccano, ottobre sì');
   st2.freezePast('2026-11');                                     // finisce ottobre: si congela con le regole nuove

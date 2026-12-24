@@ -64,6 +64,7 @@ Esporta un mese in un file `.ics` e importalo in Google Calendar, Outlook o Appl
 - In alto vedi subito se oggi sei in smart e quando cambia.
 - Oggi e i giorni passati restano com'erano, anche se poi cambi schema o limiti.
 - Tema chiaro e scuro, e suoni discreti, se li accendi: sei tipi tra cui scegliere, dal pianoforte attutito al legno.
+- Su Android un colpetto di vibrazione conferma le scelte; si spegne dalle impostazioni.
 - Niente server: tutto resta nel browser. Con **Esporta / Importa** (nelle impostazioni, l'icona a ingranaggio) porti i dati su un altro dispositivo.
 
 ## Sviluppo

@@ -229,6 +229,25 @@ try {
   check('schema: il pieno passa all\'altro segmento', await segBg('weekend') === filled && await segBg('alterni') !== filled);
   await click('.seg [value="alterni"]', 600);
 
+  // VIBRAZIONE: sul computer l'interruttore non c'è. Ricaricando come telefono finto (il dito al posto del mouse,
+  // e una vibrazione che scrive in "buzzed" cosa riceve) parte accesa: colpetto sul giorno e su Annulla, tic su −/+, doppio in fondo; spenta tace
+  check('vibrazione: niente interruttore sul computer', await js(`document.getElementById('haptics').hidden`));
+  const phone = await cdp('Page.addScriptToEvaluateOnNewDocument', { source: `{ const mm = window.matchMedia.bind(window);
+    window.matchMedia = q => q === '(pointer: coarse)' ? { matches: true } : mm(q);
+    window.buzzed = []; navigator.vibrate = p => buzzed.push(p); }` });
+  await cdp('Page.reload'); await sleep(2000);
+  const buzzed = () => js(`JSON.stringify(buzzed.splice(0))`);
+  check('vibrazione: interruttore acceso sul telefono', await js(`(b => !b.hidden && b.ariaPressed)(document.getElementById('haptics'))`) === 'true');
+  await pick('2026-10-13', '[data-set="ferie"]');
+  await click('#grid [data-step="2026-10:-1"]', 100); await click('#grid [data-step="2026-10:1"]', 100);
+  for (let i = 0; i < 3; i++) await click('#undo', 100);
+  check('vibrazione: giorno, −, + in fondo, tre annulla', await buzzed() === '[20,15,[15,70,15],20,20,20]');
+  await click('#haptics', 100); await pick('2026-10-13', '[data-set="ferie"]'); await click('#undo', 100);
+  check('vibrazione: spenta tace, e resta spenta', await buzzed() === '[]' && await js(`localStorage.getItem('smartmove.v1.haptics')`) === '0');
+  await click('#haptics', 100);
+  check('vibrazione: riaccesa, un colpetto di esempio', await buzzed() === '[20]');
+  await cdp('Page.removeScriptToEvaluateOnNewDocument', { identifier: phone.identifier });
+
   // FILE IMPORTATO OSTILE: stessa strada di Importa (localStorage + ricaricamento); il caricamento deve ripulire tutto
   const bad = { ov: { '2026-10-12': '"><img src=x onerror=alert(1)>', '<b>': 'ferie', '2026-10-15': 'ferie' }, mq: { '2026-10': '<b>', '2026-11': 99, '2026-12': -3 },
     quota: '7', weekMax: 9, wd: ['2', 2, 7], ws: [2, 5, 'x'], country: '__proto__', mode: 'zzz', flip: 'yes' };
