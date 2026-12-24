@@ -3,14 +3,13 @@
      (10 giorni accesi, griglia 4×5) da martedì a venerdì; sabato e domenica, a destra, più tenui.
      Usata come favicon; icon-192.png e icon-512.png si rifanno da qui con lo sfondo a tutto quadrato (rx="0"):
      sed 's/rx="112"/rx="0"/' icons/icon.svg | magick -background none svg:- -resize 512x512 -depth 8 icons/icon-512.png (idem 192)
+     Colori pieni di Material, gli stessi ruoli di style.css nel tema chiaro: fondo "primary", S "on-primary", giorni feriali
+     "primary-container"; sabato e domenica sono a metà strada tra gli ultimi e il fondo.
      Giorni accesi a cerchio, come i segni dei giorni nell'app. Le caselle stanno nel cerchio centrale (80%) che Android lascia visibile nelle icone "maskable". -->
-<defs><radialGradient id="g" cx="20%" cy="10%" r="100%">
-  <stop offset="0" stop-color="#0a4a94"/><stop offset=".6" stop-color="#0a2a5c"/><stop offset="1" stop-color="#031733"/>
-</radialGradient></defs>
-<rect width="512" height="512" rx="112" fill="url(#g)"/>
+<rect width="512" height="512" rx="112" fill="#005ab4"/>
 <!-- Giorni spenti: feriali, poi sabato e domenica -->
-<g fill="#4d94db" opacity=".7"><circle cx="118" cy="164" r="6"/><circle cx="164" cy="164" r="6"/><circle cx="118" cy="210" r="6"/><circle cx="210" cy="210" r="6"/><circle cx="256" cy="210" r="6"/><circle cx="302" cy="210" r="6"/><circle cx="118" cy="256" r="6"/><circle cx="164" cy="256" r="6"/><circle cx="302" cy="256" r="6"/><circle cx="118" cy="302" r="6"/><circle cx="164" cy="302" r="6"/><circle cx="210" cy="302" r="6"/><circle cx="256" cy="302" r="6"/><circle cx="118" cy="348" r="6"/><circle cx="302" cy="348" r="6"/></g>
-<g fill="#4d94db" opacity=".3"><circle cx="348" cy="164" r="6"/><circle cx="394" cy="164" r="6"/><circle cx="348" cy="210" r="6"/><circle cx="394" cy="210" r="6"/><circle cx="348" cy="256" r="6"/><circle cx="394" cy="256" r="6"/><circle cx="348" cy="302" r="6"/><circle cx="394" cy="302" r="6"/><circle cx="348" cy="348" r="6"/><circle cx="394" cy="348" r="6"/></g>
+<g fill="#66a0ff"><circle cx="118" cy="164" r="7"/><circle cx="164" cy="164" r="7"/><circle cx="118" cy="210" r="7"/><circle cx="210" cy="210" r="7"/><circle cx="256" cy="210" r="7"/><circle cx="302" cy="210" r="7"/><circle cx="118" cy="256" r="7"/><circle cx="164" cy="256" r="7"/><circle cx="302" cy="256" r="7"/><circle cx="118" cy="302" r="7"/><circle cx="164" cy="302" r="7"/><circle cx="210" cy="302" r="7"/><circle cx="256" cy="302" r="7"/><circle cx="118" cy="348" r="7"/><circle cx="302" cy="348" r="7"/></g>
+<g fill="#2f7ad6"><circle cx="348" cy="164" r="7"/><circle cx="394" cy="164" r="7"/><circle cx="348" cy="210" r="7"/><circle cx="394" cy="210" r="7"/><circle cx="348" cy="256" r="7"/><circle cx="394" cy="256" r="7"/><circle cx="348" cy="302" r="7"/><circle cx="394" cy="302" r="7"/><circle cx="348" cy="348" r="7"/><circle cx="394" cy="348" r="7"/></g>
 <!-- Giorni accesi: la S -->
-<g fill="#f0f6fc"><circle cx="210" cy="164" r="20.5"/><circle cx="256" cy="164" r="20.5"/><circle cx="302" cy="164" r="20.5"/><circle cx="164" cy="210" r="20.5"/><circle cx="210" cy="256" r="20.5"/><circle cx="256" cy="256" r="20.5"/><circle cx="302" cy="302" r="20.5"/><circle cx="164" cy="348" r="20.5"/><circle cx="210" cy="348" r="20.5"/><circle cx="256" cy="348" r="20.5"/></g>
+<g fill="#eff2ff"><circle cx="210" cy="164" r="20.5"/><circle cx="256" cy="164" r="20.5"/><circle cx="302" cy="164" r="20.5"/><circle cx="164" cy="210" r="20.5"/><circle cx="210" cy="256" r="20.5"/><circle cx="256" cy="256" r="20.5"/><circle cx="302" cy="302" r="20.5"/><circle cx="164" cy="348" r="20.5"/><circle cx="210" cy="348" r="20.5"/><circle cx="256" cy="348" r="20.5"/></g>
 </svg>

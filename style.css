@@ -120,8 +120,8 @@ header { display: grid; grid-template-columns: auto auto 1fr auto; align-items: 
          grid-template-areas: "title title title year" "seg flip . tools"; }
 /* Titolo grande: cresce con la larghezza dello schermo (clamp: minimo, preferito, massimo) */
 h1 { grid-area: title; font-size: clamp(33px, 6vw, 57px); font-weight: 700; letter-spacing: -0.03em; line-height: 1; margin: 0; white-space: nowrap; }
-/* S fatta di giorni, come nell'icona, nel colore d'accento: alta quanto le maiuscole del font (0,72 em), poggiata sulla riga di base */
-.logo-s { height: .72em; width: auto; vertical-align: baseline; margin-right: .05em; fill: var(--primary); }
+/* S fatta di giorni, come nell'icona, nel colore del testo: alta quanto le maiuscole del font (0,72 em), poggiata sulla riga di base */
+.logo-s { height: .72em; width: auto; vertical-align: baseline; margin-right: .05em; fill: currentColor; }
 /* Icone nei pulsanti: disegnate in index.html, nel colore del testo */
 .ico { width: 18px; height: 18px; flex: none; }
 
