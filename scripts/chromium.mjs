@@ -15,8 +15,9 @@ import { fileURLToPath } from 'node:url';
 
 export const ROOT = fileURLToPath(new URL('..', import.meta.url));
 export const sleep = ms => new Promise(r => setTimeout(r, ms));
-// Aspetta che un indirizzo risponda con JSON (server e Chromium ci mettono un attimo a partire)
-const until = async url => { for (let i = 0; i < 60; i++) { try { return await (await fetch(url)).json(); } catch { await sleep(250); } } throw new Error('non risponde: ' + url); };
+// Aspetta che un indirizzo risponda con JSON, al massimo un minuto: sulle macchine di GitHub Chrome parte di solito
+// in una decina di secondi, a volte di più (con 15 secondi il test è fallito il 24/12/2026)
+const until = async url => { for (let i = 0; i < 240; i++) { try { return await (await fetch(url)).json(); } catch { await sleep(250); } } throw new Error('non risponde: ' + url); };
 
 export async function launch() {
   const HTTP = 8765, DEVTOOLS = 9333, site = `http://127.0.0.1:${HTTP}/`;
