@@ -212,27 +212,13 @@ try {
   // Si torna al 10 ottobre, coi dati di prima, per i controlli dopo
   await click('#grid [data-reset="2027-01"]'); await go(2026, 9, 10, 10);
 
-  // SCHEMA: il segmento scelto è pieno, l'altro no. Nelle impostazioni la settimana lun-mer-ven / mar-gio, solo coi giorni alterni.
-  // Oggi è sabato 10 ottobre: si parla della settimana del 12
+  // SCHEMA: il segmento scelto è pieno, l'altro no.
   const segBg = v => js(`getComputedStyle(document.querySelector('.seg label:has([value="${v}"])')).backgroundColor`);
-  const altShown = () => js(`document.querySelector('#settingsDlg [name="altWeek"]').checkVisibility()`);
-  const altWeek = () => js(`document.querySelector('[name="altWeek"]:checked').value`);
-  const altPick = v => js(`document.querySelector('[name="altWeek"][value="${v}"]').click()`);
-  await click('#settings');
   const filled = await segBg('alterni');
   check('schema: pieno solo il segmento scelto', filled !== await segBg('weekend'), filled);
   await click('.seg [value="weekend"]', 600);
   check('schema: il pieno passa all\'altro segmento', await segBg('weekend') === filled && await segBg('alterni') !== filled);
-  check('settimana in corso: sparisce con "vicino al weekend"', !(await altShown()));
   await click('.seg [value="alterni"]', 600);
-  check('settimana in corso: ricompare con "giorni alterni"', await altShown());
-  check('settimana in corso: di sabato è la prossima', await text('#altWeek') === 'Smart nella settimana del 12 ottobre');
-  const was = await altWeek(), other = was === 'mwf' ? 'tt' : 'mwf', oct20 = await state('2026-10-20'), oct21 = await state('2026-10-21');
-  await altPick(other); await sleep(600);
-  check('settimana in corso: la scelta scambia i giorni', await altWeek() === other && await state('2026-10-20') === oct21 && await state('2026-10-21') === oct20, [oct20, oct21]);
-  await click('#undo', 600);
-  check('settimana in corso: si annulla', await altWeek() === was && await state('2026-10-20') === oct20);
-  await js(`document.getElementById('settingsDlg').close()`);
 
   // FILE IMPORTATO OSTILE: stessa strada di Importa (localStorage + ricaricamento); il caricamento deve ripulire tutto
   const bad = { ov: { '2026-10-12': '"><img src=x onerror=alert(1)>', '<b>': 'ferie', '2026-10-15': 'ferie' }, mq: { '2026-10': '<b>', '2026-11': 99, '2026-12': -3 },

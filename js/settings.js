@@ -1,9 +1,8 @@
 // ============================================================
-// IMPOSTAZIONI (<dialog id="settingsDlg">, icona a ingranaggio): limiti, settimane dei giorni alterni, lingua e festività,
+// IMPOSTAZIONI (<dialog id="settingsDlg">, icona a ingranaggio): limiti, lingua e festività,
 // interruttori dell'aspetto (tema e suoni) e "Reset tutto".
 // Ogni modifica vale e si salva subito.
 // ============================================================
-import { thisMonday } from './plan.js';
 import { store, prefs } from './store.js';
 import { setLang, showLang, L } from './lang.js';
 import { soundOn, toggleSound, play } from './audio.js';
@@ -53,11 +52,6 @@ export function initSettings() {
     const [what, d] = b.dataset.limit.split(':');
     store.stepLimit(what, +d);
     render(); play(+d > 0 ? 'pop7' : 'pop2', 0.4);
-  }));
-
-  // Giorni alterni: la settimana in corso è lun-mer-ven o mar-gio (titolo e scelta attuale li scrive render())
-  document.querySelectorAll('[name="altWeek"]').forEach(r => r.addEventListener('change', () => {
-    store.setAltWeek(thisMonday().wi, r.value === 'mwf'); render(); play('switch');
   }));
 
   // Lingua e paese (stessa coppia di tendine nel passo 1 dell'onboarding). Cambiare lingua riscrive tutti i testi

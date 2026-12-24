@@ -52,17 +52,6 @@ function wIndex(y, m, d) {
 const wiAny = (y, m, d) => wIndex(y, m, d) ?? wIndex(y, m, d - (new Date(Date.UTC(y, m, d)).getUTCDay() === 6 ? 1 : 2));
 // Da una chiave al numero feriale del giorno (con wIndex, o con wiAny per i weekend segnati a mano)
 const keyWi = (k, f = wIndex) => { const [yy, mm, dd] = k.split('-').map(Number); return f(yy, mm - 1, dd); };
-// Lunedì della settimana in corso; di sabato e domenica quello dopo, perché quella settimana è finita.
-// Restituisce anno, mese (da 0) e giorno, e il suo numero feriale. Serve alla scelta lun-mer-ven / mar-gio nelle impostazioni.
-export function thisMonday(now = new Date()) {
-  const dow = (now.getDay() + 6) % 7; // 0 = lunedì … 6 = domenica
-  const t = new Date(now.getFullYear(), now.getMonth(), now.getDate() - dow + (dow > 4 ? 7 : 0));
-  const y = t.getFullYear(), m = t.getMonth(), d = t.getDate();
-  return { y, m, d, wi: wIndex(y, m, d) };
-}
-// Il giorno feriale wi è uno di quelli dello schema alterni? Sono i numeri pari, o i dispari con flip:
-// se lo è il lunedì, quella settimana è lun-mer-ven, altrimenti mar-gio.
-export const inPattern = (wi, flip) => (wi % 2 === 0) !== flip;
 // Settimana di un numero feriale, e giorno della settimana (0 = lunedì … 4 = venerdì; wi parte da un lunedì)
 export const week = wi => Math.floor(wi / 5);
 export const dowOf = wi => ((wi % 5) + 5) % 5;
@@ -86,7 +75,6 @@ export const dowOf = wi => ((wi % 5) + 5) % 5;
 //   y, m  anno e mese (mese da 0)
 //   ov    "override": le scelte fatte a mano, es. { "2026-10-12": "ferie", "2026-10-09": "smart" }
 //         ("auto" = scelto a mano "automatico": serve solo a fare eccezione a un giorno fisso, vedi withWeekly)
-//   flip  true = scambia quale settimana è lun-mer-ven e quale mar-gio
 //   prev  numeri feriali degli smart del mese precedente, per rispettare WEEK_MAX
 //         nelle settimane a cavallo tra due mesi
 //   quota smart da fare in questo mese (di solito QUOTA, meno se l'utente l'ha ridotta con −)
@@ -95,7 +83,9 @@ export const dowOf = wi => ((wi % 5) + 5) % 5;
 //   fz    giorni congelati (vedi freeze e freezeDays), con sopra le scelte a mano. Due casi:
 //         mese finito { q, w, s: [giorni proposti], h: [festivi] }: non si sceglie niente, vale anche il massimo settimanale di allora;
 //         mese in corso { t, s, h, … }: sono fermi solo i giorni fino al t; gli altri si scelgono tenendo conto di quelli
-export function planMonth(y, m, ov, flip, prev = [], quota = QUOTA, mode = 'alterni', fz = null) {
+//   flip  true = scambia quale settimana è lun-mer-ven e quale mar-gio. Non si sceglie più: serve solo a Store.dropFlip,
+//         per sapere com'erano i giorni passati di chi le aveva invertite
+export function planMonth(y, m, ov, prev = [], quota = QUOTA, mode = 'alterni', fz = null, flip = false) {
   // 1) Crea la lista dei giorni del mese con il loro stato iniziale.
   //    Date.UTC(y, m + 1, 0) = "giorno 0 del mese dopo" = ultimo giorno di questo mese → n = quanti giorni ha.
   //    still(d) = il giorno è congelato: il suo smart proposto e il suo festivo sono quelli di allora.
@@ -222,7 +212,7 @@ const better = (a, b) => { for (let i = 0; i < a.length; i++) if (a[i] !== b[i])
 //   2° meno smart attaccati tra loro (due giorni lavorativi di fila; ven → lun conta come di fila)
 //   3° meno giorni di ufficio di fila: il primo giorno di una serie costa 1, il secondo 8, il terzo 64, il quarto 512…
 //      (fino a 8⁵): così una serie da 3 (73) costa più di molte serie da 2 (9 l'una), e i buchi si distribuiscono nel mese
-//   4° più giorni dello schema lun-mer-ven / mar-gio (numero feriale pari, o dispari con flip: vedi inPattern)
+//   4° più giorni dello schema lun-mer-ven / mar-gio (numero feriale pari, o dispari con flip)
 // Festivi e ferie interrompono sia le serie di ufficio sia gli smart di fila.
 //
 // Come lo fa (programmazione dinamica): scorre i giorni del mese in ordine, e per ogni giorno ricorda
@@ -280,7 +270,7 @@ function alterna(y, m, days, free, ov, prev, after, left, base, flip) {
         put(key(used, wc, run + 1, 0), o.s - 8 ** Math.min(run, 5), k, false);
         // Smart proposto: solo su un giorno libero, se resta quota e la settimana non è piena
         if (free.includes(x) && used < left && (base[wk] || 0) + wc < WEEK_MAX)
-          put(key(used + 1, wc + 1, 0, 1), o.s + W_SMART - (last ? W_FILA : 0) + (inPattern(x.wi, flip) ? W_SCHEMA : 0), k, true);
+          put(key(used + 1, wc + 1, 0, 1), o.s + W_SMART - (last ? W_FILA : 0) + ((x.wi % 2 === 0) !== flip ? W_SCHEMA : 0), k, true);
       }
     }
     steps.push(next); picks.push(x); cur = next;

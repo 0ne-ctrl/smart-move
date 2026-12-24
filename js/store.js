@@ -3,7 +3,7 @@
 // Niente pagina (DOM): lo usano i moduli dell'interfaccia e lo controlla anche test.js.
 // ============================================================
 import { dayOf, isKey, mKey, pad } from './dates.js';
-import { QUOTA, WEEK_MAX, setLimits, COUNTRY, setCountry, inPattern, planMonth, smartWi, withWeekly, freeze, freezeDays, isWhole } from './plan.js';
+import { QUOTA, WEEK_MAX, setLimits, COUNTRY, setCountry, planMonth, smartWi, withWeekly, freeze, freezeDays, isWhole } from './plan.js';
 import { COUNTRIES } from './holidays.js';
 
 // ============================================================
@@ -68,7 +68,6 @@ function rules(v, skip = {}) {
 // ============================================================
 // Tutto ciò che l'utente ha scelto e che va salvato, esportato e annullato:
 //   ov    scelte del singolo giorno { "AAAA-MM-GG": "smart" | "office" | "ferie" | "auto" }
-//   flip  schema alterni: scambia le settimane lun-mer-ven con quelle mar-gio (vedi inPattern in plan.js)
 //   mode  schema: 'alterni' (predefinito) o 'weekend' (vedi planMonth in plan.js)
 //   mq    quota ridotta di singoli mesi { "AAAA-MM": numero }; i mesi assenti usano QUOTA
 //   wd    giorni della settimana sempre in ufficio, mese per mese: { "AAAA-MM": [2] } = ogni martedì di quel mese
@@ -84,10 +83,11 @@ export class Store {
   constructor(storage = prefs) {
     this.storage = storage;     // dove salvare: prefs nella pagina, un oggetto finto nei test
     this.onSaveFail = () => {}; // chiamata (una volta sola) se il browser non salva: la pagina avvisa l'utente
-    this.ov = {}; this.flip = false; this.mode = 'alterni'; this.mq = {}; this.wd = {}; this.ws = {}; this.fz = {};
+    this.ov = {}; this.mode = 'alterni'; this.mq = {}; this.wd = {}; this.ws = {}; this.fz = {};
     // Undo: ogni save() che cambia qualcosa mette lo stato di prima (come testo JSON) in questa pila, al massimo 50.
     // last = testo dell'ultimo salvataggio. La pila sta solo in memoria: ricaricando la pagina riparte vuota.
     this.undos = []; this.last = undefined; this.saveWarned = false;
+    this.flip = false; // settimane invertite nei dati vecchi (vedi dropFlip)
     this.held = null; // giorni passati del mese in corso da tenere fermi alla prossima modifica (vedi hold)
     this.raw = null; // testo che risulta salvato nel browser: se è un altro, l'ha scritto un'altra scheda (vedi sync)
   }
@@ -137,8 +137,8 @@ export class Store {
   // Tutto lo stato da salvare: lo stesso oggetto va nel browser e nel file di Esporta.
   // L'ordine delle chiavi conta: l'undo confronta i testi JSON.
   data() {
-    const { ov, flip, mode, mq, wd, ws, fz } = this;
-    return { ov, flip, mode, quota: QUOTA, weekMax: WEEK_MAX, mq, wd, ws, country: COUNTRY, fz };
+    const { ov, mode, mq, wd, ws, fz } = this;
+    return { ov, mode, quota: QUOTA, weekMax: WEEK_MAX, mq, wd, ws, country: COUNTRY, fz };
   }
   // Scrive il testo nel browser; false se non ci riesce
   write(text) { const ok = this.storage.set('', text); if (ok) this.raw = text; return ok; }
@@ -152,13 +152,15 @@ export class Store {
     // Se il salvataggio fallisce lo dice una volta sola: altrimenti le modifiche sparirebbero in silenzio al ricaricamento
     if (!this.write(now) && !this.saveWarned) { this.saveWarned = true; this.onSaveFail(); }
   }
+  // Salva ciò che non è una modifica dell'utente: niente undo
+  saveQuietly() { this.last = JSON.stringify(this.data()); this.write(this.last); }
   get canUndo() { return this.undos.length > 0; }
   // Rimette lo stato prima dell'ultima modifica. Lo snapshot viene da data(), quindi non serve ricontrollarlo;
   // save() trova lo stesso testo di last e non impila niente. I mesi congelati nel frattempo (app aperta a cavallo di un mese) restano.
   undo() {
     if (!this.canUndo) return false;
     const { text, day } = this.undos.pop(), d = JSON.parse(text), { held } = this;
-    ({ ov: this.ov, flip: this.flip, mode: this.mode, mq: this.mq, wd: this.wd, ws: this.ws } = d);
+    ({ ov: this.ov, mode: this.mode, mq: this.mq, wd: this.wd, ws: this.ws } = d);
     setLimits(d.quota, d.weekMax); setCountry(d.country);
     this.fz = { ...this.fz, ...d.fz };
     // Giorni passati del mese in corso: nello stesso giorno tornano com'erano; se intanto è cambiato giorno, resta ciò che è già passato
@@ -177,7 +179,7 @@ export class Store {
     let prev = [];
     for (let i = -12; i < n; i++) {
       const yy = y + Math.floor(i / 12), m = ((i % 12) + 12) % 12, k = mKey(yy, m), fz = this.fz[k], frozen = isWhole(fz);
-      const q = frozen ? fz.q : this.qOf(yy, m), days = planMonth(yy, m, ovAll, this.flip, prev, q, this.mode, fz);
+      const q = frozen ? fz.q : this.qOf(yy, m), days = planMonth(yy, m, ovAll, prev, q, this.mode, fz, this.flip);
       prev = smartWi(days);
       if (i >= 0) out.push({ y: yy, m, k, days, q, w: frozen ? fz.w : WEEK_MAX, frozen });
     }
@@ -209,8 +211,16 @@ export class Store {
     const end = back(cur), done = Object.keys(this.fz).filter(k => isWhole(this.fz[k])).sort().at(-1) ?? '';
     if (done < end) for (let y = +(done || end).slice(0, 4); y <= +end.slice(0, 4); y++)
       for (const x of this.months(y)) if (x.k > done && x.k <= end) this.fz[x.k] = freeze(x.days, x.q, this.fz[x.k]);
-    if (done >= end && !early.length) return;
-    this.last = JSON.stringify(this.data()); this.write(this.last);
+    if (done < end || early.length) this.saveQuietly();
+  }
+  // Fino al 24/12/2026 si potevano scambiare le settimane lun-mer-ven con quelle mar-gio (flip nei dati salvati). La scelta non c'è più:
+  // chi l'aveva fatta tiene com'erano i giorni del mese in corso fino a oggi compreso (day, la chiave di oggi), gli altri si
+  // ripianificano. Va chiamata dopo freezePast, che con flip ancora acceso congela allo stesso modo i mesi finiti.
+  dropFlip(day) {
+    if (!this.flip) return;
+    this.hold(this.months(+day.slice(0, 4))[+day.slice(5, 7) - 1], day);
+    this.fz[this.held.k] = this.held.fz; this.flip = false;
+    this.saveQuietly();
   }
 
   // ---------- Letture ----------
@@ -227,8 +237,6 @@ export class Store {
     if (!toDec) return [first];
     return [...Array(12).keys()].map(m => mKey(+key.slice(0, 4), m)).filter(mk => mk >= first);
   }
-  // Schema alterni: la settimana del lunedì monday (numero feriale) è lun-mer-ven?
-  isMwf(monday) { return inPattern(monday, this.flip); }
   rule(kind) { return kind === 'smart' ? this.ws : this.wd; }
 
   // Il mese k ("AAAA-MM") è finito e congelato?
@@ -298,8 +306,6 @@ export class Store {
     else setLimits(QUOTA, clampInt(WEEK_MAX + delta, 1, 5, WEEK_MAX));
     this.save();
   }
-  // Schema alterni: la settimana del lunedì monday (numero feriale) diventa lun-mer-ven (mwf = true) o mar-gio; le altre si alternano
-  setAltWeek(monday, mwf) { this.flip = inPattern(monday, false) !== mwf; this.save(); }
   setMode(mode) { this.mode = mode; this.save(); }
   setCountry(c) { setCountry(c); this.save(); }
 }
