@@ -1,35 +1,34 @@
 // ============================================================
-// SUONI: gli stessi del video promo (video/scripts/suoni.mjs), calcolati campione per campione,
-// quindi nessun file audio. synth(nome, sr) restituisce il suono come numeri tra -1 e 1;
-// a farlo suonare ci pensa play() in audio.js.
+// SUONI: un pianoforte col feltro, note morbide e basse (scelto il 24/12/2026 al posto dei pop elettronici, che restano
+// nei trailer: video/scripts/suoni.mjs). Sono calcolati campione per campione, quindi nessun file audio.
+// synth(nome, sr) restituisce il suono come numeri tra -1 e 1; a farlo suonare ci pensa play() in audio.js.
 // ============================================================
 // Rumore pseudo-casuale con seme fisso: ogni suono viene sempre uguale
 let seed = 7;
 const rnd = () => { seed = (seed + 0x6d2b79f5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t ^= t + Math.imul(t ^ (t >>> 7), 61 | t); return ((t ^ (t >>> 14)) >>> 0) / 4294967296 * 2 - 1; };
 const TAU = 2 * Math.PI, hz = m => 440 * 2 ** ((m - 69) / 12); // nota MIDI → frequenza (69 = La 440)
-// Scatto secco (base di clic e interruttore): rumore + nota acuta che si spengono in pochi millesimi
-const tick = (t, f, a) => t < 0 ? 0 : a * Math.exp(-t * 400) * (Math.sin(TAU * f * t) + 0.5 * rnd());
-// Rumore filtrato con taglio che si sposta da f0 a f1 (fruscio, evidenziatore); shape = volume nel tempo (0→1)
-const swish = (sr, len, f0, f1, shape) => { let y = 0; return [len, t => {
-  const u = t / len, fc = f0 * (f1 / f0) ** u;
-  y += (1 - Math.exp(-TAU * fc / sr)) * (rnd() - y); return y * shape(u);
-}]; };
-// Ogni suono: sr (campioni al secondo) => [durata in secondi, funzione tempo → campione]
+// Una nota: attacco morbido (6 ms) e due armoniche che si spengono prima della fondamentale; d = quanto in fretta finisce
+const felt = (m, d) => { const f = hz(m); return t => t < 0 ? 0 : (1 - Math.exp(-t / 0.006)) * Math.exp(-t * d) *
+  (Math.sin(TAU * f * t) + 0.38 * Math.exp(-t * 8) * Math.sin(TAU * 2 * f * t) + 0.14 * Math.exp(-t * 14) * Math.sin(TAU * 3 * f * t)); };
+// Soffio: rumore filtrato due volte, col taglio che sale a 1400 Hz a metà e torna a 500; anche il volume sale e scende
+const breath = (sr, len) => { let y = 0, z = 0; return t => {
+  const arc = Math.sin(Math.PI * t / len), k = 1 - Math.exp(-TAU * (500 + 900 * arc) / sr);
+  y += k * (rnd() - y); z += k * (y - z); return z * arc ** 2;
+}; };
+// Ogni suono: volume massimo (così a orecchio si equivalgono: le note lunghe sembrano più forti), durata in secondi,
+// e make(sr) → funzione tempo → campione
 export const SOUNDS = {
-  click: () => [0.12, t => tick(t, 2800, 1) + tick(t - 0.07, 3400, 0.4)],                         // pressione e rilascio
-  switch: () => [0.2, t => tick(t, 1400, 1) + tick(t - 0.035, 1900, 0.7) + (t > 0.035 ? 0.4 * Math.exp(-(t - 0.035) * 30) * Math.sin(TAU * 520 * t) : 0)],
-  whoosh: sr => swish(sr, 0.6, 300, 3000, u => Math.sin(Math.PI * u) ** 2),                            // sale e scende
-  ferie: sr => swish(sr, 0.3, 900, 5000, u => Math.min(1, u * 4) * (1 - u) ** 0.5),                    // strisciata
+  click: { peak: 0.28, len: 0.14, make: () => felt(67, 40) },                                                      // Sol4 smorzato
+  switch: { peak: 0.3, len: 0.4, make: () => { const a = felt(67, 18), b = felt(72, 16); return t => 0.8 * a(t) + b(t - 0.09); } }, // Sol4 → Do5
+  whoosh: { peak: 0.98, len: 0.5, make: sr => breath(sr, 0.5) },
+  ferie: { peak: 0.82, len: 0.8, make: () => { const notes = [65, 69, 76].map(m => felt(m, 7)); return t => notes.reduce((s, n, i) => s + n(t - i * 0.06), 0); } }, // Fa4, La4, Mi5 quasi insieme
 };
-// "Pop" di un timbro: dieci note della pentatonica di Do (pop0 = Do5 … pop9 = La6), così più pop di fila fanno una melodia
-[72, 74, 76, 79, 81, 84, 86, 88, 91, 93].forEach((m, i) => SOUNDS['pop' + i] = () => [0.25, t => {
-  const f = hz(m), ph = TAU * f * (t + 0.5 * 0.015 * (1 - Math.exp(-t / 0.015))); // parte un po' più acuta e scende in 15 ms
-  return Math.exp(-t * 22) * Math.min(1, t / 0.002) * (Math.sin(ph) + 0.3 * Math.sin(2 * ph));
-}]);
+// "Pop" di un timbro: dieci note della pentatonica di Do (pop0 = Do4 … pop9 = La5), così più pop di fila fanno una melodia
+[60, 62, 64, 67, 69, 72, 74, 76, 79, 81].forEach((m, i) => { SOUNDS['pop' + i] = { peak: 0.78, len: 0.6, make: () => felt(m, 9) }; });
 export function synth(name, sr) {
   seed = 7; // stesso rumore a ogni chiamata, qualunque suono sia stato calcolato prima
-  const [len, fn] = SOUNDS[name](sr), a = new Float32Array(Math.round(len * sr));
-  for (let i = 0; i < a.length; i++) a[i] = fn(i / sr);
-  const peak = a.reduce((p, x) => Math.max(p, Math.abs(x)), 0);
-  return a.map(x => x / peak * 0.9); // stesso volume massimo per tutti
+  const { peak, len, make } = SOUNDS[name], fn = make(sr), a = new Float32Array(Math.round(len * sr));
+  for (let i = 0; i < a.length; i++) a[i] = fn(i / sr) * Math.min(1, (a.length - i) / (0.008 * sr)); // sfuma gli ultimi 8 ms: niente scatto alla fine
+  const max = a.reduce((p, x) => Math.max(p, Math.abs(x)), 0);
+  return a.map(x => x / max * peak);
 }

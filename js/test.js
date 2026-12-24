@@ -16,10 +16,10 @@ import { toIcs, toText } from './ics.js';
 const assert = (ok, ...msg) => { console.assert(ok, ...msg); if (!ok && globalThis.process) process.exitCode = 1; };
 
 function selfTest() {
-  // Suoni: numeri validi, picco a 0,9 e durata giusta
+  // Suoni: numeri validi e volume massimo giusto
   for (const name in SOUNDS) {
     const a = synth(name, 8000);
-    assert(a.length > 0 && a.every(Number.isFinite) && Math.abs(a.reduce((p, x) => Math.max(p, Math.abs(x)), 0) - 0.9) < 1e-6, 'suono ' + name);
+    assert(a.length > 0 && a.every(Number.isFinite) && Math.abs(a.reduce((p, x) => Math.max(p, Math.abs(x)), 0) - SOUNDS[name].peak) < 1e-6, 'suono ' + name);
   }
   assert(holidayOn('2026-04-06') === 'E+1' && holidayOn('2027-03-29') === 'E+1' && !holidayOn('2026-04-07'), 'Pasquetta 2026 e 2027');
   // Festività degli altri paesi (giorni sostitutivi compresi), poi si torna all'Italia per gli altri controlli

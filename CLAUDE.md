@@ -63,6 +63,7 @@ Un'altra scheda può scrivere gli stessi dati: `store.sync()` li rilegge (vedi `
 - **Menu del giorno** (24/12/2026): su telefono (fino a 640px) è un pannello dal basso, senza velo dietro, così il calendario resta utilizzabile; altrove sta accanto al giorno. Stesso HTML.
 - **Dopo ogni modifica al piano** un avviso in basso dice cosa è cambiato, con "Annulla" (24/12/2026): vedi `snackChange`. Non nelle finestre, dove la pagina dietro è inerte.
 - La legenda sta solo nella guida e nel passo 3 dell'onboarding (24/12/2026). I suoni partono spenti (24/12/2026).
+- Suoni a pianoforte col feltro (24/12/2026), sintetizzati in `js/sounds.js`. I trailer hanno ancora quelli di prima, fatti da `video/scripts/strumenti.mjs` e dai due `suoni.mjs`.
 - Testi validi per dito e mouse: "scegli" o "premi", non "clicca". Gli aiuti per la tastiera hanno la classe `keys`, quelli per iPhone `ios-only`.
 
 ## Trappole
