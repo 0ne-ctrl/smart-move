@@ -52,8 +52,8 @@ Un'altra scheda può scrivere gli stessi dati: `store.sync()` li rilegge (vedi `
 - Pulsanti: pieno solo per l'azione principale e la scelta attiva, tonale per gli altri, di solo testo per annullare. Premuti cambiano forma (da capsula a quadrato arrotondato) e prendono un velo del colore del testo (`--veil`).
 - Superfici piene, staccate dal colore: niente trasparenze, sfocature o sfumature. Ombra solo a ciò che galleggia.
 - Su telefono tutto ciò che si tocca è alto almeno 40–44px, il titolo sta su una riga da 360px e i campi sono a 16px (sotto, Safari ingrandisce la pagina).
-- La S del titolo è fatta di 10 cerchi. Se la cambi, rifai `icons/icon.svg` (il comando per i PNG è nel suo commento), `icons/og.png`, `AppIcon` in `video/src/scenes/Outro.tsx` e la S in `video-v2/src/scenes/Outro.tsx`.
-- I video e la GIF del README mostrano ancora lo stile di prima (Titillium Web e vetro).
+- La S del titolo è fatta di 10 cerchi. Se la cambi, rifai `icons/icon.svg` (il comando per i PNG è nel suo commento), `icons/og.png`, `S_DAYS` in `video/src/theme.tsx`, `AppIcon` in `video/src/scenes/Outro.tsx` e la S in `video-v2/src/scenes/Outro.tsx`.
+- Il trailer verticale (`video/`) ha lo stile nuovo (24/12/2026); `video-v2/` e la GIF del README, che viene da lì, mostrano ancora quello di prima (Titillium Web e vetro).
 
 ## Trappole
 - **Barra dei gesti su Android** (app installata): prende il `theme_color` del manifest, uguale nei due temi. Un'app già installata va reinstallata per vedere il colore nuovo.

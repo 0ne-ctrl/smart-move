@@ -2,17 +2,16 @@
 // c1 = fotogramma del primo click, c2 = secondo click; frame è il tempo della scena.
 import { Easing, interpolate, spring, useVideoConfig } from 'remotion';
 import { useT } from './i18n';
-import { C, rim } from './theme';
+import { CELL, SIGN } from './Calendar';
+import { C, K, pressed, R, SHADOW, veil } from './theme';
 
 const clamp = { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' } as const;
 
-// Freccia del mouse: entra dal basso a destra, clicca su a e poi su b (px dal centro del contenitore;
-// di base a = centro del giorno, b = voce "Ferie" del menu)
-type Pt = [number, number];
-export const Cursor: React.FC<{ frame: number; c1: number; c2: number; a?: Pt; b?: Pt }> = ({ frame, c1, c2, a = [0, 0], b = [30, -328] }) => {
+// Freccia del mouse: entra dal basso a destra, clicca sul centro del contenitore (il giorno) e poi su b (px da quel centro)
+export const Cursor: React.FC<{ frame: number; c1: number; c2: number; b: [number, number] }> = ({ frame, c1, c2, b }) => {
   const move = (a: number, b: number) => interpolate(frame, [a, b], [0, 1], { ...clamp, easing: Easing.inOut(Easing.cubic) });
   const t1 = move(c1 - 24, c1 - 3), t2 = move(c1 + 8, c2 - 5);
-  const x = a[0] + 340 * (1 - t1) + (b[0] - a[0]) * t2, y = a[1] + 560 * (1 - t1) + (b[1] - a[1]) * t2;
+  const x = 340 * (1 - t1) + b[0] * t2, y = 560 * (1 - t1) + b[1] * t2;
   // "pressione": il cursore si rimpicciolisce un attimo a ogni click
   const press = Math.min(...[c1, c2].map(c => interpolate(frame, [c - 3, c, c + 4], [1, 0.82, 1], clamp)));
   const ring = (c: number) => interpolate(frame, [c, c + 14], [0, 1], clamp);
@@ -21,51 +20,50 @@ export const Cursor: React.FC<{ frame: number; c1: number; c2: number; a?: Pt; b
       opacity: interpolate(frame, [c1 - 26, c1 - 20, c2 + 26, c2 + 38], [0, 1, 1, 0], clamp) }}>
       {[c1, c2].map(c => ring(c) > 0 && ring(c) < 1 && (
         <div key={c} style={{ position: 'absolute', width: 120, height: 120, left: -60, top: -60, borderRadius: '50%',
-          border: `4px solid ${C.text}`, opacity: 1 - ring(c), scale: String(0.2 + ring(c)) }} />
+          border: `5px solid ${C.primary}`, opacity: 1 - ring(c), scale: String(0.2 + ring(c)) }} />
       ))}
       <svg width="78" height="78" viewBox="0 0 24 24" style={{ position: 'absolute', left: -13, top: -6.5, scale: String(press), transformOrigin: '13px 6.5px',
-        filter: 'drop-shadow(0 6px 10px rgb(0 0 0 / .5))' }}>
-        <path d="M4 2l16 11.5-7 1.3L9 22z" fill="#fff" stroke={C.bg} strokeWidth="1.4" strokeLinejoin="round" />
+        filter: 'drop-shadow(0 4px 6px rgb(0 0 0 / .3))' }}>
+        <path d="M4 2l16 11.5-7 1.3L9 22z" style={{ fill: C.text, stroke: C.surface }} strokeWidth="1.4" strokeLinejoin="round" />
       </svg>
     </div>
   );
 };
 
-// Segno di ogni voce del menu (#menu i nell'app): automatico = cerchio tratteggiato vuoto, poi ufficio, smart, ferie
-const ICON: React.CSSProperties[] = [
-  { border: `3px dashed ${C.muted}` },
-  { border: `3px solid ${C.office}`, background: 'repeating-linear-gradient(135deg, rgb(178 209 240 / .45) 0 4px, transparent 4px 14px)' },
-  { background: C.smart },
-  { background: C.ferie },
-];
-const icon = (k: number) => <i style={{ width: 40, height: 40, borderRadius: '50%', flex: 'none', boxSizing: 'border-box', ...ICON[k] }} />;
+// Segno di ogni voce del menu: le quattro di t.menu, poi le due del giorno fisso
+const ICONS = [SIGN.auto, SIGN.office, SIGN.smart, SIGN.ferie, SIGN.office, SIGN.smart];
 
-// Menu del giorno: automatico / ufficio / smart / ferie / ufficio ogni <giorno> / smart ogni <giorno>, sopra la casella.
-// pick = voce cliccata in c2 (di base "Ferie"); left = menu allineato a sinistra del giorno (prima colonna, altrimenti esce dallo schermo)
-export const Menu: React.FC<{ frame: number; c1: number; c2: number; weekday: string; pick?: string; left?: boolean }> = ({ frame, c1, c2, weekday, pick, left }) => {
+// Menu del giorno, sopra la casella e allineato a sinistra: automatico / ufficio / smart / ferie / ufficio ogni… / smart ogni….
+// Nell'app ci sono altre due voci (ferie per più giorni, anche nei mesi dopo): il video non le usa e le lascia fuori.
+// pick = numero della voce cliccata in c2
+const ROW = 78, PAD = 4 * K, SEP = 13 * K, LIFT = 12; // altezza di una voce, bordo, spazio prima del giorno fisso, distanza dal giorno
+const FIXED = 4;                                      // prima voce del giorno fisso
+export const Menu: React.FC<{ frame: number; c1: number; c2: number; weekday: string; pick: number }> = ({ frame, c1, c2, weekday, pick }) => {
   const { fps } = useVideoConfig();
   const t = useT();
-  pick ??= t.menu[3];
   const open = spring({ frame: frame - c1 - 2, fps, config: { damping: 18 } }) * interpolate(frame, [c2 + 3, c2 + 10], [1, 0], clamp);
   if (open <= 0.01) return null;
+  const items = [...t.menu, t.weekly(weekday), t.weeklySmart(weekday)];
   return (
-    // pieno, non vetro: sopra il calendario il vetro lascerebbe leggere i giorni sotto
-    <div style={{ position: 'absolute', bottom: '100%', left: left ? 0 : '50%', translate: left ? '-8px -12px' : '-50% -12px', padding: 17, borderRadius: 63, minWidth: 330,
-      background: C.panel, border: `2px solid ${C.glassEdge}`, boxShadow: `${rim()}, 0 30px 60px -20px rgb(0 0 0 / .6)`,
-      opacity: open, scale: String(interpolate(open, [0, 1], [0.9, 1])), transformOrigin: left ? 'bottom left' : 'bottom center', whiteSpace: 'nowrap', fontSize: 40, fontWeight: 400, color: C.text }}>
-      {[...t.menu, t.weekly(weekday), t.weeklySmart(weekday)].map((x, i) => {
-        // voce attuale (automatico, finché non si sceglie): tinta come la scelta attiva; quella cliccata si illumina
-        const current = i === 0 && frame < c2;
+    <div style={{ position: 'absolute', bottom: '100%', left: 0, translate: `-8px ${-LIFT}px`, padding: PAD, borderRadius: R.lg, minWidth: 330,
+      background: C.surfaceHigh, boxShadow: SHADOW.menu, opacity: Math.min(1, open), scale: String(interpolate(open, [0, 1], [0.9, 1])), transformOrigin: 'bottom left',
+      whiteSpace: 'nowrap', fontSize: 40, fontWeight: 400, color: C.text }}>
+      {items.map((x, i) => {
+        // voce attuale (automatico, finché non si sceglie): piena e più tonda; quella cliccata prende il velo
+        const current = i === 0 && frame < c2, first = i === 0, last = i === items.length - 1;
         return (
-          <div key={x} style={{ position: 'relative', display: 'flex', alignItems: 'center', gap: 28, padding: '10px 28px', borderRadius: 46,
-            marginTop: i === 4 ? 26 : 0, background: current ? C.tintBg : x === pick && frame >= c2 - 8 ? C.highlight : undefined,
-            color: current ? C.tint : C.text, fontWeight: current ? 600 : 400 }}>
-            {/* separatore rientrato prima del giorno fisso */}
-            {i === 4 && <div style={{ position: 'absolute', left: 28, right: 28, top: -14, height: 2, background: C.highlight }} />}
-            {icon(i < 4 ? i : i === 4 ? 1 : 2)}{x}
+          <div key={x} style={{ position: 'relative', display: 'flex', alignItems: 'center', gap: 28, height: ROW, padding: '0 46px 0 34px',
+            borderRadius: current ? R.md : `${first ? R.md : R.xs}px ${first ? R.md : R.xs}px ${last ? R.md : R.xs}px ${last ? R.md : R.xs}px`,
+            marginTop: i === FIXED ? SEP : 0, backgroundColor: current ? C.tonal : undefined, backgroundImage: i === pick ? veil(pressed(frame, c2)) : undefined,
+            color: current ? C.onTonal : C.text, fontWeight: current ? 700 : 400 }}>
+            {/* riga di separazione prima del giorno fisso */}
+            {i === FIXED && <div style={{ position: 'absolute', left: 34, right: 34, top: -SEP / 2, height: 3, background: C.outlineVariant }} />}
+            <i style={{ width: 42, height: 42, flex: 'none', boxSizing: 'border-box', ...ICONS[i] }} />{x}
           </div>
         );
       })}
     </div>
   );
 };
+// Centro della voce i, in px dal centro del giorno: è dove va a cliccare il cursore (x a piacere)
+export const menuRow = (i: number) => -(CELL / 2 + LIFT + PAD + (5 - i + 0.5) * ROW + (i < FIXED ? SEP : 0));

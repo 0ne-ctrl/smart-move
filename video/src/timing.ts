@@ -9,6 +9,9 @@ export const BEAT = 14, BAR = 4 * BEAT;
 // Sezioni (fotogrammi):  domanda 0 · logo 224 (drop) · demo 280 · chiusura 840 · fine 952
 export const LOGO = 4 * BAR, DEMO = 5 * BAR, OUTRO = 15 * BAR, END = 17 * BAR;
 
+// La molla di Material (--spring in style.css): supera un poco l'arrivo e torna
+export const SPRING = Easing.bezier(0.42, 1.67, 0.21, 0.9);
+
 // "Colpo" su un battito: l'elemento compare grande (from) e si assesta in 5 fotogrammi
 const clamp = { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' } as const;
 export const punch = (frame: number, at: number, from = 1.5) => ({
