@@ -7,6 +7,10 @@ import { type Day, isSmart, QUOTA, type State } from '../../video/src/plan';
 
 export { type Day, isSmart, movedDays, QUOTA, type State } from '../../video/src/plan';
 
+// L'anno del video (scelto da one-ctrl il 24/12/2026: quello che viene) e il suo ottobre, il mese delle scene al centro.
+// Se lo cambi ricontrolla ottobre: le due settimane del ritmo, le ferie qui sotto e il numero di righe in Month.tsx
+export const YEAR = 2027, OCTOBER = `${YEAR}-10`;
+
 type Mode = 'alterni' | 'weekend';
 type Ov = Record<string, State>;
 
@@ -27,12 +31,12 @@ export function yearPlan(y: number, ov: Ov = {}, mode: Mode = 'alterni') {
   });
 }
 
-// Le ferie del video: la settimana del 12 ottobre
+// Le ferie del video: la settimana dell'11 ottobre
 const ferieRange = app.ferieRange as (from: string, to?: string) => string[];
-export const FERIE = Object.fromEntries(ferieRange('2026-10-12', '2026-10-16').map(k => [k, 'ferie' as const]));
+export const FERIE = Object.fromEntries(ferieRange(`${OCTOBER}-11`, `${OCTOBER}-15`).map(k => [k, 'ferie' as const]));
 
-// Giorni lavorativi dell'anno (feriali meno festività): 254 nel 2026 in Italia
-export const workdays = (y: number) => yearPlan(y).flat().filter(x => x.state !== 'weekend' && x.state !== 'holiday').length;
+// Giorni lavorativi dell'anno (feriali meno festività): 254 nel 2027 in Italia
+export const workdays = () => yearPlan(YEAR).flat().filter(x => x.state !== 'weekend' && x.state !== 'holiday').length;
 
 // Passaggio da un piano all'altro: gli smart che spariscono "volano" su quelli nuovi.
 // Prima si accoppiano nella stessa riga del calendario (stessa settimana), poi quelli rimasti, in ordine di data.

@@ -4,13 +4,14 @@
 // ============================================================
 import { useContext } from 'react';
 import { COMMON, LangContext } from '../../video/src/i18n';
+import { YEAR } from './plan';
 
 export { type Lang, LangContext } from '../../video/src/i18n';
 
 const it = {
   ...COMMON.it,
-  // Conteggio: i numeri veri del 2026 (calcolati in plan.ts)
-  workdays: 'giorni di lavoro nel 2026',
+  // Conteggio: i numeri veri dell'anno (calcolati in plan.ts)
+  workdays: `giorni di lavoro nel ${YEAR}`,
   smartDays: 'da fare in smart',
   which: 'Quali?',
   tagline: 'Lo smart working si pianifica da solo',
@@ -20,7 +21,7 @@ const it = {
   weekend: ['Weekend lunghi', 'smart vicino a sabato e domenica'],
   fixed: ['Un giorno fisso', 'sempre in ufficio, da qui a dicembre'],
   export: ['Nel tuo calendario', 'Google, Outlook o Apple'],
-  year: ['Tutto il 2026', 'già pianificato'],
+  year: [`Tutto il ${YEAR}`, 'già pianificato'],
   week: (n: number) => `${n}/3 questa settimana`,
   days: (n: number) => `${n} giorni`,
   smart: 'Smart', ferieEv: 'Ferie',
@@ -28,7 +29,7 @@ const it = {
 
 const en: typeof it = {
   ...COMMON.en,
-  workdays: 'workdays in 2026',
+  workdays: `workdays in ${YEAR}`,
   smartDays: 'of them from home',
   which: 'Which ones?',
   tagline: 'WFH days that plan themselves',
@@ -37,7 +38,7 @@ const en: typeof it = {
   weekend: ['Long weekends', 'WFH next to Saturday and Sunday'],
   fixed: ['A fixed day', 'always at the office, until December'],
   export: ['In your calendar', 'Google, Outlook or Apple'],
-  year: ['All of 2026', 'already planned'],
+  year: [`All of ${YEAR}`, 'already planned'],
   week: n => `${n}/3 this week`,
   days: n => `${n} days`,
   smart: 'WFH', ferieEv: 'Time off',

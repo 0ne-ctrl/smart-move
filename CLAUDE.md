@@ -56,6 +56,7 @@ Un'altra scheda può scrivere gli stessi dati: `store.sync()` li rilegge (vedi `
 - Su telefono tutto ciò che si tocca è alto almeno 40–44px, il titolo sta su una riga da 360px e i campi sono a 16px (sotto, Safari ingrandisce la pagina).
 - Icona (24/12/2026): la S tra i giorni del mese, a colori pieni di Material (niente sfumature), uguale nei due temi.
 - La S del titolo è fatta di 10 cerchi, nel colore del testo (24/12/2026). Se la cambi, rifai `icons/icon.svg` (il comando per i PNG è nel suo commento), `icons/og.png`, `S_DAYS` e `AppIcon` in `video/src/ui.tsx` (li usano tutti e due i trailer).
+- Il trailer orizzontale è ambientato nel 2027, quello verticale a ottobre 2026 (24/12/2026).
 - I due trailer hanno lo stesso stile dell'app (24/12/2026): colori, font, segni e forme stanno in `video/src/` e `video-v2/` li importa da lì. Nei video l'icona è circolare. Mostrano l'app di oggi: se cambiano menu del giorno, avviso, riga "Oggi" o contatore, vanno aggiornati (`video/src/ui.tsx`, `Sheet.tsx`, `Today.tsx`).
 - **Mesi mostrati** (24/12/2026, al posto del selettore dell'anno): 12 da quello corrente, altri 12 con "Mostra altri mesi" in fondo; quelli passati con "Mostra mesi passati", e da lì un anno indietro alla volta. Fuori dallo schermo il mese corrente, compare "Oggi".
 - **Menu del giorno** (24/12/2026): su telefono (fino a 640px) è un pannello dal basso, senza velo dietro, così il calendario resta utilizzabile; altrove sta accanto al giorno. Stesso HTML.

@@ -1,5 +1,5 @@
 // SCENE 2–3 (battute 2–4): l'anno e il drop.
-//   battuta 2: i 365 giorni del 2026 esplodono dal centro e si mettono in fila, mese per mese, a onda diagonale;
+//   battuta 2: i 365 giorni dell'anno esplodono dal centro e si mettono in fila, mese per mese, a onda diagonale;
 //              sul terzo battito le festività si accendono di rosso
 //   battuta 3: la telecamera si avvicina e trema sulla rullata, poi mezzo battito di silenzio (tutto trattiene il fiato)
 //   battuta 4 (drop): i 120 smart dell'anno (piano vero) si accendono a onda; poi il k-esimo smart di ogni mese
@@ -9,13 +9,13 @@ import { Audio } from '@remotion/media';
 import { AbsoluteFill, Easing, interpolate, random, spring, staticFile, useCurrentFrame, useVideoConfig } from 'remotion';
 import { useT } from '../i18n';
 import { monthSlot, useLayout } from '../layout';
-import { isSmart, yearPlan } from '../plan';
+import { isSmart, YEAR, yearPlan } from '../plan';
 import { Shape } from '../../../video/src/shapes';
 import { C, FONT, mix, ROUND } from '../../../video/src/theme';
 import { AppIcon, ICON_DAY, iconDay, Title } from '../../../video/src/ui';
 import { BAR, BEAT, EIGHTH, lerp, ease, out, punch } from '../timing';
 
-const PLAN = yearPlan(2026);
+const PLAN = yearPlan(YEAR);
 
 // Tempi (fotogrammi della scena; 0 = battuta 2)
 const HOLI = 3 * BEAT, PUSH = BAR, HOLD = 2 * BAR - EIGHTH, IGNITE = 2 * BAR, FLY = IGNITE + BEAT, ICON = IGNITE + 2 * BEAT - 4,
@@ -79,11 +79,11 @@ export const YearScene: React.FC = () => {
       {[0, 1, 2, 3].map(i => <Audio key={i} name={`Pop festività ${i}`} from={HOLI + i * 2} src={staticFile(`sfx/pop-${6 + i}.wav`)} volume={0.25} />)}
       <Audio name="Fruscio dentro la S" from={DIVE - 6} src={staticFile('sfx/whoosh.wav')} volume={0.4} />
       <AbsoluteFill style={{ scale: String(1 + 7 * dive), transformOrigin: `${ic.x}px ${ic.y}px`, opacity: 1 - lerp(dive, [0.6, 1], [0, 1]) }}>
-        {/* "2026" enorme dietro la griglia, un tono sopra il fondo */}
+        {/* l'anno enorme dietro la griglia, un tono sopra il fondo */}
         <AbsoluteFill style={{ alignItems: 'center', justifyContent: 'center', fontSize: L.portrait ? 430 : 520, fontWeight: 700,
           letterSpacing: '-0.04em', color: dark ? C.surfaceContainer : mix(C.primaryContainer, C.primary, 0.16), ...ROUND,
           opacity: lerp(frame, [10, 40], [0, 0.9]) * lerp(frame, [IGNITE, IGNITE + 10], [1, 0]),
-          scale: String(1.15 - 0.15 * lerp(frame, [0, IGNITE], [0, 1])) }}>2026</AbsoluteFill>
+          scale: String(1.15 - 0.15 * lerp(frame, [0, IGNITE], [0, 1])) }}>{YEAR}</AbsoluteFill>
         <AbsoluteFill style={{ scale: String(push * (1 - 0.03 * breath)), translate: shake }}>
           {/* nomi dei mesi, a onda come i giorni */}
           {t.months.map((name, m) => (

@@ -3,6 +3,7 @@
 // Le scene leggono da qui misure e posizioni; il resto del codice è uguale per i due formati.
 // ============================================================
 import { useVideoConfig } from 'remotion';
+import { YEAR } from './plan';
 
 export function useLayout() {
   const { width: W, height: H } = useVideoConfig();
@@ -39,8 +40,8 @@ export function useLayout() {
 }
 export type Layout = ReturnType<typeof useLayout>;
 
-// L'anno in griglia: angolo in alto a sinistra del mese m del 2026 e colonna del suo primo giorno (0 = lunedì)
+// L'anno in griglia: angolo in alto a sinistra del mese m e colonna del suo primo giorno (0 = lunedì)
 export const monthSlot = (Y: Layout['year'], m: number) => ({
   x: Y.x0 + (m % Y.cols) * (7 * Y.cell + Y.gapX), y: Y.y0 + Math.floor(m / Y.cols) * (Y.title + 6 * Y.cell + Y.gapY),
-  offset: (new Date(Date.UTC(2026, m, 1)).getUTCDay() + 6) % 7,
+  offset: (new Date(Date.UTC(YEAR, m, 1)).getUTCDay() + 6) % 7,
 });
