@@ -269,10 +269,16 @@ button.d { scroll-margin-bottom: 96px; } /* con le frecce non finire sotto l'avv
 /* Oggi: anello sottile, come nel calendario di Material. Sta 1px dentro la casella, fuori dal segno */
 .d.today { font-weight: 700; }
 .d.today::after { content: ""; position: absolute; inset: 1px; border: 1.5px solid var(--primary); border-radius: 50%; pointer-events: none; }
-/* L'anello prende la forma del segno: quadrato attorno all'ufficio fissato; sulle ferie una capsula scura dentro la striscia,
+/* L'anello prende la forma del segno: quadrato attorno all'ufficio fissato (anche quello del menu aperto, che segue gli angoli della casella); sulle ferie una capsula scura dentro la striscia,
    perché attorno un cerchio la taglierebbe e, con più giorni di fila, finirebbe sui giorni vicini */
-.d.today.office::after { border-radius: 32%; }
+.d.office, .d.today.office::after { border-radius: 32%; }
 .d.today.ferie::after { inset: calc(22% + 2px) 2px; border-color: var(--on-ferie); border-radius: 99px; }
+/* Ferie scelte (menu aperto, o focus da tastiera): capsula blu attorno alla striscia, al posto del cerchio.
+   Prende il posto dell'anello di oggi: se è anche oggi, la capsula scura la ridisegna l'ombra interna, dopo 2px di giallo.
+   z-index: il giorno dopo, disegnato più tardi, altrimenti ne coprirebbe il bordo */
+.d.ferie:is([aria-expanded="true"], :focus-visible) { outline: none; z-index: 1; }
+.d.ferie:is([aria-expanded="true"], :focus-visible)::after { content: ""; position: absolute; inset: calc(22% - 3px) -4px; border: 3px solid var(--secondary); border-radius: 99px; pointer-events: none; }
+.d.today.ferie:is([aria-expanded="true"], :focus-visible)::after { box-shadow: inset 0 0 0 2px var(--ferie), inset 0 0 0 3.5px var(--on-ferie); }
 
 /* Un segno per ogni stato del giorno. Il nome della classe è lo stesso
    nome di stato usato nel JavaScript (vedi planMonth in js/plan.js).
