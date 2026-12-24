@@ -83,7 +83,7 @@ function openMenu(b) {
   // Con l'onboarding aperto il resto della pagina è inerte: il menu deve stare dentro la finestra
   const onboard = document.getElementById('onboard');
   (onboard.open ? onboard : document.body).append(menu);
-  document.getElementById('toRange').hidden = onboard.open; // lì i periodi si segnano nel passo delle ferie
+  document.getElementById('toRange').hidden = onboard.open; // lì si prova un giorno solo: i periodi si segnano dopo
   menu.showPopover();
   place(b);
   menu.querySelector('[aria-current="true"]').focus();

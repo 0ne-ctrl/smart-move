@@ -107,7 +107,7 @@ function selfTest() {
   // Smart fissato lunedì 2 novembre, settimane invertite: venerdì 30 ottobre non va proposto (sarebbero attaccati)
   const nov2 = smartOf(planMonth(2026, 9, { '2026-11-02': 'smart' }, [], QUOTA, 'alterni', null, true));
   assert(nov2.length === QUOTA && !nov2.some(x => x.d === 30), 'smart fissato nel mese dopo: niente smart il giorno prima', nov2.map(x => x.d));
-  // Ferie dell'onboarding: 24–28 dicembre 2026 → solo gio 24 e lun 28 (25 festivo, 26–27 weekend)
+  // Ferie da un intervallo di date: 24–28 dicembre 2026 → solo gio 24 e lun 28 (25 festivo, 26–27 weekend)
   assert(ferieRange('2026-12-28', '2026-12-24').join() === '2026-12-24,2026-12-28', 'ferie 24-28 dicembre');
   assert(ferieRange('2026-12-07').join() === '2026-12-07', 'ferie di un giorno solo');
   // Martedì sempre in ufficio: nessuno smart di martedì, quota comunque piena, in entrambi gli schemi;
@@ -140,14 +140,14 @@ function selfTest() {
   const mem = {}, fake = { set: (k, v) => { mem[k] = v; return true; } };
   const st = new Store(fake);
   st.load({ ov: { '2026-10-09': 'smart', '2026-10-12': '"><img src=x onerror=alert(1)>', '<b>': 'ferie' }, mq: { '2026-10': 4, '2026-11': '<b>', x: 1 }, quota: '7', weekMax: 9,
-    wd: ['2', 2, 7], ws: [2, 5, 'x'], country: '__proto__', mode: 'zzz', flip: 'yes' }, 'US');
+    wd: ['2', 2, 7], ws: [2, 5, 'x'], country: '__proto__', mode: 'zzz', flip: 'yes' });
   const yNow = new Date().getFullYear();
   assert(JSON.stringify(st.ov) === '{"2026-10-09":"smart"}' && JSON.stringify(st.mq) === '{"2026-10":4}' && st.wd[`${yNow}-03`]?.join() === '2'
     && st.ws[`${yNow}-01`]?.join() === '5' && QUOTA === 10 && WEEK_MAX === 5 && COUNTRY === 'IT' && st.mode === 'alterni',
-    'store: dati ostili ripuliti, vecchi wd/ws diventano la regola dei mesi di quest\'anno, senza paese ma con ov → Italia');
+    'store: dati ostili ripuliti, vecchi wd/ws diventano la regola dei mesi di quest\'anno, paese non valido → Italia');
   assert(mem[''] === JSON.stringify(st.data()), 'store: migrazione dei giorni fissi salvata subito');
-  st.load({}, 'US'); setLimits(10, 3);
-  assert(COUNTRY === 'US' && !st.canUndo, 'store: dati nuovi → paese del browser');
+  st.load({ country: 'US' }); st.load({}); setLimits(10, 3);
+  assert(COUNTRY === 'IT' && !st.canUndo, 'store: dati nuovi → Italia');
   st.toggleWeekly('2026-10-13', 'office');                      // ogni martedì di ottobre in ufficio
   st.toggleWeekly('2026-11-03', 'office');                      // e di novembre
   st.setDay('2026-10-20', 'auto');                              // eccezione alla regola

@@ -14,17 +14,15 @@ import { prefs } from './store.js';
 // Chi li importa non può riassegnarli: cambiano con setLang(), e tutti vedono il nuovo valore (come QUOTA in plan.js).
 export let lang, L, MONTHS, DAYS, DOW;
 
-// Lingua di partenza: quella scelta (salvata a parte: come tema e suoni, "Reset tutto" non la tocca);
-// senza scelta, la prima lingua del browser tra italiano e inglese, altrimenti inglese.
+// Lingua di partenza: quella salvata (a parte: come tema e suoni, "Reset tutto" non la tocca), italiano alla prima visita.
+// Fino al 24/12/2026 senza una scelta si seguiva il browser: chi usava già la pagina (tutorial visto) resta nella lingua che
+// vedeva, la prima del browser tra italiano e inglese. Si salva subito, così quel controllo si fa una volta sola.
 export function startLang() {
   const saved = prefs.get('lang');
-  return T[saved] ? saved : (navigator.languages || [navigator.language]).map(l => l.slice(0, 2)).find(l => T[l]) || 'en';
-}
-// Paese delle festività alla prima apertura: la regione della lingua del browser (en-GB → GB) se è tra i paesi,
-// poi Italia per chi parla italiano, altrimenti nessuno
-export function browserCountry(l) {
-  const region = navigator.language?.split('-')[1]?.toUpperCase();
-  return COUNTRIES[region] ? region : l === 'it' ? 'IT' : 'none';
+  if (T[saved]) return saved;
+  const l = prefs.get('tutorial') ? navigator.languages.map(x => x.slice(0, 2)).find(x => T[x]) ?? 'en' : 'it';
+  prefs.set('lang', l);
+  return l;
 }
 
 // Cambia lingua: testi dell'HTML (applyLang), nomi di mesi e giorni, tendine

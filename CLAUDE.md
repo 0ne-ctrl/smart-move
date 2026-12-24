@@ -17,7 +17,7 @@ Qui ci sono regole, decisioni e trappole. **Il come sta nei commenti del codice*
 - **Mesi finiti congelati** (21/12/2026): schema, limiti e paese non li toccano più. Si correggono i singoli giorni, senza −/+. Non è una modifica dell'utente, quindi non va nell'undo. Si congela solo a onboarding finito.
 - **"Reset" del mese**: toglie giorni scelti, quota ridotta e giorni fissi. Si vede solo nei mesi toccati (`store.touched()`, 22/12/2026) e nascosto tiene il suo posto, così −/+ non si spostano. Un mese congelato viene ripianificato con le regole di adesso; di quello in corso restano com'erano oggi e i giorni passati.
 - **Festività nazionali** escluse in automatico, del paese scelto (IT, US, GB, DE, FR, ES, GR o `none`; regole in `js/holidays.js`). US: solo le sei date libere da quasi tutte le aziende private. Patrono e festività regionali li segna l'utente come ferie.
-- **Lingua** italiano o inglese (smart → "WFH", ferie → "time off"). Lingua e paese partono dal browser.
+- **Lingua** italiano o inglese (smart → "WFH", ferie → "time off"). Alla prima visita italiano e Italia per tutti, qualunque sia il browser (24/12/2026); chi usava già la pagina resta nella lingua che vedeva (`startLang`).
 
 ## Struttura
 Sito statico senza dipendenze né build, a moduli ES: va aperto via http (`python3 -m http.server`), non da `file://`.
@@ -27,7 +27,7 @@ Sito statico senza dipendenze né build, a moduli ES: va aperto via http (`pytho
 - `js/store.js`: dati dell'utente (`Store`, istanza `store`) e `prefs`, unico punto che tocca `localStorage`.
 - `js/i18n.js` (testi inglesi e testi scritti dal JavaScript), `js/lang.js` (lingua attuale), `js/audio.js`, `js/haptics.js` (vibrazione).
 - `js/calendar.js`: `render()` ridisegna tutto a ogni modifica. `js/day-menu.js`: click e tastiera sui giorni, menu.
-- `js/today.js` (riga e pulsante "Oggi"), `js/snackbar.js` (avviso con "Annulla"), `js/ask.js` (domande al posto di `confirm`/`alert`, e `openDialog` per le finestre con OK/Annulla), `js/files.js`, `js/ferie.js` (ferie da un intervallo di date, usato anche dall'onboarding), `js/onboarding.js`, `js/settings.js`; `js/app.js` avvia tutto e contiene la barra in alto.
+- `js/today.js` (riga e pulsante "Oggi"), `js/snackbar.js` (avviso con "Annulla"), `js/ask.js` (domande al posto di `confirm`/`alert`, e `openDialog` per le finestre con OK/Annulla), `js/files.js`, `js/ferie.js` (ferie da un intervallo di date), `js/onboarding.js`, `js/settings.js`; `js/app.js` avvia tutto e contiene la barra in alto.
 - `js/test.js`: `selfTest()`. `sw.js`: service worker "prima la rete", con una copia per l'uso offline.
 - Le dipendenze vanno in una sola direzione: moduli puri → `store` → `lang`/`audio`/`haptics` → `today`/`snackbar`/`ask` → `calendar` → `ferie` → `day-menu`/`onboarding` → `settings` → `app`. Nessun modulo fa qualcosa all'import, salvo leggere elementi del DOM.
 
@@ -69,7 +69,7 @@ Un'altra scheda può scrivere gli stessi dati: `store.sync()` li rilegge (vedi `
 - Testi validi per dito e mouse: "scegli" o "premi", non "clicca". Gli aiuti per la tastiera hanno la classe `keys`, quelli per iPhone `ios-only`.
 
 ## Trappole
-- **Onboarding**: è "fatto" solo con "Inizia" o "Salta". Esc e il gesto indietro di Android (evento `cancel`) tornano al passo prima. Chrome lascia bloccare la chiusura una volta sola tra due tocchi: al secondo gesto di fila si chiude, e si ripresenta alla prossima apertura.
+- **Onboarding**: quattro passi, senza le ferie (tolte il 24/12/2026 per snellire: si segnano dal menu del giorno). È "fatto" solo con "Inizia" o "Salta". Esc e il gesto indietro di Android (evento `cancel`) tornano al passo prima. Chrome lascia bloccare la chiusura una volta sola tra due tocchi: al secondo gesto di fila si chiude, e si ripresenta alla prossima apertura.
 - **Barra dei gesti su Android** (app installata): prende il `theme_color` del manifest, uguale nei due temi. Un'app già installata va reinstallata per vedere il colore nuovo.
 - **iPhone**: l'app sulla schermata Home ha un `localStorage` suo, separato da Safari. Safari cancella i dati dopo 7 giorni senza visite, l'app no.
 - `#onboard` sta prima di `#grid` nel DOM: è quello che tiene il focus dentro la finestra dopo il menu del giorno.

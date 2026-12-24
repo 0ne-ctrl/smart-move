@@ -33,10 +33,16 @@ try {
   await cdp('Browser.setDownloadBehavior', { behavior: 'allow', downloadPath: profile });
   // alert = errore: i messaggi dell'app sono nella sua finestra (js/ask.js)
   await cdp('Page.addScriptToEvaluateOnNewDocument', { source: `window.alert = m => console.error('alert: ' + m)` });
-  // Prima apertura: nessun dato salvato, tranne lingua e paese, per non dipendere dal browser
+  // LINGUA E PAESE DI PARTENZA, con un browser in inglese: italiano e Italia alla prima visita; chi usava già la pagina
+  // senza aver scelto la lingua resta in inglese
+  await cdp('Emulation.setUserAgentOverride', { userAgent: await js('navigator.userAgent'), acceptLanguage: 'en-GB' });
   await cdp('Page.navigate', { url: site }); await sleep(500);
-  await js(`localStorage.clear(); localStorage.setItem('smartmove.v1', '{"country":"IT"}'); localStorage.setItem('smartmove.v1.lang', 'it'); location.reload()`);
-  await sleep(2000);
+  const start = () => js(`navigator.language + ' ' + document.documentElement.lang + ' ' + document.querySelector('#onboard select.country').value`);
+  await js(`localStorage.clear(); localStorage.setItem('smartmove.v1.tutorial', '1'); location.reload()`); await sleep(1500);
+  check('chi usava già la pagina resta nella lingua del browser', (await start()).startsWith('en-GB en '), await start());
+  // Prima apertura: nessun dato salvato
+  await js(`localStorage.clear(); location.reload()`); await sleep(2000);
+  check('prima visita: italiano e Italia', await start() === 'en-GB it IT', await start());
 
   // ONBOARDING: si apre da solo, l'anteprima è cliccabile e il menu si apre dentro la finestra
   check('onboarding aperto alla prima visita', await js(`document.getElementById('onboard').open`));
@@ -48,9 +54,9 @@ try {
   check('legenda nella guida e nell\'onboarding', await js(`['#tutorial', '#onboard'].every(d => document.querySelectorAll(d + ' .legend i').length === 6)`));
   // Esc e il gesto indietro di Android ("cancel") tornano al passo prima, senza chiudere
   await js(`document.getElementById('obNext').click(); document.getElementById('onboard').dispatchEvent(new Event('cancel', { cancelable: true }))`);
-  check('onboarding: indietro torna al passo prima', await js(`document.getElementById('onboard').open && document.getElementById('obStep').textContent`) === 'Passo 1 di 5' && await js(`localStorage.getItem('smartmove.v1.tutorial')`) === null);
-  for (let i = 0; i < 5; i++) await click('#obNext', 200);
-  check('onboarding chiuso dopo 5 passi', !(await js(`document.getElementById('onboard').open`)));
+  check('onboarding: indietro torna al passo prima', await js(`document.getElementById('onboard').open && document.getElementById('obStep').textContent`) === 'Passo 1 di 4' && await js(`localStorage.getItem('smartmove.v1.tutorial')`) === null);
+  for (let i = 0; i < 4; i++) await click('#obNext', 200);
+  check('onboarding chiuso dopo 4 passi', !(await js(`document.getElementById('onboard').open`)));
   check('onboarding segnato come visto', await js(`localStorage.getItem('smartmove.v1.tutorial')`) === '1');
   check('riga di oggi: sabato, e il primo giorno di lavoro', /^Oggi weekend Prossimo (smart|ufficio): lun 12$/.test(await text('#now p')), await text('#now p'));
 
