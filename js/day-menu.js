@@ -98,11 +98,12 @@ function showWeekly() {
   toDecBtn.setAttribute('aria-pressed', toDec);
 }
 
-// Mette il menu centrato sopra il giorno b, dentro lo schermo; se non c'è spazio sopra va sotto
+// Mette il menu centrato sopra il giorno b; se non c'è spazio sopra va sotto. Sempre dentro lo schermo, anche se copre il giorno
 function place(b) {
   const r = b.getBoundingClientRect();
   menu.style.left = Math.min(innerWidth - menu.offsetWidth - 8, Math.max(8, r.left + r.width / 2 - menu.offsetWidth / 2)) + 'px';
-  menu.style.top = (r.top - menu.offsetHeight - 6 < 8 ? r.bottom + 6 : r.top - menu.offsetHeight - 6) + 'px';
+  const above = r.top - menu.offsetHeight - 6;
+  menu.style.top = (above < 8 ? Math.max(8, Math.min(innerHeight - menu.offsetHeight - 8, r.bottom + 6)) : above) + 'px';
 }
 
 // Scelta dal menu: una regola fissa (data-weekly) o uno stato per il giorno (data-set)

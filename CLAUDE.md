@@ -20,9 +20,9 @@ Qui ci sono regole, decisioni e trappole. **Il come sta nei commenti del codice*
 
 ## Struttura
 Sito statico senza dipendenze né build, a moduli ES: va aperto via http (`python3 -m http.server`), non da `file://`.
-- `index.html`: markup, testi in italiano e il piccolo script nell'`<head>` che applica tema e tipo di effetti vetro prima del disegno.
-- `style.css`: tutti gli stili; font Titillium Web in `fonts/` (pesi 400/600/700, niente 500).
-- Moduli puri, senza DOM: `js/plan.js` (algoritmo: `planMonth`, `withWeekly`, `freeze`, `ferieRange`…; lo importano anche i video), `js/holidays.js`, `js/ics.js`, `js/sounds.js`, le mappe di `js/glass.js`.
+- `index.html`: markup, testi in italiano e il piccolo script nell'`<head>` che applica il tema prima del disegno.
+- `style.css`: tutti gli stili; font Google Sans Flex in `fonts/` (un file variabile: peso e punte arrotondate `ROND`).
+- Moduli puri, senza DOM: `js/plan.js` (algoritmo: `planMonth`, `withWeekly`, `freeze`, `ferieRange`…; lo importano anche i video), `js/holidays.js`, `js/ics.js`, `js/sounds.js`.
 - `js/store.js`: dati dell'utente (`Store`, istanza `store`) e `prefs`, unico punto che tocca `localStorage`.
 - `js/i18n.js` (testi inglesi e testi scritti dal JavaScript), `js/lang.js` (lingua attuale), `js/audio.js`.
 - `js/calendar.js`: `render()` ridisegna tutto a ogni modifica. `js/day-menu.js`: click e tastiera sui giorni, menu.
@@ -41,21 +41,21 @@ Sito statico senza dipendenze né build, a moduli ES: va aperto via http (`pytho
 - **La guida "?"** resta corta: solo quello che non si capisce guardando la pagina (accorciata il 22/12/2026).
 
 ## Dati salvati
-`localStorage`, chiave `smartmove.v1` → `{ ov, flip, mode, quota, weekMax, mq, wd, ws, country, fz }`: il significato di ogni campo è in testa a `Store`. Dati senza `country` = salvati prima della versione internazionale → `IT`. Le preferenze stanno accanto (`smartmove.v1.lang|theme|sound|glass|legend|tutorial|ics`): non si annullano, e "Reset tutto" cancella solo i dati, `tutorial` e `ics`.
+`localStorage`, chiave `smartmove.v1` → `{ ov, flip, mode, quota, weekMax, mq, wd, ws, country, fz }`: il significato di ogni campo è in testa a `Store`. Dati senza `country` = salvati prima della versione internazionale → `IT`. Le preferenze stanno accanto (`smartmove.v1.lang|theme|sound|legend|tutorial|ics`): non si annullano, e "Reset tutto" cancella solo i dati, `tutorial` e `ics`.
 
 Un'altra scheda può scrivere gli stessi dati: `store.sync()` li rilegge (vedi `refresh()` in `app.js`).
 
 ## Aspetto
-- Palette navy/blu con un solo accento, `#0066cc`; giallo (ferie) e rosso (festivi, errori) sono fuori palette apposta. Ogni colore è scritto una volta sola in `:root` con `light-dark()` (Safari 17.5+, Chrome 123+, Firefox 120+).
-- Calendario minimale: solo numeri e segni. Proposto = tratteggio, fissato = timbro, ferie = evidenziatore, ufficio automatico = nessun segno. I nomi degli stati coincidono con le classi CSS.
-- Stile Liquid Glass, come [Glisse](https://glisse.kelvinzhang.com/): pulsanti di vetro a capsula o a cerchio, **niente blu pieno**. Azione principale = testo blu, scelta attiva = vetro tinto, distruttivo = testo rosso. Premuti si illuminano, non si rimpiccioliscono.
-- Le finestre restano piene nel tema chiaro: trasparenti diventavano grigie.
+- **Material You (Material 3 Expressive)**, deciso il 24/12/2026 al posto di Liquid Glass. Misure, forme, ombre e molle vengono dai token di `@material/web` (cartella `labs/gb` del pacchetto npm), non a occhio.
+- I colori sono i ruoli di Material (`--primary`/`--on-primary`…), calcolati dal blu `#0066cc` con `@material/material-color-utilities`: `DynamicScheme`, variante `VIBRANT`, `specVersion: '2025'`. Per cambiare tinta si ricalcolano tutti insieme. Giallo (ferie) è fuori tinta apposta. Ogni colore è scritto una volta sola in `:root` con `light-dark()` (Safari 17.5+, Chrome 123+, Firefox 120+).
+- Calendario minimale: solo numeri e segni. Proposto = tratteggio, smart fissato = timbro tondo, ufficio fissato = timbro quadrato, ferie = evidenziatore, ufficio automatico = nessun segno. I nomi degli stati coincidono con le classi CSS.
+- Pulsanti: pieno solo per l'azione principale e la scelta attiva, tonale per gli altri, di solo testo per annullare. Premuti cambiano forma (da capsula a quadrato arrotondato) e prendono un velo del colore del testo (`--veil`).
+- Superfici piene, staccate dal colore: niente trasparenze, sfocature o sfumature. Ombra solo a ciò che galleggia.
 - Su telefono tutto ciò che si tocca è alto almeno 40–44px, il titolo sta su una riga da 360px e i campi sono a 16px (sotto, Safari ingrandisce la pagina).
 - La S del titolo è fatta di 10 cerchi. Se la cambi, rifai `icons/icon.svg` (il comando per i PNG è nel suo commento), `icons/og.png`, `AppIcon` in `video/src/scenes/Outro.tsx` e la S in `video-v2/src/scenes/Outro.tsx`.
+- I video e la GIF del README mostrano ancora lo stile di prima (Titillium Web e vetro).
 
 ## Trappole
-- **Lenti degli effetti vetro**: Chromium piega lo sfondo vero (`data-lens="backdrop"`), WebKit accetta `url()` solo in `filter` e piega solo la pillola dello schema (`copy`), Firefox ha solo il riflesso. Sui telefoni sono accese in prova dal 5/11/2026: se sul Pixel lo scorrimento torna a scattare, limitarle a `(hover: hover) and (pointer: fine)` in `style.css` e in `glassUp()`.
-- **WebKit** misura male la lente se uno strato deborda: `.bend` e `.ink` devono restare `overflow: hidden`.
 - **Barra dei gesti su Android** (app installata): prende il `theme_color` del manifest, uguale nei due temi. Un'app già installata va reinstallata per vedere il colore nuovo.
 - **iPhone**: l'app sulla schermata Home ha un `localStorage` suo, separato da Safari. Safari cancella i dati dopo 7 giorni senza visite, l'app no.
 - `#onboard` sta prima di `#grid` nel DOM: è quello che tiene il focus dentro la finestra dopo il menu del giorno.

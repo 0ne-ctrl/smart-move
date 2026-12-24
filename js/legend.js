@@ -1,5 +1,5 @@
 // ============================================================
-// LEGENDA: capsula di vetro fissa in basso, con i segni dei giorni.
+// LEGENDA: barra flottante in basso, con i segni dei giorni.
 // ============================================================
 // Preferenza smartmove.v1.legend: assente = prima visita (parte aperta, coi nomi), "on" = c'è ma chiusa (solo i segni),
 // "off" = tolta con l'interruttore #lgBtn nelle impostazioni (restano i segni nei contatori dei mesi).

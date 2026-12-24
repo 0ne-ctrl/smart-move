@@ -83,4 +83,4 @@ Gli stessi test girano da soli su GitHub a ogni pull request (`.github/workflows
 - `video/`: il trailer verticale, fatto con [Remotion](https://www.remotion.dev/), con musica ed effetti sintetizzati da codice (istruzioni in `video/README.md`)
 - `video-v2/`: il secondo trailer, "Un anno in 32 secondi", in verticale e in orizzontale, da cui viene la GIF qui sopra
 
-Codice con licenza [MIT](LICENSE). Font [Titillium Web](https://fonts.google.com/specimen/Titillium+Web), licenza SIL OFL (`fonts/OFL.txt`).
+Codice con licenza [MIT](LICENSE). Font [Google Sans Flex](https://fonts.google.com/specimen/Google+Sans+Flex), licenza SIL OFL (`fonts/OFL.txt`).

@@ -20,8 +20,8 @@
 <meta property="og:image:height" content="640">
 <meta name="twitter:card" content="summary_large_image">
 <!-- Colore della barra del browser su telefono, uno per tema (con un tema scelto, showThemeColor() in js/settings.js lascia attivo solo il suo) -->
-<meta name="theme-color" content="#f0f6fc" media="(prefers-color-scheme: light)" data-theme="light">
-<meta name="theme-color" content="#010b1a" media="(prefers-color-scheme: dark)" data-theme="dark">
+<meta name="theme-color" content="#f6f5ff" media="(prefers-color-scheme: light)" data-theme="light">
+<meta name="theme-color" content="#000b2f" media="(prefers-color-scheme: dark)" data-theme="dark">
 <!-- Icona: una "S" fatta di giorni accesi in una griglia di giorni (icons/icon.svg) -->
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <!-- App installabile (PWA): nome, icone e colori per la schermata Home (manifest), icona per iPhone.
@@ -32,15 +32,6 @@
   // Applica subito il tema scelto in precedenza (prima che la pagina venga disegnata),
   // così non si vede un "lampo" del tema sbagliato. Senza scelta salvata segue il sistema.
   try { const t = localStorage.getItem('smartmove.v1.theme'); if (t) document.documentElement.dataset.theme = t; } catch {}
-  // Effetti vetro (anche qui prima del disegno): data-glass on/off, l'interruttore #glass in js/settings.js cambia solo questo.
-  // Senza scelta salvata: accesi solo se il dispositivo non è debole (più di 4 core e, dove il browser lo dice, più di 4 GB).
-  let g; try { g = localStorage.getItem('smartmove.v1.glass'); } catch {}
-  g ??= navigator.hardwareConcurrency > 4 && !(navigator.deviceMemory <= 4) ? '1' : '0';
-  document.documentElement.dataset.glass = g === '1' ? 'on' : 'off';
-  // Tipo di lente che il browser sa disegnare: "backdrop" (Chromium: piega davvero lo sfondo),
-  // "copy" (WebKit, cioè Safari e tutti i browser su iPhone: piega una copia, solo nello schema), "" (Firefox: niente lente)
-  document.documentElement.dataset.lens = navigator.userAgentData ? 'backdrop'
-    : /AppleWebKit/.test(navigator.userAgent) && !/Chrome|Chromium/.test(navigator.userAgent) ? 'copy' : '';
 </script>
 <!-- Stili: colori, griglia, finestre (style.css). Script: js/app.js, che importa gli altri file di js/ -->
 <link rel="stylesheet" href="style.css">
@@ -70,29 +61,24 @@
       <g fill="none" stroke="currentColor" stroke-width="1.3"><circle cx="9" cy="5.5" r="1.6"/><circle cx="3.5" cy="12.5" r="1.6"/><circle cx="14.5" cy="12.5" r="1.6"/></g></symbol>
     <symbol id="i-week" viewBox="0 0 18 18"><g fill="currentColor"><rect x="7.3" y="3.3" width="9.4" height="4.4" rx="2.2"/><rect x="1.3" y="10.3" width="9.4" height="4.4" rx="2.2"/></g>
       <g fill="none" stroke="currentColor" stroke-width="1.3"><circle cx="3.5" cy="5.5" r="1.6"/><circle cx="14.5" cy="12.5" r="1.6"/></g></symbol>
-    <!-- Icone degli interruttori delle impostazioni: luna (tema scuro), altoparlante (suoni), goccia di vetro col riflesso (effetti vetro) -->
+    <!-- Icone degli interruttori delle impostazioni: luna (tema scuro), altoparlante (suoni), elenco (legenda) -->
     <symbol id="i-theme" viewBox="0 0 18 18"><path d="M15 11.3A6.6 6.6 0 0 1 6.7 3a6.6 6.6 0 1 0 8.3 8.3z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></symbol>
     <symbol id="i-sound" viewBox="0 0 18 18"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
       <path d="M2.5 7h2.8L9 4v10l-3.7-3H2.5z"/><path d="M12 6.6a3.4 3.4 0 0 1 0 4.8"/><path d="M14.3 4.4a6.5 6.5 0 0 1 0 9.2"/></g></symbol>
-    <symbol id="i-glass" viewBox="0 0 18 18"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round">
-      <circle cx="9" cy="9" r="6.6"/><path d="M5.6 8.2a3.6 3.6 0 0 1 2.6-2.6"/></g></symbol>
     <symbol id="i-legend" viewBox="0 0 18 18"><g fill="currentColor"><circle cx="3.5" cy="4.5" r="1.8"/><circle cx="3.5" cy="9" r="1.8"/><circle cx="3.5" cy="13.5" r="1.8"/></g>
       <path d="M8 4.5h7.5M8 9h7.5M8 13.5h5.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
     <symbol id="i-flip" viewBox="0 0 18 18"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
       <path d="M5.5 15V3M2.5 6l3-3 3 3"/><path d="M12.5 3v12M9.5 12l3 3 3-3"/></g></symbol>
   </svg>
-  <!-- Schema degli smart: due segmenti (radio nascosti), quello scelto è la pillola di vetro azzurro. Si sceglie anche con le frecce della tastiera. -->
+  <!-- Schema degli smart: due segmenti (radio nascosti), quello scelto è pieno. Si sceglie anche con le frecce della tastiera. -->
   <fieldset class="seg">
     <legend data-i18n="segLegend">Schema degli smart</legend>
     <label><input type="radio" name="mode" value="alterni"><svg class="ico" aria-hidden="true"><use href="#i-alt"/></svg><span data-i18n="segAlt">Giorni alterni</span></label>
     <label><input type="radio" name="mode" value="weekend"><svg class="ico" aria-hidden="true"><use href="#i-week"/></svg><span data-i18n="segWeek">Vicino al weekend</span></label>
-    <!-- Effetti vetro: la pillola contiene una copia dei due segmenti, che scorre al contrario della pillola (così resta ferma).
-         .bend ha solo le icone ed è quello che la lente di js/glass.js piega; .ink sopra ha solo le scritte, mai piegate. -->
-    <span class="lens" aria-hidden="true"><span class="bend"><span class="row"><span><svg class="ico" aria-hidden="true"><use href="#i-alt"/></svg><span data-i18n="segAlt">Giorni alterni</span></span><span><svg class="ico" aria-hidden="true"><use href="#i-week"/></svg><span data-i18n="segWeek">Vicino al weekend</span></span></span></span><span class="ink"><span class="row"><span><svg class="ico" aria-hidden="true"><use href="#i-alt"/></svg><span data-i18n="segAlt">Giorni alterni</span></span><span><svg class="ico" aria-hidden="true"><use href="#i-week"/></svg><span data-i18n="segWeek">Vicino al weekend</span></span></span></span></span>
   </fieldset>
   <!-- Interruttore: aria-pressed (premuto = settimane invertite) scritto dal JavaScript -->
   <button id="flip"><svg class="ico" aria-hidden="true"><use href="#i-flip"/></svg><span data-i18n="flip">Inverti settimane</span></button>
-  <!-- Icone di servizio, tutte della stessa misura dentro un unico contorno -->
+  <!-- Icone di servizio, tutte della stessa misura in un'unica barra -->
   <span class="tools">
     <!-- Annulla l'ultima modifica al piano (anche Ctrl+Z); disabilitato se non c'è niente da annullare -->
     <button id="undo" data-i18n="undo" aria-label="Annulla" title="Annulla l'ultima modifica (Ctrl+Z)" disabled><svg viewBox="0 0.75 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3L2 6l3 3"/><path d="M2 6h7.5a4 4 0 0 1 0 8H6"/></svg></button>
@@ -142,7 +128,6 @@
   <!-- Interruttori: tutta la riga è il pulsante, aria-pressed (acceso/spento) lo scrive il JavaScript -->
   <button id="theme" class="toggle"><svg class="ico" aria-hidden="true"><use href="#i-theme"/></svg><span data-i18n="theme">Tema scuro</span><i aria-hidden="true"></i></button>
   <button id="sound" class="toggle"><svg class="ico" aria-hidden="true"><use href="#i-sound"/></svg><span data-i18n="sound">Suoni</span><i aria-hidden="true"></i></button>
-  <button id="glass" class="toggle"><svg class="ico" aria-hidden="true"><use href="#i-glass"/></svg><span data-i18n="glass">Effetti vetro</span><i aria-hidden="true"></i></button>
   <!-- Capsula della legenda in basso: accesa o tolta (restano i segni nei contatori dei mesi). Icona: tre segni col loro nome -->
   <button id="lgBtn" class="toggle"><svg class="ico" aria-hidden="true"><use href="#i-legend"/></svg><span data-i18n="lgBtn">Legenda</span><i aria-hidden="true"></i></button>
   <h3 data-i18n="tData">I tuoi dati</h3>
@@ -258,7 +243,7 @@
   <form method="dialog"><button value="si" autofocus data-i18n="yes">Sì</button> <button value="no" data-i18n="no">No</button></form>
 </dialog>
 
-<!-- Legenda: capsula di vetro in basso con i soli segni; si apre (nomi) col mouse sopra, con un tocco o da tastiera,
+<!-- Legenda: barra flottante in basso con i soli segni; si apre (nomi) col mouse sopra, con un tocco o da tastiera,
      scivola via scorrendo in giù e torna risalendo. L'interruttore #lgBtn nelle impostazioni la toglie del tutto (vedi js/legend.js) -->
 <button class="legend" id="legend" aria-expanded="false"><span class="lg">
   <!-- stesso ordine del menu del giorno (automatico, ufficio, smart, ferie); festivo in fondo, nel menu non c'è -->

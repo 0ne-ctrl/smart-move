@@ -1,6 +1,6 @@
 // ============================================================
 // IMPOSTAZIONI (<dialog id="settingsDlg">, icona a ingranaggio): limiti, lingua e festività,
-// interruttori dell'aspetto (tema, suoni, vetro; la legenda sta in legend.js) e "Reset tutto".
+// interruttori dell'aspetto (tema e suoni; la legenda sta in legend.js) e "Reset tutto".
 // Ogni modifica vale e si salva subito.
 // ============================================================
 import { store, prefs } from './store.js';
@@ -8,7 +8,6 @@ import { setLang, showLang, L } from './lang.js';
 import { soundOn, toggleSound, play } from './audio.js';
 import { render } from './calendar.js';
 import { stepTexts } from './onboarding.js';
-import { glassUp } from './glass.js';
 
 const root = document.documentElement;
 
@@ -36,15 +35,6 @@ function flipTheme() {
   showThemeColor();
 }
 
-// ---------- Effetti vetro ----------
-// data-glass (on/off) e data-lens (tipo di lente del browser) li scrive lo script nell'<head>.
-// L'interruttore cambia solo data-glass; spento toglie anche le sfocature, per i dispositivi deboli.
-function flipGlass() {
-  root.dataset.glass = root.dataset.glass === 'on' ? 'off' : 'on';
-  prefs.set('glass', root.dataset.glass === 'on' ? '1' : '0');
-  glassUp(); // accesi per la prima volta: disegna ora riflessi e lenti
-}
-
 export function initSettings() {
   const dlg = document.getElementById('settingsDlg');
   document.getElementById('settings').addEventListener('click', () => dlg.showModal());
@@ -52,7 +42,6 @@ export function initSettings() {
   toggle('theme', isDark, flipTheme);
   showThemeColor();
   toggle('sound', () => soundOn, toggleSound);
-  toggle('glass', () => root.dataset.glass === 'on', flipGlass);
 
   // − / + dei limiti (impostazioni e passo 1 dell'onboarding): data-set="quota:-1", "week:1"…
   // I numeri accanto li riscrive render() (showLimits).
@@ -73,7 +62,7 @@ export function initSettings() {
   }));
 
   // "Reset tutto": dopo una conferma cancella i dati salvati e ricarica la pagina, che riparte come alla prima
-  // apertura (onboarding compreso). Lingua, tema, suoni, vetro e legenda restano.
+  // apertura (onboarding compreso). Lingua, tema, suoni e legenda restano.
   document.getElementById('resetAll').addEventListener('click', () => {
     if (!confirm(L.resetAll)) return;
     prefs.del('', 'tutorial', 'ics');

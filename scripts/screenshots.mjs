@@ -26,14 +26,13 @@ try {
     '2026-12-28': 'ferie', '2026-12-29': 'ferie', '2026-12-30': 'ferie', '2026-12-31': 'ferie' };
   async function load({ lang, w, h, dark = true, onboarding = false }) {
     await cdp('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: 2, mobile: w < 600 });
-    await cdp('Emulation.setTouchEmulationEnabled', { enabled: w < 600 }); // telefono: touch, quindi niente lente sullo sfondo
+    await cdp('Emulation.setTouchEmulationEnabled', { enabled: w < 600 }); // telefono: touch
     await cdp('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: dark ? 'dark' : 'light' }] });
     await cdp('Page.navigate', { url: SITE }); await sleep(800);
     const ov = onboarding ? {} : lang === 'en' ? { ...OV, '2026-11-27': 'ferie' } : OV;
     const data = { ov, flip: false, mode: 'alterni', quota: 10, weekMax: 3, mq: {}, wd: {}, ws: {}, country: lang === 'en' ? 'US' : 'IT' };
     await js(`localStorage.clear(); localStorage.setItem('smartmove.v1', ${JSON.stringify(JSON.stringify(data))});
       localStorage.setItem('smartmove.v1.lang', '${lang}'); localStorage.setItem('smartmove.v1.sound', '0');
-      localStorage.setItem('smartmove.v1.glass', '1'); // effetti vetro accesi: senza scelta dipendono dai core del computer
       ${onboarding ? '' : "localStorage.setItem('smartmove.v1.tutorial', '1');"} location.reload()`);
     await sleep(2500); // fine delle animazioni dei giorni
   }
@@ -60,9 +59,10 @@ try {
       writeFileSync(ROOT + 'icons/og.png', await capture('png'));
       await load({ lang, w: 1280, h: 760 }); // di nuovo la pagina, per il menu qui sotto
     }
-    // menu di mercoledì 28, nell'ultima riga: più in alto il menu esce dal ritaglio del mese (24px di margine)
+    // menu di mercoledì 28: il ritaglio parte dal bordo più alto tra mese e menu, che esce sopra il mese (24px di margine)
     await js(`document.querySelector('[data-key="2026-10-28"]').click()`); await sleep(1200);
-    writeFileSync(dir + 'menu.png', await capture('png', await rect('#current', 24)));
+    const month = await rect('#current', 24), top = Math.min(month.y, (await rect('#menu', 24)).y);
+    writeFileSync(dir + 'menu.png', await capture('png', { ...month, y: top, height: month.y + month.height - top }));
     await load({ lang, w: 1280, h: 760 });
     await js(`document.getElementById('ics').click()`); await sleep(1200);
     writeFileSync(dir + 'export.png', await capture('png', await rect('#icsDlg')));
