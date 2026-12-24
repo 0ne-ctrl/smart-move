@@ -59,7 +59,7 @@ Esporta un mese in un file `.ics` e importalo in Google Calendar, Outlook o Appl
 ## E poi
 
 - Festività nazionali già escluse: Italia (compresi Pasquetta e il 4 ottobre dal 2026), Stati Uniti, Regno Unito, Germania, Francia, Spagna e Grecia, da un menu a tendina. Il patrono lo segni come ferie.
-- In italiano o in inglese: lingua e paese partono da quelli del browser e si cambiano nella guida iniziale o nelle impostazioni.
+- In italiano o in inglese: si parte in italiano con le festività italiane, e lingua e paese si cambiano nella guida iniziale o nelle impostazioni.
 - Pensata anche per il telefono, e **installabile come app** ("Aggiungi a schermata Home"): funziona anche offline.
 - In alto vedi subito se oggi sei in smart e quando cambia.
 - Oggi e i giorni passati restano com'erano, anche se poi cambi schema o limiti.

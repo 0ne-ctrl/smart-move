@@ -155,12 +155,12 @@
      Deve stare prima di #grid: vedi focusDay in js/day-menu.js.
      data-copy="selettore": all'avvio js/app.js ci copia dentro quell'elemento, così non è scritto due volte. -->
 <dialog id="onboard" aria-label="Configurazione iniziale" data-i18n="onboard">
-  <div class="dots" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><span id="obStep"></span></div>
+  <div class="dots" aria-hidden="true"><i></i><i></i><i></i><i></i><span id="obStep"></span></div>
 
   <section class="pane">
     <h2 tabindex="-1" data-i18n="ob1">Benvenuto in Smart Move</h2>
     <p class="help" data-i18n="ob1Text">La pagina propone da sola i giorni di smart di tutto l'anno. Tu dille le regole del tuo lavoro: il mese qui sotto cambia mentre scegli.</p>
-    <!-- Lingua e paese delle festività: di base dal browser, si cambiano qui o nelle impostazioni -->
+    <!-- Lingua e paese delle festività: di base italiano e Italia, si cambiano qui o nelle impostazioni -->
     <div class="range" data-copy="#langCountry"></div>
     <div data-copy="#limits"></div>
     <p class="help" data-i18n="ob1Note">Puoi cambiarli quando vuoi nelle <b>impostazioni</b>, l'icona a ingranaggio in alto.</p>
@@ -186,22 +186,11 @@
   </section>
 
   <section class="pane">
-    <h2 tabindex="-1" data-i18n="ob4">Hai già delle ferie?</h2>
-    <p class="help" data-i18n="ob4Text">Segnale ora, così gli smart si organizzano attorno. Per il <b>patrono</b> basta il primo campo. Puoi saltare questo passo e farlo dopo dal menu di un giorno.</p>
-    <div class="range">
-      <label><span data-i18n="from">dal</span> <input type="date" id="obFrom"></label>
-      <label><span data-i18n="to">al (facoltativo)</span> <input type="date" id="obTo"></label>
-      <button id="obFerie" data-i18n="obFerie">Segna come ferie</button>
-    </div>
-    <p class="help" id="obMsg" aria-live="polite"></p>
-  </section>
-
-  <section class="pane">
-    <h2 tabindex="-1" data-i18n="ob5">Tutto pronto</h2>
-    <p data-i18n="ob5Summary"><b><span data-q="month">10</span> smart al mese</b>, massimo <b><span data-q="week">3</span> a settimana</b>,
+    <h2 tabindex="-1" data-i18n="ob4">Tutto pronto</h2>
+    <p data-i18n="ob4Summary"><b><span data-q="month">10</span> smart al mese</b>, massimo <b><span data-q="week">3</span> a settimana</b>,
       <span data-mode="alterni">a giorni alterni</span><span data-mode="weekend">vicino al weekend</span>.</p>
-    <p class="help" data-i18n="ob5Text">Lo schema si cambia in alto quando vuoi, limiti e lingua nelle <b>impostazioni</b>. Il pulsante <b>?</b> apre la guida.</p>
-    <p class="help" data-i18n="ob5Ics">Vuoi gli smart anche nel tuo calendario? L'icona del <b>calendario</b> in alto scarica un mese come file .ics,
+    <p class="help" data-i18n="ob4Text">Lo schema si cambia in alto quando vuoi, limiti e lingua nelle <b>impostazioni</b>. Il pulsante <b>?</b> apre la guida.</p>
+    <p class="help" data-i18n="ob4Ics">Vuoi gli smart anche nel tuo calendario? L'icona del <b>calendario</b> in alto scarica un mese come file .ics,
       da importare in Google, Outlook o Apple Calendar.</p>
   </section>
 
@@ -237,7 +226,7 @@
     <label><span data-i18n="feTo">al</span> <input type="date" id="feTo"></label>
   </div>
   <p class="help" id="feMsg" aria-live="polite"></p>
-  <form method="dialog"><button value="" data-i18n="cancel">Annulla</button> <button type="button" id="feMark" data-i18n="obFerie">Segna come ferie</button></form>
+  <form method="dialog"><button value="" data-i18n="cancel">Annulla</button> <button type="button" id="feMark" data-i18n="feMark">Segna come ferie</button></form>
 </dialog>
 
 <!-- Domanda o messaggio dell'app, al posto di quelli del browser (testi da js/ask.js) -->

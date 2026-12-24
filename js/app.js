@@ -14,7 +14,7 @@
 // ============================================================
 import { todayKey } from './dates.js';
 import { store, KEY } from './store.js';
-import { L, startLang, browserCountry, setLang, showLang } from './lang.js';
+import { L, startLang, setLang, showLang } from './lang.js';
 import { startSound, play } from './audio.js';
 import { view, render, togglePast, showOlder, scrollMode } from './calendar.js';
 import { initDayMenu, hideMenu } from './day-menu.js';
@@ -34,7 +34,7 @@ if (['localhost', '127.0.0.1'].includes(location.hostname)) await import('./test
 // DATI E LINGUA
 // ============================================================
 const lang = startLang();
-store.start(browserCountry(lang));
+store.start();
 store.onSaveFail = () => tell(L.saveFail);
 // Pezzi dell'onboarding uguali a quelli della guida e delle impostazioni (legenda, limiti, lingua e paese): in index.html sono
 // scritti una volta sola, qui si copiano. Prima di setLang, che si ricorda il testo italiano di ogni elemento

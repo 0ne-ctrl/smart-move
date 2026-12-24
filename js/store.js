@@ -94,9 +94,8 @@ export class Store {
 
   // ---------- Caricamento ----------
   // saved = oggetto letto dal browser o da un file importato: ogni valore viene controllato prima di usarlo,
-  // perché parte dei dati finisce nell'HTML della pagina. country = paese da usare se i dati non ne hanno uno
-  // valido e sono nuovi (i dati salvati prima della versione internazionale, senza paese, restano in Italia).
-  load(saved, country = 'IT') {
+  // perché parte dei dati finisce nell'HTML della pagina.
+  load(saved) {
     saved = isObject(saved) ? saved : {};
     this.ov = cleanOv(saved.ov);
     this.flip = !!saved.flip;
@@ -107,18 +106,18 @@ export class Store {
     const wd = rules(saved.wd), ws = rules(saved.ws, wd.out);
     this.wd = wd.out; this.ws = ws.out;
     const migrated = wd.old || ws.old;
-    // Limiti scelti nell'onboarding (se mancano restano i predefiniti) e paese delle festività
+    // Limiti scelti nell'onboarding (se mancano restano i predefiniti) e paese delle festività (se manca, Italia)
     setLimits(clampInt(saved.quota, 1, 23, QUOTA), clampInt(saved.weekMax, 1, 5, WEEK_MAX));
-    setCountry(saved.country === 'none' || Object.hasOwn(COUNTRIES, saved.country) ? saved.country : saved.ov ? 'IT' : country);
+    setCountry(saved.country === 'none' || Object.hasOwn(COUNTRIES, saved.country) ? saved.country : 'IT');
     this.fz = cleanFz(saved.fz);
     this.held = null;
     this.last = JSON.stringify(this.data()); // stato di partenza per l'undo
     if (migrated) this.write(this.last);
   }
-  // Prima lettura, all'apertura della pagina (dati rovinati: si riparte da zero). country = come in load
-  start(country) {
+  // Prima lettura, all'apertura della pagina (dati rovinati: si riparte da zero).
+  start() {
     this.raw = this.storage.get('');
-    this.load(parse(this.raw), country);
+    this.load(parse(this.raw));
   }
   // Rilegge i dati se li ha cambiati un'altra scheda (o l'app installata): altrimenti il prossimo salvataggio di questa
   // cancellerebbe quelle modifiche. Restituisce true se è cambiato qualcosa. L'undo riparte vuoto, perché i suoi stati
