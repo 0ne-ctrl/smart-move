@@ -286,6 +286,10 @@ button.d { scroll-margin-bottom: 96px; } /* con le frecce non finire sotto la le
 /* Oggi: anello sottile, come nel calendario di Material. Sta 1px dentro la casella, fuori dal segno */
 .d.today { font-weight: 700; }
 .d.today::after { content: ""; position: absolute; inset: 1px; border: 1.5px solid var(--primary); border-radius: 50%; pointer-events: none; }
+/* L'anello prende la forma del segno: quadrato attorno all'ufficio fissato; sulle ferie una capsula scura dentro la striscia,
+   perché attorno un cerchio la taglierebbe e, con più giorni di fila, finirebbe sui giorni vicini */
+.d.today.office::after { border-radius: 32%; }
+.d.today.ferie::after { inset: calc(22% + 2px) 2px; border-color: var(--on-ferie); border-radius: 99px; }
 
 /* Un segno per ogni stato del giorno. Il nome della classe è lo stesso
    nome di stato usato nel JavaScript (vedi planMonth in js/plan.js).
