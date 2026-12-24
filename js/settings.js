@@ -1,11 +1,12 @@
 // ============================================================
 // IMPOSTAZIONI (<dialog id="settingsDlg">, icona a ingranaggio): limiti, lingua e festività,
-// aspetto (tema e suoni) e "Reset tutto".
+// aspetto (tema, vibrazione e suoni) e "Reset tutto".
 // Ogni modifica vale e si salva subito.
 // ============================================================
 import { store, prefs } from './store.js';
 import { setLang, showLang, L } from './lang.js';
 import { soundOn, soundSet, toggleSound, setSoundSet, play } from './audio.js';
+import { canBuzz, hapticsOn, toggleHaptics, buzzStep } from './haptics.js';
 import { render } from './calendar.js';
 import { stepTexts } from './onboarding.js';
 import { ask } from './ask.js';
@@ -44,6 +45,9 @@ export function initSettings() {
 
   toggle('theme', isDark, flipTheme);
   showThemeColor();
+  // Vibrazione: l'interruttore si vede solo dove il telefono può vibrare
+  toggle('haptics', () => hapticsOn, toggleHaptics);
+  document.getElementById('haptics').hidden = !canBuzz;
   toggle('sound', () => soundOn, toggleSound);
   // Tipo di suoni: sceglierne uno ne fa sentire un esempio, tre giorni segnati e le ferie
   const set = document.getElementById('soundSet');
@@ -58,7 +62,7 @@ export function initSettings() {
   // I numeri accanto li riscrive render() (showBar in calendar.js).
   document.querySelectorAll('[data-limit]').forEach(b => b.addEventListener('click', () => {
     const [what, d] = b.dataset.limit.split(':');
-    store.stepLimit(what, +d);
+    buzzStep(store.stepLimit(what, +d));
     render(); play(+d > 0 ? 'pop7' : 'pop2', 0.4);
   }));
 
@@ -73,7 +77,7 @@ export function initSettings() {
   }));
 
   // "Reset tutto": dopo una conferma cancella i dati salvati e ricarica la pagina, che riparte come alla prima
-  // apertura (onboarding compreso). Lingua, tema e suoni restano.
+  // apertura (onboarding compreso). Lingua, tema, vibrazione e suoni restano.
   document.getElementById('resetAll').addEventListener('click', async () => {
     if (!await ask(L.resetAll, L.resetAllOk)) return;
     prefs.del('', 'tutorial', 'ics');
