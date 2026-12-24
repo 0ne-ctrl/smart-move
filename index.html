@@ -39,7 +39,7 @@
 <body>
 <!-- Primo Tab della pagina: porta al mese corrente (negli altri anni a gennaio) saltando la barra in alto -->
 <a class="skip" href="#current" data-i18n="skip">Vai al mese corrente</a>
-<!-- Barra in alto, in tre gruppi: titolo e anno; come proporre gli smart (schema e "inverti settimane");
+<!-- Barra in alto, in tre gruppi: titolo e anno; come proporre gli smart (schema);
      icone di servizio (annulla, calendario, impostazioni, guida). Tema, suoni e "Reset tutto" stanno nelle impostazioni. -->
 <header>
   <!-- La S del titolo è fatta di dieci giorni accesi in una griglia 4×5 (quella dell'icona, 5×5, a questa misura
@@ -53,9 +53,9 @@
     <span id="year" aria-live="polite"></span>
     <button id="next" aria-label="Anno successivo" data-i18n="next">›</button>
   </span>
-  <!-- Icone dello schema e di "inverti settimane" (16px, nel colore del testo), riusate con <use>:
+  <!-- Icone dello schema e delle impostazioni (nel colore del testo), riusate con <use>:
        giorni alterni = scacchiera di giorni (pieni e vuoti a turno), vicino al weekend = blocchi attaccati ai bordi
-       della settimana (come la capsula delle ferie), inverti = due frecce opposte (le settimane si scambiano) -->
+       della settimana (come la capsula delle ferie) -->
   <svg width="0" height="0" style="position:absolute" aria-hidden="true">
     <symbol id="i-alt" viewBox="0 0 18 18"><g fill="currentColor"><circle cx="3.5" cy="5.5" r="2.2"/><circle cx="14.5" cy="5.5" r="2.2"/><circle cx="9" cy="12.5" r="2.2"/></g>
       <g fill="none" stroke="currentColor" stroke-width="1.3"><circle cx="9" cy="5.5" r="1.6"/><circle cx="3.5" cy="12.5" r="1.6"/><circle cx="14.5" cy="12.5" r="1.6"/></g></symbol>
@@ -67,8 +67,6 @@
       <path d="M2.5 7h2.8L9 4v10l-3.7-3H2.5z"/><path d="M12 6.6a3.4 3.4 0 0 1 0 4.8"/><path d="M14.3 4.4a6.5 6.5 0 0 1 0 9.2"/></g></symbol>
     <symbol id="i-legend" viewBox="0 0 18 18"><g fill="currentColor"><circle cx="3.5" cy="4.5" r="1.8"/><circle cx="3.5" cy="9" r="1.8"/><circle cx="3.5" cy="13.5" r="1.8"/></g>
       <path d="M8 4.5h7.5M8 9h7.5M8 13.5h5.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
-    <symbol id="i-flip" viewBox="0 0 18 18"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
-      <path d="M5.5 15V3M2.5 6l3-3 3 3"/><path d="M12.5 3v12M9.5 12l3 3 3-3"/></g></symbol>
   </svg>
   <!-- Schema degli smart: due segmenti (radio nascosti), quello scelto è pieno. Si sceglie anche con le frecce della tastiera. -->
   <fieldset class="seg">
@@ -76,8 +74,6 @@
     <label><input type="radio" name="mode" value="alterni"><svg class="ico" aria-hidden="true"><use href="#i-alt"/></svg><span data-i18n="segAlt">Giorni alterni</span></label>
     <label><input type="radio" name="mode" value="weekend"><svg class="ico" aria-hidden="true"><use href="#i-week"/></svg><span data-i18n="segWeek">Vicino al weekend</span></label>
   </fieldset>
-  <!-- Interruttore: aria-pressed (premuto = settimane invertite) scritto dal JavaScript -->
-  <button id="flip"><svg class="ico" aria-hidden="true"><use href="#i-flip"/></svg><span data-i18n="flip">Inverti settimane</span></button>
   <!-- Icone di servizio, tutte della stessa misura in un'unica barra -->
   <span class="tools">
     <!-- Annulla l'ultima modifica al piano (anche Ctrl+Z); disabilitato se non c'è niente da annullare -->
@@ -97,7 +93,7 @@
   <ul>
     <!-- delle frasi con data-mode render() mostra solo quella dello schema scelto -->
     <li data-i18n="t1">La pagina propone da sola <b><span data-q="month">10</span> smart al mese</b>, massimo <b><span data-q="week">3</span> a settimana</b>,
-      <span data-mode="alterni">alternati ai giorni in ufficio. Se l'alternanza è al contrario, premi <b>Inverti settimane</b>.</span>
+      <span data-mode="alterni">alternati ai giorni in ufficio. Se l'alternanza è al contrario, cambiala nelle <b>impostazioni</b>.</span>
       <span data-mode="weekend">vicino a weekend, festivi e ferie.</span></li>
     <li data-i18n="t2"><b>Clicca un giorno</b> per scegliere smart, ufficio, ferie o automatico (decide la pagina): gli altri smart si spostano da soli. Per una vacanza scegli <b>ferie per più giorni</b>. I giorni senza segno sono in ufficio.</li>
     <li data-i18n="t3"><b>Giorno fisso:</b> nello stesso menu, <b>ufficio ogni…</b> e <b>smart ogni…</b> valgono per tutto il mese, o fino a dicembre se prima accendi <b>anche nei mesi dopo</b>.</li>
@@ -120,6 +116,15 @@
     <button data-set="quota:-1" data-i18n="quotaMinus" aria-label="Uno smart al mese in meno">−</button><output data-q="month" aria-live="polite">10</output><button data-set="quota:1" data-i18n="quotaPlus" aria-label="Uno smart al mese in più">+</button></div>
   <div class="stepper"><span data-i18n="obWeek">Massimo a settimana</span>
     <button data-set="week:-1" data-i18n="weekMinus" aria-label="Uno smart a settimana in meno">−</button><output data-q="week" aria-live="polite">3</output><button data-set="week:1" data-i18n="weekPlus" aria-label="Uno smart a settimana in più">+</button></div>
+  <!-- Solo con i giorni alterni (data-mode): quali giorni toccano alla settimana in corso. Titolo e scelta attuale li scrive render() -->
+  <div data-mode="alterni">
+    <h3 id="altWeek"></h3>
+    <fieldset class="seg" aria-labelledby="altWeek">
+      <label><input type="radio" name="altWeek" value="mwf"><span data-i18n="altMwf">lun-mer-ven</span></label>
+      <label><input type="radio" name="altWeek" value="tt"><span data-i18n="altTt">mar-gio</span></label>
+    </fieldset>
+    <p class="help" data-i18n="altHelp">Le altre settimane si alternano. Festivi, ferie, giorni fissi e limiti possono spostare qualche giorno.</p>
+  </div>
   <h3 data-i18n="tLang">Lingua e festività</h3>
   <!-- Le stesse due tendine stanno nel passo 1 dell'onboarding (classi .lang e .country, riempite da js/lang.js) -->
   <div class="range"><label><span data-i18n="lang">Lingua</span> <select class="lang"><option value="it">Italiano</option><option value="en">English</option></select></label>

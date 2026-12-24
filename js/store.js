@@ -2,7 +2,7 @@
 // DATI DELL'UTENTE: salvataggio nel browser, pulizia dei dati letti, modifiche al piano e undo.
 // Niente pagina (DOM): lo usano i moduli dell'interfaccia e lo controlla anche test.js.
 // ============================================================
-import { QUOTA, WEEK_MAX, setLimits, COUNTRY, setCountry, pad, cleanOv, planMonth, smartWi, withWeekly, freeze } from './plan.js';
+import { QUOTA, WEEK_MAX, setLimits, COUNTRY, setCountry, pad, inPattern, cleanOv, planMonth, smartWi, withWeekly, freeze } from './plan.js';
 import { COUNTRIES } from './holidays.js';
 
 // ============================================================
@@ -56,7 +56,7 @@ function rules(v, skip = {}) {
 // ============================================================
 // Tutto ciò che l'utente ha scelto e che va salvato, esportato e annullato:
 //   ov    scelte del singolo giorno { "AAAA-MM-GG": "smart" | "office" | "ferie" | "auto" }
-//   flip  "Inverti settimane" (schema alterni)
+//   flip  schema alterni: scambia le settimane lun-mer-ven con quelle mar-gio (vedi inPattern in plan.js)
 //   mode  schema: 'alterni' (predefinito) o 'weekend' (vedi planMonth in plan.js)
 //   mq    quota ridotta di singoli mesi { "AAAA-MM": numero }; i mesi assenti usano QUOTA
 //   wd    giorni della settimana sempre in ufficio, mese per mese: { "AAAA-MM": [2] } = ogni martedì di quel mese
@@ -184,6 +184,8 @@ export class Store {
     if (!toDec) return [first];
     return [...Array(12).keys()].map(m => mKey(+key.slice(0, 4), m)).filter(mk => mk >= first);
   }
+  // Schema alterni: la settimana del lunedì monday (numero feriale) è lun-mer-ven?
+  isMwf(monday) { return inPattern(monday, this.flip); }
   rule(kind) { return kind === 'smart' ? this.ws : this.wd; }
 
   // L'utente ha cambiato qualcosa nel mese k ("AAAA-MM")? Un giorno, la quota o un giorno fisso: è ciò che toglie "Reset"
@@ -241,7 +243,8 @@ export class Store {
     else setLimits(QUOTA, clampInt(WEEK_MAX + delta, 1, 5, WEEK_MAX));
     this.save();
   }
-  toggleFlip() { this.flip = !this.flip; this.save(); }
+  // Schema alterni: la settimana del lunedì monday (numero feriale) diventa lun-mer-ven (mwf = true) o mar-gio; le altre si alternano
+  setAltWeek(monday, mwf) { this.flip = inPattern(monday, false) !== mwf; this.save(); }
   setMode(mode) { this.mode = mode; this.save(); }
   setCountry(c) { setCountry(c); this.save(); }
 }
