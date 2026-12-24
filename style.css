@@ -137,7 +137,7 @@ h1 { grid-area: title; font-size: clamp(33px, 6vw, 57px); font-weight: 700; lett
 .ico { width: 18px; height: 18px; flex: none; }
 .line { fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
 
-/* Schema (e settimane dei giorni alterni, nelle impostazioni): forme e colore della scelta sono quelli dei pulsanti collegati, più sopra.
+/* Schema: forme e colore della scelta sono quelli dei pulsanti collegati, più sopra.
    I radio veri restano (tastiera e lettori di schermo) ma sono invisibili. */
 .seg { --h: 40px; grid-area: seg; justify-self: start; position: relative; margin: 0; padding: 0; border: 0; min-inline-size: 0; }
 .seg label { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: var(--h); padding: 0 16px; white-space: nowrap; }
@@ -363,7 +363,6 @@ dialog h3 { margin: 24px 0 8px; font-size: 14px; font-weight: 600; color: var(--
 dialog ul { padding-left: 20px; margin: 0 0 20px; }
 dialog li { margin-bottom: 8px; }
 dialog li::marker { color: var(--primary); }
-dialog .seg { margin-bottom: 8px; }
 dialog form { text-align: right; }
 /* Pulsanti in fondo alle finestre: se il contenuto scorre restano incollati in basso, sopra al margine interno della finestra */
 dialog > form:last-child, #onboard .nav { position: sticky; bottom: calc(-1 * var(--pad)); margin: 0 calc(-1 * var(--pad)) calc(-1 * var(--pad)); padding: 12px var(--pad) var(--pad); background: var(--panel); }

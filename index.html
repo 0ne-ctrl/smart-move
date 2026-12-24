@@ -100,7 +100,7 @@
   <ul>
     <!-- delle frasi con data-mode render() mostra solo quella dello schema scelto -->
     <li data-i18n="t1">La pagina propone da sola <b><span data-q="month">10</span> smart al mese</b>, massimo <b><span data-q="week">3</span> a settimana</b>,
-      <span data-mode="alterni">alternati ai giorni in ufficio. Se l'alternanza è al contrario, cambiala nelle <b>impostazioni</b>.</span>
+      <span data-mode="alterni">alternati ai giorni in ufficio.</span>
       <span data-mode="weekend">vicino a weekend, festivi e ferie.</span></li>
     <li data-i18n="t2"><b>Scegli un giorno</b> per segnarlo smart, ufficio, ferie o automatico (decide la pagina): gli altri smart si spostano da soli. Per una vacanza c'è <b>ferie per più giorni</b>.</li>
     <li data-i18n="t3"><b>Giorno fisso:</b> nello stesso menu, <b>ufficio ogni…</b> e <b>smart ogni…</b> valgono solo in quel mese o fino a dicembre.</li>
@@ -124,15 +124,6 @@
       <button data-limit="quota:-1" data-i18n="quotaMinus" aria-label="Uno smart al mese in meno">−</button><output data-q="month" aria-live="polite">10</output><button data-limit="quota:1" data-i18n="quotaPlus" aria-label="Uno smart al mese in più">+</button></div>
     <div class="stepper"><span data-i18n="obWeek">Massimo a settimana</span>
       <button data-limit="week:-1" data-i18n="weekMinus" aria-label="Uno smart a settimana in meno">−</button><output data-q="week" aria-live="polite">3</output><button data-limit="week:1" data-i18n="weekPlus" aria-label="Uno smart a settimana in più">+</button></div>
-  </div>
-  <!-- Solo con i giorni alterni (data-mode): quali giorni toccano alla settimana in corso. Titolo e scelta attuale li scrive render() -->
-  <div data-mode="alterni">
-    <h3 id="altWeek"></h3>
-    <fieldset class="seg" aria-labelledby="altWeek">
-      <label><input type="radio" name="altWeek" value="mwf"><span data-i18n="altMwf">lun-mer-ven</span></label>
-      <label><input type="radio" name="altWeek" value="tt"><span data-i18n="altTt">mar-gio</span></label>
-    </fieldset>
-    <p class="help" data-i18n="altHelp">Le altre settimane si alternano. Festivi, ferie, giorni fissi e limiti possono spostare qualche giorno.</p>
   </div>
   <h3 data-i18n="tLang">Lingua e festività</h3>
   <!-- Copiate anche nel passo 1 dell'onboarding (data-copy). Le tendine le riempie js/lang.js -->

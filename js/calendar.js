@@ -3,7 +3,7 @@
 // render() ricostruisce tutto da zero a ogni modifica: costa pochissimo ed evita di aggiornare i singoli pezzi.
 // ============================================================
 import { dayOf, todayKey } from './dates.js';
-import { QUOTA, WEEK_MAX, isSmart, thisMonday } from './plan.js';
+import { QUOTA, WEEK_MAX, isSmart } from './plan.js';
 import { store, prefs } from './store.js';
 import { L, MONTHS, DAYS, DOW, cap, holidayName } from './lang.js';
 import { play } from './audio.js';
@@ -42,7 +42,7 @@ export function render(picked) {
   // I mesi finiti si congelano com'erano (vedi store.freezePast), ma non prima della fine dell'onboarding:
   // chi apre la pagina la prima volta sta ancora scegliendo le sue regole
   const ready = !!prefs.get('tutorial');
-  if (ready) store.freezePast(today.k);
+  if (ready) { store.freezePast(today.k); store.dropFlip(today.key); }
   const months = shownMonths(now), cur = months.findIndex(x => x.k === today.k);
   // Tiene fermi i giorni del mese fino a oggi compreso (vedi store.hold)
   if (ready) store.hold(months[cur], today.key);
@@ -71,12 +71,8 @@ export function render(picked) {
 
 // ---------- Barra in alto e testi che dipendono dallo stato ----------
 function showBar() {
-  const monday = thisMonday();
   // Schema scelto, sia nei segmenti in alto sia nelle schede dell'onboarding
   document.querySelectorAll(`[name="mode"][value="${store.mode}"], [name="omode"][value="${store.mode}"]`).forEach(r => r.checked = true);
-  // Impostazioni, giorni alterni: di quale settimana si parla, e se è lun-mer-ven o mar-gio
-  document.getElementById('altWeek').textContent = L.altWeek(monday.d, MONTHS[monday.m]);
-  document.querySelector(`[name="altWeek"][value="${store.isMwf(monday.wi) ? 'mwf' : 'tt'}"]`).checked = true;
   document.getElementById('undo').disabled = !store.canUndo;
   // I limiti nei testi di aiuto e tra i − / + (impostazioni, onboarding)
   document.querySelectorAll('[data-q]').forEach(e => e.textContent = e.dataset.q === 'month' ? QUOTA : WEEK_MAX);

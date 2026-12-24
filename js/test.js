@@ -6,7 +6,7 @@
 // modificando il codice, nella console del browser (F12 → Console) compare "Assertion failed".
 // Fuori dal browser: node js/test.js
 import { dayOf } from './dates.js';
-import { QUOTA, WEEK_MAX, COUNTRY, setLimits, setCountry, holidayOn, holidays, planMonth, ferieRange, isSmart, smartWi, thisMonday, withWeekly, week, dowOf } from './plan.js';
+import { QUOTA, WEEK_MAX, COUNTRY, setLimits, setCountry, holidayOn, holidays, planMonth, ferieRange, isSmart, smartWi, withWeekly, week, dowOf } from './plan.js';
 import { Store } from './store.js';
 import { SOUNDS, synth } from './sounds.js';
 import { toIcs, toText } from './ics.js';
@@ -38,36 +38,36 @@ function selfTest() {
   setCountry('IT');
   const smartOf = ds => ds.filter(isSmart);
   // Ottobre 2026 senza modifiche: quota piena e nessuno smart attaccato a un altro
-  const oct = smartOf(planMonth(2026, 9, {}, false));
+  const oct = smartOf(planMonth(2026, 9, {}));
   assert(oct.length === QUOTA, 'ottobre: quota piena', oct.length);
   assert(oct.every((x, i) => i === 0 || x.wi - oct[i - 1].wi >= 2), 'ottobre: niente smart consecutivi');
   // Weekend segnato a mano: sabato 10 smart conta nella quota (uno proposto in meno) e nella settimana 5–11;
   // un "auto" importato su domenica 11 non la rende un giorno lavorativo
-  const sat = planMonth(2026, 9, { '2026-10-10': 'smart', '2026-10-11': 'auto' }, false);
+  const sat = planMonth(2026, 9, { '2026-10-10': 'smart', '2026-10-11': 'auto' });
   assert(sat[9].state === 'smart' && sat[10].state === 'weekend', 'weekend: sabato smart, domenica auto → weekend');
   assert(smartOf(sat).length === QUOTA, 'weekend: quota con lo smart di sabato', smartOf(sat).length);
   assert(smartOf(sat).filter(x => x.d >= 5 && x.d <= 11).length <= WEEK_MAX && !sat.some(x => x.over), 'weekend: massimo settimanale');
   // Viaggio: una settimana di ferie con smart fissati prima e dopo → quota comunque piena
   const trip = { '2026-10-09': 'smart', '2026-10-19': 'smart' };
   for (let d = 12; d <= 16; d++) trip[`2026-10-${d}`] = 'ferie';
-  assert(smartOf(planMonth(2026, 9, trip, false)).length === QUOTA, 'ottobre con ferie: quota piena');
+  assert(smartOf(planMonth(2026, 9, trip)).length === QUOTA, 'ottobre con ferie: quota piena');
   // Quota del mese ridotta con −: ne propone di meno; con 0 restano solo gli smart fissati
-  assert(smartOf(planMonth(2026, 9, {}, false, [], 8)).length === 8, 'ottobre con quota 8');
-  assert(smartOf(planMonth(2026, 9, { '2026-10-09': 'smart' }, false, [], 0)).length === 1, 'quota 0: resta il fissato');
+  assert(smartOf(planMonth(2026, 9, {}, [], 8)).length === 8, 'ottobre con quota 8');
+  assert(smartOf(planMonth(2026, 9, { '2026-10-09': 'smart' }, [], 0)).length === 1, 'quota 0: resta il fissato');
   // Modalità "vicino al weekend": ottobre 2026 ha 5 venerdì e 4 lunedì → tutti smart, più 1 attaccato
-  const wk = smartOf(planMonth(2026, 9, {}, false, [], QUOTA, 'weekend'));
+  const wk = smartOf(planMonth(2026, 9, {}, [], QUOTA, 'weekend'));
   assert(wk.length === QUOTA, 'weekend: quota piena', wk.length);
   assert(wk.filter(x => [0, 4].includes(dowOf(x.wi))).length === 9, 'weekend: tutti i lun e ven', wk.map(x => x.d));
   // Festivo di martedì (2 giugno 2026): il lunedì 1 fa ponte
-  assert(smartOf(planMonth(2026, 5, {}, false, [], QUOTA, 'weekend')).some(x => x.d === 1), 'weekend: ponte lun 1 giugno');
+  assert(smartOf(planMonth(2026, 5, {}, [], QUOTA, 'weekend')).some(x => x.d === 1), 'weekend: ponte lun 1 giugno');
   // Ferie lunedì 2 novembre (mese dopo): venerdì 30 ottobre deve restare smart, attaccato al ponte
-  assert(smartOf(planMonth(2026, 9, { '2026-11-02': 'ferie' }, false, [], QUOTA, 'weekend')).some(x => x.d === 30), 'weekend: ven 30 ottobre');
+  assert(smartOf(planMonth(2026, 9, { '2026-11-02': 'ferie' }, [], QUOTA, 'weekend')).some(x => x.d === 30), 'weekend: ven 30 ottobre');
   // Tutto il 2026, mese dopo mese, con entrambe le modalità: quota piena e nessuna settimana oltre il massimo
   for (const mode of ['alterni', 'weekend']) {
     const perWeek = {};
     let prev = [];
     for (let m = 0; m < 12; m++) {
-      prev = smartWi(planMonth(2026, m, {}, false, prev, QUOTA, mode));
+      prev = smartWi(planMonth(2026, m, {}, prev, QUOTA, mode));
       assert(prev.length === QUOTA, `2026 ${mode}: quota piena nel mese ${m + 1}`, prev.length);
       prev.forEach(wi => perWeek[week(wi)] = (perWeek[week(wi)] || 0) + 1);
     }
@@ -76,11 +76,11 @@ function selfTest() {
   // Schema alterni con limiti più bassi (quota 8, o massimo 2 a settimana): smart e ufficio restano alternati,
   // mai due smart di fila e mai più di 2 giorni di fila in ufficio in tutto il 2026 (anche a cavallo dei mesi);
   // con 10/3 mai nemmeno 2 giorni di fila in ufficio dentro un mese. Prima si riempivano le prime settimane e restavano buchi
-  for (const [q, w, flip] of [[10, 3, false], [10, 3, true], [8, 3, false], [8, 2, false], [8, 2, true]]) {
+  for (const [q, w] of [[10, 3], [8, 3], [8, 2]]) {
     setLimits(q, w);
-    let prev = smartWi(planMonth(2025, 11, {}, flip, [], q)), run = 0, mx = 0, fila = 0, prima = false;
+    let prev = smartWi(planMonth(2025, 11, {}, [], q)), run = 0, mx = 0, fila = 0, prima = false;
     for (let m = 0; m < 12; m++) {
-      const ds = planMonth(2026, m, {}, flip, prev, q);
+      const ds = planMonth(2026, m, {}, prev, q);
       prev = smartWi(ds);
       assert(prev.length === q, `alterni ${q}/${w}: quota piena nel mese ${m + 1}`, prev.length);
       for (const x of ds) {
@@ -90,22 +90,22 @@ function selfTest() {
         else { run = 0; prima = false; }
       }
     }
-    assert(mx <= 2 && !fila, `alterni ${q}/${w}${flip ? ' invertito' : ''}: alternati, al massimo 2 giorni di fila in ufficio`, mx, fila);
+    assert(mx <= 2 && !fila, `alterni ${q}/${w}: alternati, al massimo 2 giorni di fila in ufficio`, mx, fila);
   }
   setLimits(10, 2);
-  const oct2 = planMonth(2026, 9, {}, false, [], 10).filter(x => x.wi !== null).map(x => x.state === 'auto' ? '.' : 's').join('');
+  const oct2 = planMonth(2026, 9, {}, [], 10).filter(x => x.wi !== null).map(x => x.state === 'auto' ? '.' : 's').join('');
   assert(!oct2.includes('...'), 'ottobre con massimo 2 a settimana: niente 3 giorni di fila in ufficio', oct2);
   setLimits(10, 3);
   // Aprile 2025 (Pasquetta 21 e 25 aprile festivi): niente più blocco di smart di fila all'inizio del mese
-  const apr25 = smartOf(planMonth(2025, 3, {}, false));
+  const apr25 = smartOf(planMonth(2025, 3, {}));
   assert(apr25.length === QUOTA && apr25.every((x, i) => i === 0 || x.wi - apr25[i - 1].wi >= 2), 'aprile 2025: niente smart di fila', apr25.map(x => x.d));
   // 4 smart fissati a mano nella stessa settimana → devono essere segnalati
   const four = { '2026-10-05': 'smart', '2026-10-06': 'smart', '2026-10-07': 'smart', '2026-10-08': 'smart' };
-  assert(planMonth(2026, 9, four, false).some(x => x.over), '4 smart fissati in una settimana segnalati');
+  assert(planMonth(2026, 9, four).some(x => x.over), '4 smart fissati in una settimana segnalati');
   // Settimana a cavallo: settembre 2026 finisce mer 30, gio 1 e ven 2 ottobre fissati smart → a settembre ne resta 1
-  assert(smartOf(planMonth(2026, 8, { '2026-10-01': 'smart', '2026-10-02': 'smart' }, false, [], QUOTA, 'weekend')).filter(x => x.d >= 28).length === 1, 'settimana a cavallo: smart fissati nel mese dopo');
+  assert(smartOf(planMonth(2026, 8, { '2026-10-01': 'smart', '2026-10-02': 'smart' }, [], QUOTA, 'weekend')).filter(x => x.d >= 28).length === 1, 'settimana a cavallo: smart fissati nel mese dopo');
   // Smart fissato lunedì 2 novembre, settimane invertite: venerdì 30 ottobre non va proposto (sarebbero attaccati)
-  const nov2 = smartOf(planMonth(2026, 9, { '2026-11-02': 'smart' }, true));
+  const nov2 = smartOf(planMonth(2026, 9, { '2026-11-02': 'smart' }, [], QUOTA, 'alterni', null, true));
   assert(nov2.length === QUOTA && !nov2.some(x => x.d === 30), 'smart fissato nel mese dopo: niente smart il giorno prima', nov2.map(x => x.d));
   // Ferie dell'onboarding: 24–28 dicembre 2026 → solo gio 24 e lun 28 (25 festivo, 26–27 weekend)
   assert(ferieRange('2026-12-28', '2026-12-24').join() === '2026-12-24,2026-12-28', 'ferie 24-28 dicembre');
@@ -113,33 +113,21 @@ function selfTest() {
   // Martedì sempre in ufficio: nessuno smart di martedì, quota comunque piena, in entrambi gli schemi;
   // un martedì segnato a mano (smart o "auto") fa eccezione alla regola
   for (const mode of ['alterni', 'weekend']) {
-    const tue = smartOf(planMonth(2026, 9, withWeekly({}, { '2026-10': [2] }, 2026), false, [], QUOTA, mode));
+    const tue = smartOf(planMonth(2026, 9, withWeekly({}, { '2026-10': [2] }, 2026), [], QUOTA, mode));
     assert(tue.length === QUOTA && tue.every(x => dayOf(x.key) !== 2), `martedì in ufficio (${mode})`, tue.length);
   }
   const fixed = withWeekly({ '2026-10-13': 'smart', '2026-10-20': 'auto' }, { '2025-12': [2], '2026-10': [2], '2027-01': [2] }, 2026);
   assert(fixed['2026-10-06'] === 'office' && fixed['2026-10-13'] === 'smart' && fixed['2026-10-20'] === 'auto' && fixed['2025-12-30'] === 'office' && fixed['2027-01-26'] === 'office', 'giorno fisso: eccezioni e anni vicini');
-  // Settimana in corso (impostazioni, giorni alterni): lun 5 ottobre 2026 dal lunedì al venerdì; di sabato e domenica già lun 12,
-  // anche a cavallo d'anno. La scelta decide davvero i giorni proposti in quella settimana, e la successiva è l'altra
-  const mondayOf = (...d) => { const x = thisMonday(new Date(...d)); return [x.y, x.m + 1, x.d].join('-'); };
-  assert(mondayOf(2026, 9, 5) === '2026-10-5' && mondayOf(2026, 9, 9, 23) === '2026-10-5' && mondayOf(2026, 9, 10) === '2026-10-12'
-    && mondayOf(2026, 9, 11) === '2026-10-12' && mondayOf(2027, 0, 1) === '2026-12-28' && mondayOf(2027, 0, 2) === '2027-1-4', 'lunedì della settimana in corso');
-  const alt = new Store({ set: () => true }), oct12 = thisMonday(new Date(2026, 9, 12)).wi;
-  alt.load({ country: 'IT' });
-  for (const [mwf, days] of [[true, '12,14,16,20,22'], [false, '13,15,19,21,23']]) {
-    alt.setAltWeek(oct12, mwf);
-    const got = smartOf(alt.months(2026)[9].days).map(x => x.d).filter(d => d >= 12 && d <= 23).join();
-    assert(alt.isMwf(oct12) === mwf && alt.isMwf(oct12 + 5) !== mwf && got === days, `settimana in corso ${mwf ? 'lun-mer-ven' : 'mar-gio'}`, got);
-  }
   // Venerdì sempre in smart: tutti i 5 venerdì di ottobre 2026 sono smart fissati e contano nella quota
   // (in totale restano QUOTA smart, nessuna settimana oltre il massimo), in entrambi gli schemi
   for (const mode of ['alterni', 'weekend']) {
-    const fri = planMonth(2026, 9, withWeekly({}, {}, 2026, { '2026-10': [5] }), false, [], QUOTA, mode);
+    const fri = planMonth(2026, 9, withWeekly({}, {}, 2026, { '2026-10': [5] }), [], QUOTA, mode);
     assert(fri.filter(x => x.state === 'smart').map(x => x.d).join() === '2,9,16,23,30' && smartOf(fri).length === QUOTA && !fri.some(x => x.over),
       `venerdì in smart (${mode})`, smartOf(fri).map(x => x.d));
   }
   // Venerdì in smart e ven 1 maggio 2026 festivo: nella settimana 27 aprile – 1 maggio il festivo non conta come smart,
   // quindi aprile resta senza smart consecutivi (prima risultava 1, 2, 3 aprile)
-  const apr = smartOf(planMonth(2026, 3, withWeekly({}, {}, 2026, { '2026-04': [5], '2026-05': [5] }), false));
+  const apr = smartOf(planMonth(2026, 3, withWeekly({}, {}, 2026, { '2026-04': [5], '2026-05': [5] })));
   assert(apr.length === QUOTA && apr.every((x, i) => i === 0 || x.wi - apr[i - 1].wi >= 2), 'smart fisso su un festivo del mese dopo', apr.map(x => x.d));
   const both = withWeekly({ '2026-10-16': 'auto' }, { '2026-10': [2] }, 2026, { '2026-10': [5], '2027-01': [5] });
   assert(both['2026-10-13'] === 'office' && both['2026-10-09'] === 'smart' && both['2026-10-16'] === 'auto' && both['2027-01-29'] === 'smart', 'smart fisso: eccezioni e anni vicini');
@@ -155,7 +143,7 @@ function selfTest() {
     wd: ['2', 2, 7], ws: [2, 5, 'x'], country: '__proto__', mode: 'zzz', flip: 'yes' }, 'US');
   const yNow = new Date().getFullYear();
   assert(JSON.stringify(st.ov) === '{"2026-10-09":"smart"}' && JSON.stringify(st.mq) === '{"2026-10":4}' && st.wd[`${yNow}-03`]?.join() === '2'
-    && st.ws[`${yNow}-01`]?.join() === '5' && QUOTA === 10 && WEEK_MAX === 5 && COUNTRY === 'IT' && st.mode === 'alterni' && st.flip,
+    && st.ws[`${yNow}-01`]?.join() === '5' && QUOTA === 10 && WEEK_MAX === 5 && COUNTRY === 'IT' && st.mode === 'alterni',
     'store: dati ostili ripuliti, vecchi wd/ws diventano la regola dei mesi di quest\'anno, senza paese ma con ov → Italia');
   assert(mem[''] === JSON.stringify(st.data()), 'store: migrazione dei giorni fissi salvata subito');
   st.load({}, 'US'); setLimits(10, 3);
@@ -244,6 +232,15 @@ function selfTest() {
   st4.load({ country: 'IT', fz: { '2026-10': { t: 14, s: [1, '<b>'], h: [], f: 'x', o: [2] }, '2026-11': { t: '<b>', s: [] } } });
   assert(JSON.stringify(st4.fz) === '{"2026-10":{"t":14,"f":[],"o":[2],"s":[1],"h":[]},"2026-11":{"q":10,"w":3,"s":[],"h":[]}}', 'giorni passati: dati ostili ripuliti', st4.fz);
   setLimits(10, 3); setCountry('IT');
+  // Settimane invertite nei dati vecchi: la scelta sparisce, ma i mesi finiti, i giorni fino a oggi e quelli scelti a mano restano com'erano
+  const olds = { country: 'IT', flip: true, ov: { '2026-10-22': 'smart', '2026-11-10': 'office' } }, st5 = new Store(fake);
+  const states5 = () => st5.months(2026).flatMap(x => x.days);
+  st5.load(olds); const inv = states5();
+  st5.freezePast('2026-10'); st5.dropFlip('2026-10-14');
+  const now5 = states5(), moved = now5.filter((x, i) => x.state !== inv[i].state).map(x => x.key);
+  assert(moved.length && moved.every(d => d > '2026-10-14' && !olds.ov[d]) && !('flip' in JSON.parse(mem[''])) && !st5.canUndo, 'settimane invertite: cambiano solo i giorni futuri', moved[0]);
+  st5.load(JSON.parse(mem['']));
+  assert(states5().map(x => x.state).join() === now5.map(x => x.state).join(), 'settimane invertite: riaprendo resta uguale');
   // Due schede sullo stesso browser: prima di modificare, la seconda rilegge quello che ha salvato la prima
   const a = new Store(st2.storage), b = new Store(st2.storage);
   delete disk['']; a.load({}); b.load({}); a.setDay('2026-10-12', 'ferie');
