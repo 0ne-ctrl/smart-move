@@ -20,7 +20,7 @@ const BACKGROUND = {
     { from: 0, tone: 'dark', wipe: 'cookie9' }, { from: LOGO, tone: 'blue', wipe: 'softBurst' },
     { from: DEMO, tone: 'light', wipe: 'cookie9' }, { from: OUTRO, tone: 'blue', wipe: 'sunny' },
   ] satisfies Section[],
-  beat: BEAT, start: DEMO, step: 2 * BAR,
+  beat: BEAT, start: DEMO, step: 2 * BAR, hit: END - BAR,
 };
 
 export const Promo: React.FC<{ lang: Lang }> = ({ lang }) => {

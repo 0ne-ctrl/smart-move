@@ -2,7 +2,7 @@
 // poi nome e frase a colpi; sul colpo finale della musica (battuta 16) arriva l'indirizzo del sito con un piccolo accordo.
 import { Audio } from '@remotion/media';
 import { AbsoluteFill, staticFile, useCurrentFrame } from 'remotion';
-import { lerp } from '../anim';
+import { lerp, settle } from '../anim';
 import { useT } from '../i18n';
 import { Shape } from '../shapes';
 import { C, FONT, SPRING } from '../theme';
@@ -23,10 +23,10 @@ export const OutroScene: React.FC = () => {
       <Audio name="Accordo do" from={HIT} src={staticFile('sfx/pop-5.wav')} volume={0.25} />
       <Audio name="Accordo mi" from={HIT} src={staticFile('sfx/pop-7.wav')} volume={0.2} />
       <Audio name="Accordo la" from={HIT} src={staticFile('sfx/pop-9.wav')} volume={0.2} />
-      {/* Dietro l'icona una forma di Material che gira piano; sul colpo finale scatta da biscotto a sole */}
+      {/* Dietro l'icona una forma di Material che gira piano; sul colpo finale scatta da biscotto a sole e si ferma, come lo sfondo */}
       <div style={{ position: 'relative', width: ICON, height: ICON, marginBottom: 115 }}>
         <div style={{ position: 'absolute', inset: 0, ...punch(frame, 0, 0.4) }}>
-          <Shape name="cookie9" to="verySunny" p={burst} x={ICON / 2} y={ICON / 2} r={270 + 40 * burst} turn={frame * 0.4 + 20 * burst} color={C.tonal} />
+          <Shape name="cookie9" to="verySunny" p={burst} x={ICON / 2} y={ICON / 2} r={270 + 40 * burst} turn={settle(frame, HIT) * 0.4 + 20 * burst} color={C.tonal} />
         </div>
         {/* un giorno della S acceso ogni sedicesimo */}
         <AppIcon size={ICON} day={i => land(frame, 4 + i * BEAT / 4)} style={{ position: 'relative', ...punch(frame, 0, 1.8) }} />
