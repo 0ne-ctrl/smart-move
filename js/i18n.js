@@ -141,8 +141,9 @@ export const T = {
     // Nome di ogni stato letto dai lettori di schermo (il colore da solo non basta)
     states: { 'smart-auto': 'smart proposto', smart: 'smart fissato', office: 'ufficio fissato', ferie: 'ferie', auto: 'ufficio', holiday: 'festivo', weekend: 'weekend', smartDay: 'smart', officeDay: 'in ufficio' },
     past: open => `${open ? 'Nascondi' : 'Mostra'} mesi passati`, older: y => `Mostra il ${y}`,
-    // Riga di oggi: name = nome della festività, se si sa
-    today: (state, name) => `Oggi ${name || state}`, nextDay: (smart, day) => `Prossimo ${smart ? 'smart' : 'ufficio'}: ${day}`,
+    // Riga di oggi: name = nome della festività, se si sa. nextDay comincia con una parola che sui telefoni si nasconde (vedi today.js)
+    today: (state, name) => `Oggi ${name || state}`, tomorrow: state => `Domani ${state}`,
+    nextDay: (smart, day) => `Prossimo ${smart ? 'smart' : 'ufficio'}: ${day}`,
     // Avviso dopo una modifica: "mercoledì 30 dicembre: ferie. 2 smart spostati"
     set: (day, state) => `${cap(day)}: ${state}`, moved: n => n === 1 ? '1 smart spostato' : `${n} smart spostati`,
     quotaOf: (m, q) => `${cap(m)}: ${q} smart`, resetDone: m => `${cap(m)}: tolte le tue scelte`, removed: what => `Tolto: ${what}`,
@@ -179,7 +180,8 @@ export const T = {
   en: {
     states: { 'smart-auto': 'suggested WFH', smart: 'fixed WFH', office: 'fixed office', ferie: 'time off', auto: 'office', holiday: 'holiday', weekend: 'weekend', smartDay: 'WFH', officeDay: 'office' },
     past: open => `${open ? 'Hide' : 'Show'} past months`, older: y => `Show ${y}`,
-    today: (state, name) => `Today: ${name || state}`, nextDay: (smart, day) => `Next ${smart ? 'WFH' : 'office'} day: ${day}`,
+    today: (state, name) => `Today: ${name || state}`, tomorrow: state => `Tomorrow: ${state}`,
+    nextDay: (smart, day) => `Next ${smart ? 'WFH' : 'office'}: ${day}`,
     set: (day, state) => `${cap(day)}: ${state}`, moved: n => n === 1 ? '1 WFH day moved' : `${n} WFH days moved`,
     quotaOf: (m, q) => `${m}: ${q} WFH ${q === 1 ? 'day' : 'days'}`, resetDone: m => `${m}: your choices were removed`, removed: what => `Removed: ${what}`,
     count: (n, q, f) => cnt('smart', 'WFH (suggested and fixed)', `${n}/${q}`, 'WFH') + (f ? ' · ' + cnt('ferie', 'time off', f, 'off') : ''),

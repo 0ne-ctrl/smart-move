@@ -58,7 +58,7 @@ try {
   for (let i = 0; i < 4; i++) await click('#obNext', 200);
   check('onboarding chiuso dopo 4 passi', !(await js(`document.getElementById('onboard').open`)));
   check('onboarding segnato come visto', await js(`localStorage.getItem('smartmove.v1.tutorial')`) === '1');
-  check('riga di oggi: sabato, e il primo giorno di lavoro', /^Oggi weekend Prossimo (smart|ufficio): lun 12$/.test(await text('#now p')), await text('#now p'));
+  check('riga di oggi: sabato, domani e il primo giorno di lavoro', /^Oggi weekend Domani weekend · Prossimo (smart|ufficio): lun 12$/.test(await text('#now p')), await text('#now p'));
 
   // MESI MOSTRATI: 12 da quello corrente, altri 12 in fondo, quelli passati e l'anno prima dai pulsanti sopra; "Oggi" riporta al mese corrente
   const heads = () => js(`(h => h.length + ' ' + h[0].textContent + ' – ' + h.at(-1).textContent)([...document.querySelectorAll('#grid h2')])`);
@@ -216,6 +216,15 @@ try {
   await go(2026, 11, 21, 10);
   check('cambio del giorno: oggi è il 21 dicembre', await js(`document.querySelector('#grid .today').dataset.key`) === '2026-12-21');
   check('oggi resta com\'era', await text('#now b') === (/smart/.test(await state('2026-12-21')) ? 'Oggi smart' : 'Oggi in ufficio'), await text('#now'));
+  // RIGA DI OGGI: la vigilia di Natale domani è festivo, e su un telefono da 360px resta una riga; il 27, domenica, domani si lavora e basta dirlo
+  await go(2026, 11, 24, 10);
+  await cdp('Emulation.setDeviceMetricsOverride', { width: 360, height: 800, deviceScaleFactor: 1, mobile: true });
+  check('domani festivo, e il prossimo giorno di lavoro diverso', /^Domani festivo · Prossimo (smart|ufficio): \S+ \d+/.test(await text('.then')), await text('.then'));
+  check('domani: una riga sola sul telefono', await js(`document.querySelector('.then').getClientRects().length === 1 && getComputedStyle(document.querySelector('.then .wide')).display === 'none'`));
+  await cdp('Emulation.clearDeviceMetricsOverride');
+  await go(2026, 11, 27, 10);
+  check('domani si lavora: niente "Prossimo"', /^Domani (smart|in ufficio)$/.test(await text('.then')), await text('.then'));
+  await go(2026, 11, 21, 10);
   await pick('2027-01-11', '[data-set="ferie"]');
   await click('#grid [data-step="2027-01:-1"]', 300);
   check('gennaio dell\'anno dopo si modifica da qui', await state('2027-01-11') === 'ferie' && await js(`JSON.parse(localStorage.getItem('smartmove.v1')).mq['2027-01']`) === 9);
