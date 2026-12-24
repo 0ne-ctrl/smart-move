@@ -10,13 +10,12 @@ import { AbsoluteFill, Easing, interpolate, random, spring, staticFile, useCurre
 import { useT } from '../i18n';
 import { useLayout } from '../layout';
 import { yearPlan } from '../plan';
-import { C, FONT } from '../theme';
+import { Shape } from '../../../video/src/shapes';
+import { C, FONT, mix, ROUND } from '../../../video/src/theme';
+import { AppIcon, ICON_DAY, iconDay, Title } from '../../../video/src/ui';
 import { BAR, BEAT, EIGHTH, lerp, ease, out, punch } from '../timing';
 
 const PLAN = yearPlan(2026);
-// Icona dell'app (icons/icon.svg, viewBox 512): i 10 giorni della "S" in ordine di tratto e i 35 puntini del mese
-export const S = [[281.5, 143.5], [235.5, 143.5], [189.5, 143.5], [143.5, 189.5], [189.5, 235.5], [235.5, 235.5], [281.5, 281.5], [235.5, 327.5], [189.5, 327.5], [143.5, 327.5]];
-export const DOTS = Array.from({ length: 35 }, (_, i) => [118 + (i % 7) * 46, 164 + Math.floor(i / 7) * 46]);
 
 // Tempi (fotogrammi della scena; 0 = battuta 2)
 const HOLI = 3 * BEAT, PUSH = BAR, HOLD = 2 * BAR - EIGHTH, IGNITE = 2 * BAR, FLY = IGNITE + BEAT, ICON = IGNITE + 2 * BEAT - 4,
@@ -26,7 +25,7 @@ export const YearScene: React.FC = () => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
   const t = useT(), L = useLayout(), Y = L.year, ic = L.icon;
-  const k = ic.size / 512;
+  const dark = frame < IGNITE; // sul drop il fondo passa da scuro a blu pieno (Promo.tsx)
   // Telecamera: si avvicina e trema sempre di più nella battuta 3, torna indietro di colpo sul drop
   const push = frame < IGNITE ? lerp(frame, [PUSH, HOLD], [1, 1.12], Easing.in(Easing.quad)) : 1 + 0.12 * (1 - spring({ frame: frame - IGNITE, fps, config: { damping: 14 } }));
   const amp = frame < HOLD ? lerp(frame, [PUSH, HOLD], [0, 9]) : frame < IGNITE ? 0 : lerp(frame, [IGNITE, IGNITE + 8], [22, 0]);
@@ -56,42 +55,41 @@ export const YearScene: React.FC = () => {
       // volo verso la S: il k-esimo smart del mese va sul k-esimo giorno della S
       let fly = 0, size = Y.cell * (0.42 + 0.36 * lit + 0.12 * red);
       if (smart) {
-        const [sx, sy] = S[nth++] ?? S[9];
+        const [sx, sy] = iconDay(nth++);
         fly = lerp(frame, [FLY + m * 0.7, FLY + m * 0.7 + 14], [0, 1], ease);
-        const tx = ic.x + (sx + 20.5 - 256) * k, ty = ic.y + (sy + 20.5 - 256) * k;
+        const tx = ic.x + sx * ic.size, ty = ic.y + sy * ic.size;
         // curva: il punto di controllo sta di lato, così ogni giorno arriva girando
         const mx = (x + tx) / 2 + (ty - y) * 0.35, my = (y + ty) / 2 - (tx - x) * 0.35;
         const u = fly;
         x = (1 - u) ** 2 * x + 2 * u * (1 - u) * mx + u * u * tx;
         y = (1 - u) ** 2 * y + 2 * u * (1 - u) * my + u * u * ty;
-        size = interpolate(u, [0, 1], [size, 41 * k]);
+        size = interpolate(u, [0, 1], [size, ICON_DAY * ic.size]);
       }
       const fade = smart ? 1 : lerp(frame, [IGNITE, IGNITE + 10], [1, 0.25]) * lerp(frame, [FLY, FLY + 8], [1, 0]);
-      const bg = smart && lit > 0.05 ? (fly > 0.9 ? '#f0f6fc' : C.smart) : red > 0.05 ? C.holidayText : C.muted;
+      const bg = smart && lit > 0.05 ? (fly > 0.9 ? C.onPrimary : C.primary) : red > 0.05 ? C.onHoliday : dark ? C.muted : C.onPrimaryContainer;
       dots.push(
         <div key={`${m}-${i}`} style={{ position: 'absolute', left: x - size / 2, top: y - size / 2, width: size, height: size,
           borderRadius: '50%', // cerchi, come i segni dei giorni nell'app
-          background: bg, opacity: b * fade * (weekend ? 0.3 : smart || holiday ? 1 : 0.55) * (1 - 0.35 * breath),
-          boxShadow: lit > 0.05 && fly < 1 ? `0 0 ${18 * lit}px rgb(0 102 204 / ${0.8 * lit})` : undefined }} />,
+          background: bg, opacity: b * fade * (weekend ? 0.3 : smart || holiday ? 1 : 0.55) * (1 - 0.35 * breath) }} />,
       );
     });
   });
 
   return (
-    <AbsoluteFill style={{ fontFamily: FONT, color: C.text, overflow: 'hidden' }}>
+    <AbsoluteFill style={{ fontFamily: FONT, color: dark ? C.text : C.onPrimaryContainer, colorScheme: dark ? 'dark' : 'light', overflow: 'hidden' }}>
       {[0, 1, 2, 3].map(i => <Audio key={i} name={`Pop festività ${i}`} from={HOLI + i * 2} src={staticFile(`sfx/pop-${6 + i}.wav`)} volume={0.25} />)}
       <Audio name="Fruscio dentro la S" from={DIVE - 6} src={staticFile('sfx/whoosh.wav')} volume={0.4} />
       <AbsoluteFill style={{ scale: String(1 + 7 * dive), transformOrigin: `${ic.x}px ${ic.y}px`, opacity: 1 - lerp(dive, [0.6, 1], [0, 1]) }}>
-        {/* "2026" enorme e vuoto dietro la griglia */}
+        {/* "2026" enorme dietro la griglia, un tono sopra il fondo */}
         <AbsoluteFill style={{ alignItems: 'center', justifyContent: 'center', fontSize: L.portrait ? 430 : 520, fontWeight: 700,
-          letterSpacing: '-0.04em', color: 'transparent', WebkitTextStroke: `3px ${C.line}`,
+          letterSpacing: '-0.04em', color: dark ? C.surfaceContainer : mix(C.primaryContainer, C.primary, 0.16), ...ROUND,
           opacity: lerp(frame, [10, 40], [0, 0.9]) * lerp(frame, [IGNITE, IGNITE + 10], [1, 0]),
           scale: String(1.15 - 0.15 * lerp(frame, [0, IGNITE], [0, 1])) }}>2026</AbsoluteFill>
         <AbsoluteFill style={{ scale: String(push * (1 - 0.03 * breath)), translate: shake }}>
           {/* nomi dei mesi, a onda come i giorni */}
           {t.months.map((name, m) => (
             <div key={name} style={{ position: 'absolute', left: Y.x0 + (m % Y.cols) * monthW, top: Y.y0 + Math.floor(m / Y.cols) * monthH,
-              fontSize: Y.title * 0.62, fontWeight: 700, letterSpacing: '0.12em', color: C.print, textTransform: 'uppercase',
+              fontSize: Y.title * 0.62, fontWeight: 700, letterSpacing: '0.12em', color: dark ? C.primary : C.onPrimaryContainer, textTransform: 'uppercase',
               opacity: lerp(frame, [8 + m * 1.2, 16 + m * 1.2], [0, 1]) * lerp(frame, [IGNITE + 4, IGNITE + 12], [1, 0]),
               translate: `0px ${lerp(frame, [8 + m * 1.2, 18 + m * 1.2], [16, 0], out)}px` }}>{name.slice(0, 3)}</div>
           ))}
@@ -99,26 +97,22 @@ export const YearScene: React.FC = () => {
           {frame >= ICON && icon(frame - ICON)}
           {dots}
         </AbsoluteFill>
-        <div style={{ position: 'absolute', top: L.word.y, width: '100%', textAlign: 'center', fontSize: L.word.size, fontWeight: 700,
-          letterSpacing: '-0.035em', lineHeight: 1, ...punch(frame, WORD, 1.8), opacity: lerp(frame, [WORD, WORD + 2, DIVE, DIVE + 5], [0, 1, 1, 0]) }}>Smart Move</div>
+        <div style={{ position: 'absolute', top: L.word.y, width: '100%', textAlign: 'center', ...punch(frame, WORD, 1.8),
+          opacity: lerp(frame, [WORD, WORD + 2, DIVE, DIVE + 5], [0, 1, 1, 0]) }}><Title size={L.word.size} /></div>
         <div style={{ position: 'absolute', top: L.word.y + L.word.size * 1.12, width: '100%', textAlign: 'center', fontSize: L.portrait ? 50 : 46,
-          fontWeight: 600, color: C.muted, ...punch(frame, TAG, 1.15), opacity: lerp(frame, [TAG, TAG + 2, DIVE, DIVE + 5], [0, 1, 1, 0]) }}>{t.tagline}</div>
+          fontWeight: 500, ...punch(frame, TAG, 1.15), opacity: lerp(frame, [TAG, TAG + 2, DIVE, DIVE + 5], [0, 1, 1, 0]) }}>{t.tagline}</div>
       </AbsoluteFill>
     </AbsoluteFill>
   );
 
-  // Fondo dell'icona: quadrato navy sfumato e il mese di puntini (i giorni della S ci atterrano sopra)
+  // Fondo dell'icona: una forma di Material, il cerchio blu e il mese di puntini (i giorni della S ci atterrano sopra)
   function icon(f: number) {
-    const s = spring({ frame: f, fps, config: { damping: 13 } });
+    const grow = spring({ frame: f, fps, config: { damping: 13 } });
     return (
-      <svg viewBox="0 0 512 512" width={ic.size} height={ic.size} style={{ position: 'absolute', left: ic.x - ic.size / 2, top: ic.y - ic.size / 2,
-        scale: String(0.6 + 0.4 * s), opacity: s, filter: 'drop-shadow(0 40px 60px rgb(0 102 204 / .45))' }}>
-        <defs><radialGradient id="g2" cx="20%" cy="10%" r="100%">
-          <stop offset="0" stopColor="#0a4a94" /><stop offset=".6" stopColor="#0a2a5c" /><stop offset="1" stopColor="#031733" />
-        </radialGradient></defs>
-        <rect width="512" height="512" rx="112" fill="url(#g2)" />
-        {DOTS.map(([x, y], i) => <circle key={i} cx={x} cy={y} r="6" fill="#4d94db" opacity={(i % 7 > 4 ? 0.3 : 0.7) * lerp(f, [i * 0.3, i * 0.3 + 4], [0, 1])} />)}
-      </svg>
+      <div style={{ position: 'absolute', left: ic.x, top: ic.y, scale: String(0.4 + 0.6 * grow), opacity: Math.min(1, grow) }}>
+        <Shape name="cookie9" x={0} y={0} r={ic.size * 0.8} turn={f * 0.4} color={C.tonal} />
+        <AppIcon size={ic.size} dot={i => lerp(f, [i * 0.3, i * 0.3 + 4], [0, 1])} style={{ position: 'absolute', left: -ic.size / 2, top: -ic.size / 2 }} />
+      </div>
     );
   }
 };

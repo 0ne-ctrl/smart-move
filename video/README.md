@@ -17,8 +17,10 @@ La GIF del README ora viene dal promo v2 (`../video-v2`, composizioni `DemoV2Wid
 
 - `src/timing.ts`: tempo sulla musica (1 battito = 14 fotogrammi), da tenere uguale a `BEAT`/`BARS` in `scripts/suoni.mjs`
 - `src/scenes/`: domanda → logo → demo in 5 momenti → chiusura
-- `src/theme.tsx`: colori, font e pulsanti di Material 3 Expressive, copiati da `../style.css` (se cambi la tinta là, aggiorna anche `C`)
+- `src/theme.tsx`: colori, font e misure di Material 3 Expressive, copiati da `../style.css` (se cambi la tinta là, aggiorna anche `C`)
+- `src/ui.tsx`: pulsanti, segni dei giorni, titolo con la S di pallini e icona
 - `src/shapes.tsx` e `src/Background.tsx`: forme ufficiali di Material, che cambiano il colore dello sfondo sul battere e si trasformano a ogni momento della demo
+- `theme.tsx`, `ui.tsx`, `shapes.tsx`, `Background.tsx` e `plan.ts` li usa anche `../video-v2`: se li cambi, riguarda tutti e due i trailer
 - `src/i18n.ts`: tutte le scritte, in italiano e inglese (la lingua arriva dalla prop `lang` della composizione)
 
 ## Note per chi ci lavora

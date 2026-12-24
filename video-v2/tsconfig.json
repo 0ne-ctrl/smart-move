@@ -11,7 +11,13 @@
     "skipLibCheck": true,
     "allowJs": true,
     "forceConsistentCasingInFileNames": true,
-    "noUnusedLocals": true
+    "noUnusedLocals": true,
+    "paths": {
+      "react": ["./node_modules/@types/react"],
+      "react/jsx-runtime": ["./node_modules/@types/react/jsx-runtime"],
+      "remotion": ["./node_modules/remotion"],
+      "@remotion/fonts": ["./node_modules/@remotion/fonts"]
+    }
   },
   "exclude": ["remotion.config.ts"]
 }

@@ -2,8 +2,9 @@
 // c1 = fotogramma del primo click, c2 = secondo click; frame è il tempo della scena.
 import { Easing, interpolate, spring, useVideoConfig } from 'remotion';
 import { useT } from './i18n';
-import { CELL, SIGN } from './Calendar';
-import { C, K, pressed, R, SHADOW, veil } from './theme';
+import { CELL } from './Calendar';
+import { C, K, R, SHADOW } from './theme';
+import { pressed, SIGN, veil } from './ui';
 
 const clamp = { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' } as const;
 

@@ -5,6 +5,7 @@
 import { interpolate } from 'remotion';
 import { useT } from './i18n';
 import { C, FONT, K, R, ROUND } from './theme';
+import { bold, INK } from './ui';
 import type { Day, State } from './plan';
 
 export const CELL = 114; // lato della casella di un giorno
@@ -27,21 +28,6 @@ export const Mark: React.FC<{ state: State; p?: number }> = ({ state, p = 1 }) =
     default: return null;
   }
 };
-
-// Gli stessi segni in piccolo, per il menu e la legenda (lì le ferie sono un cerchio, come nell'app)
-export const SIGN = {
-  auto: { borderRadius: '50%', border: `3px dashed ${C.outline}` },
-  'smart-auto': { borderRadius: '50%', background: C.tonal, border: `3px dashed ${C.onTonal}` },
-  office: { borderRadius: '28%', background: C.surfaceHighest, border: `3px solid ${C.text}` },
-  smart: { borderRadius: '50%', background: C.primary },
-  ferie: { borderRadius: '50%', background: C.ferie },
-};
-
-// Colore e peso del numero per ogni stato (la variabile --ink dell'app)
-export const INK: Record<State, string> = {
-  weekend: C.muted, holiday: C.onHoliday, ferie: C.onFerie, office: C.text, smart: C.onPrimary, 'smart-auto': C.onTonal, auto: C.text,
-};
-const bold = (s: State) => s === 'smart' || s === 'holiday' || s === 'office';
 
 type Props = {
   y: number; m: number;

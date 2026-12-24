@@ -4,7 +4,8 @@
 // ============================================================
 import { interpolate } from 'remotion';
 import type { State } from '../plan';
-import { C } from '../theme';
+import { C } from '../../../video/src/theme';
+import { INK } from '../../../video/src/ui';
 import { lerp } from '../timing';
 
 // Stato disegnato: quelli dell'app più "blank" (giorno non ancora rivelato, solo il numero tenue)
@@ -23,23 +24,20 @@ export const Mark: React.FC<{ state: Look; cell: number; t?: number | null; hp?:
   // Evidenziatore delle ferie: capsula bassa che sborda e si unisce ai giorni vicini; hp = quanto è già steso (0–1),
   // mentre si stende la punta resta arrotondata
   const marker = (p: number) => p > 0 && (
-    <div style={{ position: 'absolute', top: '27%', bottom: '21%', left: -K, width: `calc(${p * 100}% + ${2 * K * p}px)`,
-      background: C.ferie, borderRadius: `${l ? 0 : 999}px ${r && p >= 1 ? 0 : 999}px ${r && p >= 1 ? 0 : 999}px ${l ? 0 : 999}px`,
-      // bordo "bagnato": la punta che avanza è più scura e lucida
-      boxShadow: p < 1 ? `inset ${-3 * K}px 0 ${2 * K}px rgb(120 95 0 / .55)` : undefined }} />
+    <div style={{ position: 'absolute', top: '22%', bottom: '22%', left: -K, width: `calc(${p * 100}% + ${2 * K * p}px)`,
+      background: C.ferie, borderRadius: `${l ? 0 : 999}px ${r && p >= 1 ? 0 : 999}px ${r && p >= 1 ? 0 : 999}px ${l ? 0 : 999}px` }} />
   );
   // onda d'urto all'impatto dei timbri
   const ring = t !== null && t >= 3 && t < 18 && (state === 'smart-auto' || state === 'smart' || state === 'office') && (
-    <div style={{ position: 'absolute', inset: 4 * K, borderRadius: '50%', border: `${1.5 * K}px solid ${state === 'office' ? C.office : C.print}`,
+    <div style={{ position: 'absolute', inset: 4 * K, borderRadius: state === 'office' ? '28%' : '50%', border: `${1.5 * K}px solid ${state === 'office' ? C.text : C.primary}`,
       opacity: lerp(t, [3, 18], [0.9, 0]), scale: String(lerp(t, [3, 18], [1, 1.7], (x: number) => 1 - (1 - x) ** 3)) }} />
   );
   return (
     <>
       {ring}
-      {state === 'smart-auto' && <div style={{ ...box, background: C.smartAuto, border: `${K}px dashed ${C.smartAutoText}` }} />}
-      {state === 'smart' && <div style={{ ...box, background: C.smart }} />}
-      {state === 'office' && <div style={{ ...box, inset: 5 * K, border: `${K}px solid ${C.office}`,
-        background: `repeating-linear-gradient(135deg, rgb(178 209 240 / .45) 0 ${1.5 * K}px, transparent ${1.5 * K}px ${5 * K}px)` }} />}
+      {state === 'smart-auto' && <div style={{ ...box, background: C.tonal, border: `${K}px dashed ${C.onTonal}` }} />}
+      {state === 'smart' && <div style={{ ...box, background: C.primary, inset: 5 * K }} />}
+      {state === 'office' && <div style={{ ...box, inset: 5 * K, borderRadius: '28%', background: C.surfaceHighest, border: `${K}px solid ${C.text}` }} />}
       {state === 'holiday' && <div style={{ ...box, background: C.holiday }} />}
       {state === 'ferie' && marker(1)}
       {hp !== undefined && state !== 'ferie' && marker(hp)}
@@ -47,9 +45,5 @@ export const Mark: React.FC<{ state: Look; cell: number; t?: number | null; hp?:
   );
 };
 
-// Colore e peso del numero per ogni stato (le variabili --fg dell'app)
-export const fg = (s: Look) => ({
-  weekend: 'rgb(155 179 207 / .55)', holiday: C.holidayText, ferie: C.ferieText, office: C.text, blank: 'rgb(155 179 207 / .28)',
-  smart: C.smartText, 'smart-auto': C.smartAutoText, auto: C.text,
-}[s]);
-export const bold = (s: Look) => s === 'smart' || s === 'holiday' || s === 'office';
+// Colore del numero: quello dell'app; un giorno non ancora rivelato è tenue
+export const ink = (s: Look) => s === 'blank' ? C.outlineVariant : INK[s];

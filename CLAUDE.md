@@ -53,8 +53,8 @@ Un'altra scheda può scrivere gli stessi dati: `store.sync()` li rilegge (vedi `
 - Superfici piene, staccate dal colore: niente trasparenze, sfocature o sfumature. Ombra solo a ciò che galleggia.
 - Su telefono tutto ciò che si tocca è alto almeno 40–44px, il titolo sta su una riga da 360px e i campi sono a 16px (sotto, Safari ingrandisce la pagina).
 - Icona (24/12/2026): la S tra i giorni del mese, a colori pieni di Material (niente sfumature), uguale nei due temi.
-- La S del titolo è fatta di 10 cerchi, nel colore del testo (24/12/2026). Se la cambi, rifai `icons/icon.svg` (il comando per i PNG è nel suo commento), `icons/og.png`, `S_DAYS` in `video/src/theme.tsx`, `AppIcon` in `video/src/scenes/Outro.tsx` e la S in `video-v2/src/scenes/Outro.tsx`.
-- Il trailer verticale (`video/`) ha lo stile nuovo (24/12/2026); `video-v2/` e la GIF del README, che viene da lì, mostrano ancora quello di prima (Titillium Web e vetro).
+- La S del titolo è fatta di 10 cerchi, nel colore del testo (24/12/2026). Se la cambi, rifai `icons/icon.svg` (il comando per i PNG è nel suo commento), `icons/og.png`, `S_DAYS` e `AppIcon` in `video/src/ui.tsx` (li usano tutti e due i trailer).
+- I due trailer hanno lo stesso stile dell'app (24/12/2026): colori, font, segni e forme stanno in `video/src/` e `video-v2/` li importa da lì. Nei video l'icona è circolare.
 
 ## Trappole
 - **Barra dei gesti su Android** (app installata): prende il `theme_color` del manifest, uguale nei due temi. Un'app già installata va reinstallata per vedere il colore nuovo.

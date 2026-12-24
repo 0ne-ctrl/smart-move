@@ -10,8 +10,17 @@ import { HookScene } from './scenes/Hook';
 import { LogoScene } from './scenes/Logo';
 import { OutroScene } from './scenes/Outro';
 import { LangContext, type Lang } from './i18n';
-import { Background } from './Background';
-import { DEMO, END, LOGO, OUTRO } from './timing';
+import { Background, type Section } from './Background';
+import { BAR, BEAT, DEMO, END, LOGO, OUTRO } from './timing';
+
+// Fondo di ogni sezione: la domanda è scura, dal drop in poi tutto è chiaro. Le forme negli angoli cambiano a ogni momento della demo (2 battute)
+export const BACKGROUND = {
+  sections: [
+    { from: 0, tone: 'dark', wipe: 'cookie9' }, { from: LOGO, tone: 'blue', wipe: 'softBurst' },
+    { from: DEMO, tone: 'light', wipe: 'cookie9' }, { from: OUTRO, tone: 'blue', wipe: 'sunny' },
+  ] satisfies Section[],
+  beat: BEAT, start: DEMO, step: 2 * BAR,
+};
 
 export const Promo: React.FC<{ lang: Lang }> = ({ lang }) => {
   const frame = useCurrentFrame();
@@ -19,7 +28,7 @@ export const Promo: React.FC<{ lang: Lang }> = ({ lang }) => {
   return (
     <LangContext.Provider value={lang}>
       <AbsoluteFill>
-        <Background frame={frame} />
+        <Background frame={frame} {...BACKGROUND} />
         {/* Musica generata da scripts/suoni.mjs: ha già le sue dinamiche, qui solo il volume e la sfumata finale */}
         <Audio name="Musica" src={staticFile('sfx/music.wav')}
           volume={f => interpolate(f, [END - 20, END], [0.8, 0], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' })} />

@@ -7,12 +7,13 @@
 // Cambiano solo le scritte sopra, con un colpo sul primo battito di ogni momento.
 import { Audio } from '@remotion/media';
 import { AbsoluteFill, Easing, interpolate, spring, staticFile, useCurrentFrame, useVideoConfig } from 'remotion';
-import { Calendar, SIGN } from '../Calendar';
+import { Calendar } from '../Calendar';
 import { useT } from '../i18n';
 import { monthPlan, QUOTA, withWeekly } from '../plan';
 import { Cursor, Menu, menuRow } from '../Pointer';
-import { Button, C, Count, FONT, K, mix, pressed, R, ROUND, SegIcon, SHADOW } from '../theme';
-import { BAR, BEAT, punch, SPRING } from '../timing';
+import { C, FONT, K, R, ROUND, SHADOW } from '../theme';
+import { Button, Count, pressed, Schemes, SIGN } from '../ui';
+import { BAR, BEAT, punch } from '../timing';
 
 const clamp = { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' } as const;
 const DAY = '2026-10-13', FERIE = { [DAY]: 'ferie' as const };
@@ -152,9 +153,8 @@ export const DemoScene: React.FC = () => {
         {frame >= D && frame < E && <Legend frame={frame - D} states={['smart-auto', 'office', 'ferie']} />}
 
         {/* C: i due schemi, come .seg nell'app (solo nel terzo momento) */}
-        {frame >= CC && frame < D && <div style={{ position: 'absolute', top: 1500, left: '50%', ...rise(frame - CC), display: 'flex', gap: 2 * K }}>
-          {t.seg.map((x, i) => <Segment key={x} frame={frame} week={i === 1}>{x}</Segment>)}
-        </div>}
+        {frame >= CC && frame < D && <Schemes labels={t.seg} frame={frame} at={SWITCH} w={SEG} h={SEG_H} font={42}
+          style={{ position: 'absolute', top: 1500, left: '50%', ...rise(frame - CC) }} />}
 
         {/* E: icona calendario (la stessa di #ics nella barra dell'app), poi la finestra dell'export */}
         {frame >= E && <>
@@ -239,20 +239,6 @@ const Stepper: React.FC<{ frame: number; label: string; from: number; at: number
       <Button kind="tonal" h={96} icon style={{ fontSize: 52 }}>−</Button>
       <div style={{ width: 84, textAlign: 'center', fontSize: 66, fontWeight: 700, ...ROUND, ...(on ? punch(frame, at, 1.6) : {}) }}>{on ? from + 1 : from}</div>
       <Button kind="tonal" h={96} icon press={pressed(frame, at)} style={{ fontSize: 52 }}>+</Button>
-    </div>
-  );
-};
-
-// Uno dei due schemi: pulsanti collegati di Material, con gli angoli stretti verso il vicino. In SWITCH la scelta passa
-// dal primo al secondo: quello scelto si riempie e diventa una capsula intera, l'altro torna tenue.
-const Segment: React.FC<{ frame: number; week: boolean; children: React.ReactNode }> = ({ frame, week, children }) => {
-  const passed = (easing?: (x: number) => number) => interpolate(frame, [SWITCH, SWITCH + 10], week ? [0, 1] : [1, 0], { ...clamp, easing });
-  const chosen = passed(), outer = SEG_H / 2, inner = interpolate(passed(SPRING), [0, 1], [R.sm, outer]);
-  return (
-    <div style={{ width: SEG, height: SEG_H, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 16, whiteSpace: 'nowrap', fontSize: 42, fontWeight: 500,
-      borderRadius: week ? `${inner}px ${outer}px ${outer}px ${inner}px` : `${outer}px ${inner}px ${inner}px ${outer}px`,
-      background: mix(C.surfaceHigh, C.primary, chosen), color: mix(C.muted, C.onPrimary, chosen) }}>
-      <SegIcon week={week} size={46} />{children}
     </div>
   );
 };

@@ -6,7 +6,9 @@
  */
 
 import { Config } from "@remotion/cli/config";
+import { sharedModules } from "./bundler.mjs";
 
 Config.setRspack(true);
 Config.setVideoImageFormat("jpeg");
 Config.setOverwriteOutput(true);
+Config.overrideBundlerConfig(sharedModules);

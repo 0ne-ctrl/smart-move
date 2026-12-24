@@ -2,10 +2,11 @@
 // poi l'inquadratura ci passa attraverso per entrare nella demo.
 import { Audio } from '@remotion/media';
 import { AbsoluteFill, Easing, interpolate, spring, staticFile, useCurrentFrame, useVideoConfig } from 'remotion';
-import { INK, Mark } from '../Calendar';
+import { Mark } from '../Calendar';
 import type { State } from '../plan';
 import { useT } from '../i18n';
-import { C, FONT, Title } from '../theme';
+import { C, FONT } from '../theme';
+import { INK, Title } from '../ui';
 import { BAR, BEAT, punch } from '../timing';
 
 const CELLS: [number, State][] = [[6, 'smart-auto'], [7, 'smart'], [8, 'ferie']];
