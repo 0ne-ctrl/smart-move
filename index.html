@@ -40,7 +40,7 @@
 <!-- Primo Tab della pagina: porta al mese corrente saltando la barra in alto -->
 <a class="skip" href="#current" data-i18n="skip">Vai al mese corrente</a>
 <!-- Barra in alto, in tre gruppi: titolo; come proporre gli smart (schema);
-     icone di servizio (annulla, calendario, impostazioni, guida). Tema, vibrazione, suoni e "Reset tutto" stanno nelle impostazioni. -->
+     icone di servizio (annulla, esporta, impostazioni, guida). Tema, vibrazione, suoni e "Reset tutto" stanno nelle impostazioni. -->
 <header>
   <!-- La S del titolo è fatta di dieci giorni accesi in una griglia 4×5 (quella dell'icona, 5×5, a questa misura
        sembrava "≡"), alta quanto le maiuscole.
@@ -54,8 +54,9 @@
       <g fill="none" stroke="currentColor" stroke-width="1.3"><circle cx="9" cy="5.5" r="1.6"/><circle cx="3.5" cy="12.5" r="1.6"/><circle cx="14.5" cy="12.5" r="1.6"/></g></symbol>
     <symbol id="i-week" viewBox="0 0 18 18"><g fill="currentColor"><rect x="7.3" y="3.3" width="9.4" height="4.4" rx="2.2"/><rect x="1.3" y="10.3" width="9.4" height="4.4" rx="2.2"/></g>
       <g fill="none" stroke="currentColor" stroke-width="1.3"><circle cx="3.5" cy="5.5" r="1.6"/><circle cx="14.5" cy="12.5" r="1.6"/></g></symbol>
-    <!-- Calendario: esporta un mese, e pulsante "Oggi" (con un puntino in più). A tratto, vedi .line in style.css -->
-    <symbol id="i-cal" viewBox="0 0 16 16"><rect x="2" y="3" width="12" height="11" rx="2"/><path d="M2 7h12M5.5 1.5v3M10.5 1.5v3"/></symbol>
+    <!-- Annulla ed esporta un mese, nella barra in alto e nei testi che ne parlano. A tratto, vedi .line in style.css -->
+    <symbol id="i-undo" viewBox="0 0.75 16 16"><path d="M5 3L2 6l3 3"/><path d="M2 6h7.5a4 4 0 0 1 0 8H6"/></symbol>
+    <symbol id="i-export" viewBox="0 0 16 16"><path d="M8 9.5v-8M5.2 4.3L8 1.5l2.8 2.8"/><path d="M5 6.5H4A1.5 1.5 0 0 0 2.5 8v5A1.5 1.5 0 0 0 4 14.5h8a1.5 1.5 0 0 0 1.5-1.5V8A1.5 1.5 0 0 0 12 6.5h-1"/></symbol>
     <!-- Icone degli interruttori delle impostazioni: luna (tema scuro), telefono che vibra (vibrazione), altoparlante (suoni) -->
     <symbol id="i-theme" viewBox="0 0 18 18"><path d="M15 11.3A6.6 6.6 0 0 1 6.7 3a6.6 6.6 0 1 0 8.3 8.3z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></symbol>
     <symbol id="i-haptics" viewBox="0 0 18 18"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
@@ -72,11 +73,11 @@
   <!-- Icone di servizio, tutte della stessa misura in un'unica barra -->
   <span class="tools">
     <!-- Annulla l'ultima modifica al piano (anche Ctrl+Z); disabilitato se non c'è niente da annullare -->
-    <button id="undo" data-i18n="undo" aria-label="Annulla" title="Annulla l'ultima modifica (Ctrl+Z)" disabled><svg class="line" viewBox="0 0.75 16 16" width="15" height="15" aria-hidden="true"><path d="M5 3L2 6l3 3"/><path d="M2 6h7.5a4 4 0 0 1 0 8H6"/></svg></button>
-    <!-- Apre la finestra #icsDlg: un mese come file .ics per Google, Outlook o Apple Calendar, o come testo da copiare -->
-    <button id="ics" data-i18n="ics" aria-label="Calendario" title="Esporta un mese: calendario (.ics) o testo da copiare"><svg class="line" viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><use href="#i-cal"/></svg></button>
+    <button id="undo" data-i18n="undo" aria-label="Annulla" title="Annulla l'ultima modifica (Ctrl+Z)" disabled><svg class="line" aria-hidden="true"><use href="#i-undo"/></svg></button>
+    <!-- Apre la finestra #icsDlg: un mese come file .ics per Google, Outlook o Apple Calendar, o come testo da condividere -->
+    <button id="ics" data-i18n="ics" aria-label="Esporta un mese" title="Esporta un mese: calendario (.ics) o testo da condividere"><svg class="line" aria-hidden="true"><use href="#i-export"/></svg></button>
     <!-- Apre #settingsDlg: limiti, lingua, festività e dati. Icona: ingranaggio -->
-    <button id="settings" data-i18n="settings" aria-label="Impostazioni" title="Impostazioni"><svg class="line" viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><path d="M14.9 9.2L13.7 12.0L11.9 11.6L11.6 11.9L12.0 13.7L9.2 14.9L8.2 13.3L7.8 13.3L6.8 14.9L4.0 13.7L4.4 11.9L4.1 11.6L2.3 12.0L1.1 9.2L2.7 8.2L2.7 7.8L1.1 6.8L2.3 4.0L4.1 4.4L4.4 4.1L4.0 2.3L6.8 1.1L7.8 2.7L8.2 2.7L9.2 1.1L12.0 2.3L11.6 4.1L11.9 4.4L13.7 4.0L14.9 6.8L13.3 7.8L13.3 8.2Z"/><circle cx="8" cy="8" r="2.2"/></svg></button>
+    <button id="settings" data-i18n="settings" aria-label="Impostazioni" title="Impostazioni"><svg class="line" viewBox="0 0 16 16" aria-hidden="true"><path d="M14.9 9.2L13.7 12.0L11.9 11.6L11.6 11.9L12.0 13.7L9.2 14.9L8.2 13.3L7.8 13.3L6.8 14.9L4.0 13.7L4.4 11.9L4.1 11.6L2.3 12.0L1.1 9.2L2.7 8.2L2.7 7.8L1.1 6.8L2.3 4.0L4.1 4.4L4.4 4.1L4.0 2.3L6.8 1.1L7.8 2.7L8.2 2.7L9.2 1.1L12.0 2.3L11.6 4.1L11.9 4.4L13.7 4.0L14.9 6.8L13.3 7.8L13.3 8.2Z"/><circle cx="8" cy="8" r="2.2"/></svg></button>
     <button id="help" aria-label="Come funziona" title="Guida" data-i18n="help">?</button>
   </span>
 </header>
@@ -104,22 +105,24 @@
     <li data-i18n="t1">La pagina propone da sola <b><span data-q="month">10</span> smart al mese</b>, massimo <b><span data-q="week">3</span> a settimana</b>,
       <span data-mode="alterni">alternati ai giorni in ufficio.</span>
       <span data-mode="weekend">vicino a weekend, festivi e ferie.</span></li>
-    <li data-i18n="t2"><b>Scegli un giorno</b> per segnarlo smart, ufficio, ferie o automatico (decide la pagina): gli altri smart si spostano da soli. Per una vacanza c'è <b>ferie per più giorni</b>.</li>
+    <li data-i18n="t2"><b>Scegli un giorno</b> per segnarlo smart, ufficio, ferie o automatico (decide la pagina): gli altri smart si spostano da soli, e per qualche secondo i giorni nuovi hanno un anello. Per una vacanza c'è <b>ferie per più giorni</b>.</li>
     <li data-i18n="t3"><b>Giorno fisso:</b> nello stesso menu, <b>ufficio ogni…</b> e <b>smart ogni…</b> valgono solo in quel mese o fino a dicembre.</li>
     <li data-i18n="t4">Vuoi meno smart in un mese? Premi il suo contatore, per esempio <b>10/10</b>. Lì c'è anche <b>Reset</b>, che toglie le tue scelte di quel mese.</li>
     <li data-i18n="t5">Le festività nazionali sono già escluse. Il <b>patrono</b> segnalo come ferie.</li>
-    <li data-i18n="t6">L'icona del <b>calendario</b> scarica un mese per Google, Outlook o Apple Calendar, o lo copia come testo.</li>
+    <li data-i18n="t6"><svg class="line" aria-hidden="true"><use href="#i-export"/></svg> <b>Esporta un mese</b>, in alto, lo scarica per Google, Outlook o Apple Calendar, o lo condivide come testo.
+      Se poi cambi un giorno, esportalo di nuovo e cancella a mano dal calendario l'evento che non serve più.</li>
     <li data-i18n="t7"><b>Oggi e i giorni passati</b> non si spostano mai da soli: se serve li correggi tu.</li>
-    <li data-i18n="t8">Sbagliato qualcosa? La <b>freccia</b> in alto annulla l'ultima modifica.</li>
+    <li data-i18n="t8">Sbagliato qualcosa? <svg class="line" aria-hidden="true"><use href="#i-undo"/></svg> <b>Annulla</b>, in alto, toglie l'ultima modifica.</li>
   </ul>
-  <p class="help keys" data-i18n="tKeys">Da tastiera: <b>Tab</b> cambia mese, le <b>frecce</b> cambiano giorno, <b>Invio</b> apre il menu, <b>Ctrl+Z</b> annulla.</p>
+  <p class="help keys" data-i18n="tKeys">Da tastiera: le <b>frecce</b> cambiano giorno, <b>Pag su</b> e <b>Pag giù</b> cambiano mese, <b>Invio</b> apre il menu, <b>Ctrl+Z</b> annulla.</p>
   <form method="dialog"><button autofocus data-i18n="gotIt">Ho capito</button></form>
 </dialog>
 
 <!-- Impostazioni: si aprono dall'icona a ingranaggio nella barra in alto. Ogni modifica vale e si salva subito,
-     il calendario dietro si ricalcola mentre scegli. "Fatto" (o Esc) chiude e basta. -->
+     il calendario dietro si ricalcola mentre scegli. "Fatto" (o Esc) chiude e basta: cosa è cambiato lo dice l'avviso in basso.
+     All'apertura il focus va sul titolo (autofocus): sul primo pulsante, "−", un Invio di troppo toglierebbe uno smart. -->
 <dialog id="settingsDlg" aria-labelledby="setTitle">
-  <h2 id="setTitle" data-i18n="setHead">Impostazioni</h2>
+  <h2 id="setTitle" tabindex="-1" autofocus data-i18n="setHead">Impostazioni</h2>
   <!-- Limiti, copiati anche nel passo 1 dell'onboarding (data-copy, vedi js/app.js). Gestore in js/settings.js; i numeri li scrive render() -->
   <div id="limits">
     <div class="stepper"><span data-i18n="obQuota">Giorni di smart al mese</span>
@@ -163,11 +166,10 @@
 
   <section class="pane">
     <h2 tabindex="-1" data-i18n="ob1">Benvenuto in Smart Move</h2>
-    <p class="help" data-i18n="ob1Text">La pagina propone da sola i giorni di smart di tutto l'anno. Tu dille le regole del tuo lavoro: il mese qui sotto cambia mentre scegli.</p>
+    <p class="help" data-i18n="ob1Text">Scegli le regole: la pagina propone da sola gli smart, come nel mese qui sotto.</p>
     <!-- Lingua e paese delle festività: di base italiano e Italia, si cambiano qui o nelle impostazioni -->
     <div class="range" data-copy="#langCountry"></div>
     <div data-copy="#limits"></div>
-    <p class="help" data-i18n="ob1Note">Puoi cambiarli quando vuoi nelle <b>impostazioni</b>, l'icona a ingranaggio in alto.</p>
   </section>
 
   <section class="pane">
@@ -176,10 +178,10 @@
       <label><input type="radio" name="omode" value="alterni"><b data-i18n="cardAlt">A giorni alterni</b>
         <span class="mini" data-i18n="mini1"><span class="d smart-auto">L</span><span class="d auto">M</span><span class="d smart-auto">M</span><span class="d auto">G</span><span class="d smart-auto">V</span></span>
         <span class="mini" data-i18n="mini2"><span class="d auto">L</span><span class="d smart-auto">M</span><span class="d auto">M</span><span class="d smart-auto">G</span><span class="d auto">V</span></span>
-        <small data-i18n="cardAltText">Un giorno a casa, uno in ufficio: mai due smart di fila e, se la quota basta, mai due giorni di fila in ufficio.</small></label>
+        <small data-i18n="cardAltText">Un giorno a casa, uno in ufficio.</small></label>
       <label><input type="radio" name="omode" value="weekend"><b data-i18n="segWeek">Vicino al weekend</b>
         <span class="mini" data-i18n="mini3"><span class="d smart-auto">L</span><span class="d auto">M</span><span class="d auto">M</span><span class="d auto">G</span><span class="d smart-auto">V</span></span>
-        <small data-i18n="cardWeekText">Weekend lunghi e ponti attaccati a festivi e ferie.</small></label>
+        <small data-i18n="cardWeekText">Weekend lunghi e ponti.</small></label>
     </div>
   </section>
 
@@ -194,27 +196,27 @@
     <p data-i18n="ob4Summary"><b><span data-q="month">10</span> smart al mese</b>, massimo <b><span data-q="week">3</span> a settimana</b>,
       <span data-mode="alterni">a giorni alterni</span><span data-mode="weekend">vicino al weekend</span>.</p>
     <p class="help" data-i18n="ob4Text">Lo schema si cambia in alto quando vuoi, limiti e lingua nelle <b>impostazioni</b>. Il pulsante <b>?</b> apre la guida.</p>
-    <p class="help" data-i18n="ob4Ics">Vuoi gli smart anche nel tuo calendario? L'icona del <b>calendario</b> in alto scarica un mese come file .ics,
+    <p class="help" data-i18n="ob4Ics">Vuoi gli smart anche nel tuo calendario? <svg class="line" aria-hidden="true"><use href="#i-export"/></svg> <b>Esporta un mese</b>, in alto, crea un file
       da importare in Google, Outlook o Apple Calendar.</p>
   </section>
 
-  <!-- Copia cliccabile del mese corrente, rifatta da render() a ogni modifica -->
+  <!-- Copia cliccabile di un mese (quello corrente, o il prossimo se è già iniziato), rifatta da render() a ogni modifica -->
   <div id="preview"></div>
   <!-- Testi da js/onboarding.js: "Salta" al primo passo, poi "Indietro"; "Avanti", all'ultimo "Inizia" -->
   <div class="nav"><button id="obBack">Salta</button><button id="obNext">Avanti</button></div>
 </dialog>
 
-<!-- Calendario: si apre dal pulsante "Calendario" nella barra in alto. Chiede il mese e il testo degli eventi,
-     poi "Scarica" crea il file .ics e "Copia come testo" copia l'elenco dei giorni (vedi js/files.js). Esc o "Annulla" chiudono senza scaricare. -->
+<!-- Esporta un mese: si apre dalla barra in alto. Chiede il mese e il testo degli eventi, poi "Scarica" crea il file .ics, "Condividi" e
+     "Copia come testo" danno l'elenco dei giorni (vedi js/files.js). Esc o "Annulla" chiudono senza scaricare. -->
 <dialog id="icsDlg" aria-labelledby="icsTitle">
   <h2 id="icsTitle" data-i18n="icsHead">Esporta un mese</h2>
-  <p class="help" data-i18n="icsText"><b>Scarica</b> crea un file per il calendario: ogni smart e ogni giorno di ferie diventa un evento di un giorno intero, con il testo che scegli qui. <b>Copia come testo</b> ti dà l'elenco dei giorni, da incollare in una chat o in una mail. Se poi cambi un giorno, riesporta il mese e cancella a mano dal calendario l'evento che non serve più.</p>
+  <p class="help" data-i18n="icsText">Smart e ferie come eventi per il tuo calendario, o come testo da mandare in una chat.</p>
   <div class="range">
     <label><span data-i18n="month">Mese</span> <select id="icsMonth"></select></label>
     <label><span data-i18n="icsSmart">Testo degli smart</span> <input id="icsSmart" data-i18n="icsSmartPh" maxlength="60" placeholder="Smart working"></label>
     <label><span data-i18n="icsFerie">Testo delle ferie</span> <input id="icsFerie" data-i18n="icsFeriePh" maxlength="60" placeholder="Ferie"></label>
-    <button type="button" id="icsCopy" data-i18n="icsCopy">Copia come testo</button>
   </div>
+  <div class="range"><button type="button" id="icsShare" data-i18n="icsShare">Condividi</button><button type="button" id="icsCopy" data-i18n="icsCopy">Copia come testo</button></div>
   <!-- Il testo copiato, o perché non si può copiare -->
   <p class="help" id="icsMsg" aria-live="polite"></p>
   <form method="dialog"><button value="" data-i18n="cancel">Annulla</button> <button value="ok" autofocus data-i18n="download">Scarica</button></form>
@@ -265,19 +267,20 @@
 </div>
 
 <!-- Torna a oggi: flottante in basso a destra, compare quando il mese corrente non si vede (js/today.js) -->
-<button id="toToday" hidden><svg class="line" viewBox="0 0 16 16" width="18" height="18" aria-hidden="true"><use href="#i-cal"/><circle cx="8" cy="10.5" r="1" fill="currentColor"/></svg><span data-i18n="toToday">Oggi</span></button>
+<button id="toToday" hidden><svg class="line" viewBox="0 0 16 16" aria-hidden="true"><rect x="2" y="3" width="12" height="11" rx="2"/><path d="M2 7h12M5.5 1.5v3M10.5 1.5v3"/><circle cx="8" cy="10.5" r="1" fill="currentColor"/></svg><span data-i18n="toToday">Oggi</span></button>
 
 <!-- Avviso in basso dopo una modifica, con "Annulla" (js/snackbar.js) -->
 <div id="snack" popover="manual"><span role="status"></span><button id="snackUndo" data-i18n="snackUndo">Annulla</button></div>
 
-<!-- Mesi passati: nascosti finché non li apri, dall'inizio dell'anno. Da aperti si può andare indietro ancora di un anno (#older).
-     Testi, aria-expanded e hidden li scrive render() -->
-<button id="past" aria-controls="grid"><svg class="line" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M4 6l4 4 4-4"/></svg><span></span></button>
-<button id="older" aria-controls="grid"></button>
+<!-- Mesi passati: nascosti finché non li apri, dall'inizio dell'anno (compaiono sopra il mese corrente, vedi showBefore in js/app.js).
+     Da aperti si può andare indietro ancora di un anno (#older). Testi, aria-expanded e hidden li scrive render(): qui sono nascosti
+     perché finché i mesi non ci sono starebbero al loro posto, e la pagina farebbe un salto -->
+<button id="past" aria-controls="grid" hidden><svg class="line" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 10l4-4 4 4"/></svg><span></span></button>
+<button id="older" aria-controls="grid" hidden></button>
 
 <!-- Contenitore vuoto: i mesi vengono generati dal JavaScript (funzione render), 12 da quello corrente -->
 <main class="grid" id="grid"></main>
-<!-- Altri 12 mesi in fondo -->
+<!-- Altri 12 mesi in fondo. Nascosto finché la griglia è vuota (style.css) -->
 <button id="more" aria-controls="grid" data-i18n="more">Mostra altri mesi</button>
 
 <script type="module" src="js/app.js"></script>

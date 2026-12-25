@@ -18,10 +18,10 @@ import { store, KEY } from './store.js';
 import { L, startLang, setLang, showLang } from './lang.js';
 import { startSound, play } from './audio.js';
 import { startHaptics, buzz } from './haptics.js';
-import { view, render, togglePast, showOlder, scrollMode } from './calendar.js';
+import { view, render, renderChange, togglePast, showOlder, scrollMode } from './calendar.js';
 import { initDayMenu, hideMenu } from './day-menu.js';
 import { showToToday } from './today.js';
-import { initSnack, snackChange, hideSnack } from './snackbar.js';
+import { initSnack, hideSnack } from './snackbar.js';
 import { openDialog, tell } from './ask.js';
 import { initFiles } from './files.js';
 import { initFerie } from './ferie.js';
@@ -76,15 +76,25 @@ document.addEventListener('keydown', e => {
 // Le schede del passo 2 dell'onboarding (omode) fanno la stessa cosa; render() le tiene allineate.
 document.querySelectorAll('[name="mode"], [name="omode"]').forEach(r => r.addEventListener('change', () => {
   store.setMode(r.value); play('switch');
-  const moved = render();
-  if (r.name === 'mode') snackChange(r.parentElement.textContent.trim(), moved); // non nell'onboarding: lì il mese è davanti agli occhi
+  renderChange(r.parentElement.textContent.trim());
 }));
 
-// Mesi passati (compaiono sotto il pulsante, prima del mese corrente), un altro anno indietro, altri 12 mesi in fondo
-const showMonths = (id, change) => document.getElementById(id).addEventListener('click', () => { change(); render(); play('whoosh', 0.2); });
-showMonths('past', togglePast);
-showMonths('older', showOlder);
-showMonths('more', () => { view.ahead += 12; });
+// Mesi passati e un altro anno indietro: compaiono sopra il primo mese mostrato, che resta fermo sullo schermo. Poi la pagina scorre
+// di quanto basta per vedere quello subito prima; gli altri sono più su
+const grid = document.getElementById('grid');
+const showBefore = (id, change) => document.getElementById(id).addEventListener('click', () => {
+  const n = grid.children.length, top = grid.firstElementChild.getBoundingClientRect().top;
+  change(); render(); play('whoosh', 0.2);
+  const first = grid.children[grid.children.length - n], last = first?.previousElementSibling;
+  if (!last) return; // mesi passati appena chiusi
+  scrollBy({ top: first.getBoundingClientRect().top - top, behavior: 'instant' });
+  last.querySelector('[tabindex="0"]').focus({ preventScroll: true });
+  last.scrollIntoView({ behavior: scrollMode() });
+});
+showBefore('past', togglePast);
+showBefore('older', showOlder);
+// Altri 12 mesi in fondo
+document.getElementById('more').addEventListener('click', () => { view.ahead += 12; render(); play('whoosh', 0.2); });
 
 // Pulsante "Oggi": compare scorrendo via dal mese corrente (vedi today.js), e ci riporta
 addEventListener('scroll', showToToday, { passive: true });

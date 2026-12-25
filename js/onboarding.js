@@ -8,7 +8,7 @@
 //   Passo 3: prova a cliccare un giorno dell'anteprima (menu in day-menu.js)
 //   Passo 4: riepilogo
 // ============================================================
-import { prefs } from './store.js';
+import { store, prefs } from './store.js';
 import { L } from './lang.js';
 import { play } from './audio.js';
 import { render } from './calendar.js';
@@ -37,8 +37,8 @@ function go(n) {
   panes[n].querySelector('h2').focus();
 }
 
-// Finito o saltato: visto per sempre
-function finish() { prefs.set('tutorial', '1'); onboard.close(); }
+// Finito o saltato: visto per sempre. Si salva anche il giorno in cui hai cominciato (store.begin), pure se non hai cambiato niente
+function finish() { prefs.set('tutorial', '1'); store.saveQuietly(); onboard.close(); }
 
 export function initOnboarding() {
   back.addEventListener('click', () => { if (step) go(step - 1); else finish(); play('whoosh', 0.2); });

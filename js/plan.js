@@ -82,7 +82,7 @@ export const dowOf = wi => ((wi % 5) + 5) % 5;
 //         'weekend' = smart attaccati a weekend, festivi, ferie e altri smart (blocchi lunghi fuori ufficio)
 //   fz    giorni congelati (vedi freeze e freezeDays), con sopra le scelte a mano. Due casi:
 //         mese finito { q, w, s: [giorni proposti], h: [festivi] }: non si sceglie niente, vale anche il massimo settimanale di allora;
-//         mese in corso { t, s, h, … }: sono fermi solo i giorni fino al t; gli altri si scelgono tenendo conto di quelli
+//         mese in corso { t, w, s, h, … }: sono fermi solo i giorni fino al t; gli altri si scelgono tenendo conto di quelli
 //   flip  true = scambia quale settimana è lun-mer-ven e quale mar-gio. Non si sceglie più: serve solo a Store.dropFlip,
 //         per sapere com'erano i giorni passati di chi le aveva invertite
 export function planMonth(y, m, ov, prev = [], quota = QUOTA, mode = 'alterni', fz = null, flip = false) {
@@ -128,9 +128,13 @@ export function planMonth(y, m, ov, prev = [], quota = QUOTA, mode = 'alterni', 
   picked.forEach(x => { x.state = 'smart-auto'; count(x.wi); });
 
   // 4) Segnala gli smart in settimane oltre il massimo: over = quanti sono in quella settimana, 0 se va bene
-  //    (può succedere con smart fissati a mano, o abbassando il massimo quando la settimana è già passata)
-  const max = whole ? fz.w : WEEK_MAX;
-  days.forEach(x => { const c = isSmart(x) ? perWeek[week(x.wi)] : 0; x.over = c > max ? c : 0; });
+  //    (può succedere con smart fissati a mano). Una settimana senza più smart da fare, perché sono tutti in giorni congelati,
+  //    tiene il massimo di allora (fz.w): abbassarlo adesso non la fa diventare rossa.
+  const open = new Set(days.filter(x => isSmart(x) && !still(x.d)).map(x => week(x.wi)));
+  days.forEach(x => {
+    const c = isSmart(x) ? perWeek[week(x.wi)] : 0, max = open.has(week(x.wi)) ? WEEK_MAX : fz?.w ?? WEEK_MAX;
+    x.over = c > max ? c : 0;
+  });
   return days;
 }
 
@@ -139,21 +143,23 @@ export function planMonth(y, m, ov, prev = [], quota = QUOTA, mode = 'alterni', 
 const daysIn = (days, state) => days.filter(x => x.state === state).map(x => x.d);
 // Il congelato fz riguarda un mese finito (true) o solo i primi giorni di quello in corso (false)?
 export const isWhole = fz => !!fz && 'q' in fz;
+// Il massimo a settimana da conservare in una fotografia: il più alto usato in quel mese (old = la fotografia di prima)
+const weekMaxOf = old => Math.max(WEEK_MAX, old?.w ?? 0);
 // Fotografia di un mese già pianificato, da conservare quando il mese è finito:
 //   q = quota e w = massimo a settimana di allora, s = giorni proposti, h = festivi.
 //   old = i giorni congelati mentre il mese era in corso: le loro regole fisse (t, f, o) servono ancora
 export function freeze(days, q, old) {
   const { t, f, o } = old ?? {};
-  return { ...(t && { t, f, o }), q, w: WEEK_MAX, s: daysIn(days, 'smart-auto'), h: daysIn(days, 'holiday') };
+  return { ...(t && { t, f, o }), q, w: weekMaxOf(old), s: daysIn(days, 'smart-auto'), h: daysIn(days, 'holiday') };
 }
 // Fotografia dei giorni del mese in corso fino al t compreso, da conservare prima di una modifica:
-//   s = giorni proposti, h = festivi, f = smart e o = ufficio per un giorno fisso (non scelti a mano in ov): così una regola
+//   w, s e h come sopra, f = smart e o = ufficio per un giorno fisso (non scelti a mano in ov): così una regola
 //   accesa o tolta a metà mese non cambia i giorni passati. old = la fotografia di prima: un giorno poi corretto a mano
 //   resta in s, e con "automatico" torna com'era
 export function freezeDays(days, t, ov, old) {
   const past = days.filter(x => x.d <= t), byHand = past.filter(x => ov[x.key]).map(x => x.d), auto = daysIn(past, 'smart-auto');
   const rule = state => daysIn(past, state).filter(d => !byHand.includes(d));
-  return { t, s: [...auto, ...(old?.s ?? []).filter(d => byHand.includes(d) && !auto.includes(d))],
+  return { t, w: weekMaxOf(old), s: [...auto, ...(old?.s ?? []).filter(d => byHand.includes(d) && !auto.includes(d))],
     h: daysIn(past, 'holiday'), f: rule('smart'), o: rule('office') };
 }
 
@@ -292,10 +298,10 @@ function alterna(y, m, days, free, ov, prev, after, left, base, flip) {
   return out;
 }
 
-// Giorni lavorativi (non weekend, non festivi) tra due date "AAAA-MM-GG", estremi compresi:
-// sono quelli da segnare come ferie (js/ferie.js). Date al contrario vengono scambiate;
+// Giorni lavorativi (non weekend, non festivi) tra due date "AAAA-MM-GG", estremi compresi: quelli da segnare come ferie
+// (js/ferie.js) e quelli di un mese (Store.share). Date al contrario vengono scambiate;
 // al massimo un anno, per non bloccare la pagina con date assurde.
-export function ferieRange(from, to = from) {
+export function workdays(from, to = from) {
   if (to < from) [from, to] = [to, from];
   const out = [], start = Date.parse(from);
   for (let i = 0; i <= 366; i++) {
@@ -324,3 +330,19 @@ export function withWeekly(ov, wd, y, ws = {}) {
 export const isSmart = x => x.state.startsWith('smart');
 // Dalla lista dei giorni estrae i numeri feriali degli smart (fissati + proposti)
 export const smartWi = days => days.filter(isSmart).map(x => x.wi);
+
+// ============================================================
+// COSA SI SPOSTA CON UNA MODIFICA, per l'avviso in basso (vedi renderChange in calendar.js)
+// ============================================================
+// Confronta il piano di prima (was) con quello di adesso (now): due Map "AAAA-MM-GG" → stato, in ordine di data.
+// Contano solo i giorni presenti in tutti e due (i mesi appena aperti non c'erano) dove uno smart è arrivato o se n'è andato.
+//   n       quanti smart hanno cambiato giorno: uno solo aggiunto o tolto (−/+ sulla quota) non si è spostato
+//   to      giorni in cui è arrivato uno smart proposto
+//   from    giorni da cui se n'è andato, tornati in ufficio
+//   months  il primo e l'ultimo mese che cambiano ("AAAA-MM"), undefined se non cambia niente
+export function moves(was, now) {
+  const smart = state => isSmart({ state }), changed = [...now].filter(([k, s]) => was.has(k) && smart(s) !== smart(was.get(k)));
+  const came = changed.filter(([, s]) => smart(s)).length, days = state => changed.filter(([, s]) => s === state).map(([k]) => k);
+  return { n: Math.min(came, changed.length - came), to: days('smart-auto'), from: days('auto'),
+    months: [changed[0], changed.at(-1)].map(x => x?.[0].slice(0, 7)) };
+}

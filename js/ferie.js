@@ -2,12 +2,11 @@
 // FERIE DA UN INTERVALLO DI DATE: finestra #ferieDlg, aperta da "ferie per più giorni…" nel menu del giorno.
 // ============================================================
 import { isKey } from './dates.js';
-import { ferieRange } from './plan.js';
+import { workdays } from './plan.js';
 import { store } from './store.js';
 import { lang, L } from './lang.js';
 import { play } from './audio.js';
-import { render } from './calendar.js';
-import { snackChange } from './snackbar.js';
+import { renderChange } from './calendar.js';
 
 const dlg = document.getElementById('ferieDlg');
 const fromIn = document.getElementById('feFrom'), toIn = document.getElementById('feTo'), msg = document.getElementById('feMsg');
@@ -27,13 +26,12 @@ function mark() {
   if (!from) { msg.textContent = L.noFrom; return; }
   // Anno a 5-6 cifre (Chrome lo permette): il confronto tra date come testo segnerebbe mesi di ferie
   if (![from, to].every(isKey)) { msg.textContent = L.badDate; return; }
-  const keys = ferieRange(from, to);
+  const keys = workdays(from, to);
   if (!keys.length) { msg.textContent = L.noDays; return; }
   store.markFerie(keys);
-  const moved = render(); play('ferie', 0.45);
+  dlg.close(); play('ferie', 0.45);
   const fmt = k => new Date(k + 'T12:00').toLocaleDateString(lang, { day: 'numeric', month: 'long' });
-  dlg.close();
-  snackChange(L.marked(fmt(keys[0]), fmt(keys.at(-1)), keys.length), moved);
+  renderChange(L.marked(fmt(keys[0]), fmt(keys.at(-1)), keys.length));
 }
 
 export function initFerie() {

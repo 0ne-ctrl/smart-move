@@ -13,26 +13,27 @@ export type Day = { d: number; key: string; wi: number; state: State; over?: boo
 
 export const isSmart = (state: string) => app.isSmart({ state });
 
-// Quanti altri giorni diventano smart proposti passando da un anno pianificato all'altro: il numero dell'avviso in basso,
-// contato come animateChanges() in js/calendar.js. picked = il giorno scelto a mano, che non conta
-export const movedDays = (before: Day[][], after: Day[][], picked?: string) => {
-  const was = new Map(before.flat().map(x => [x.key, x.state]));
-  return after.flat().filter(x => x.state === 'smart-auto' && was.get(x.key) !== x.state && x.key !== picked).length;
-};
+// Cosa si sposta passando da un anno pianificato all'altro, come lo dice l'avviso dell'app (moves in js/plan.js e renderChange in
+// js/calendar.js): n = quanti smart hanno cambiato giorno, marks = giorni dove ne è arrivato uno ('moved') e che ha lasciato ('left')
+export type Moved = 'moved' | 'left';
+export function moves(before: Day[][], after: Day[][]) {
+  const states = (plan: Day[][]) => new Map(plan.flat().map(x => [x.key, x.state])), { n, to, from } = app.moves(states(before), states(after));
+  return { n, marks: new Map<string, Moved>([...to.map(k => [k, 'moved'] as const), ...from.map(k => [k, 'left'] as const)]) };
+}
 
 // Ottobre 2026 dopo ogni modifica della demo, nell'ordine in cui si vede. Le modifiche passano dallo Store dell'app, con oggi fermo
 // al primo ottobre: così oggi non cambia mai, come nell'app (vedi hold in js/store.js).
-// Per ogni passo: il mese prima e dopo, e quanti altri smart si sono spostati nei 12 mesi mostrati. picked = come in movedDays
+// Per ogni passo: il mese prima e dopo, e cosa si è spostato nei 12 mesi mostrati (vedi moves)
 const TODAY = '2026-10-01';
-export function changes(steps: { change: (s: Store) => void; picked?: string }[]) {
-  const store = new Store({ get: () => null, set: () => true, del: () => {} }); // non salva niente
+export function changes(steps: ((s: Store) => void)[]) {
+  const store = new Store({ get: () => null, set: () => true, del: () => {}, keep: () => {} }); // non salva niente
   store.load({});
   const shown = () => store.months(2026, 21).slice(9).map(x => x.days as Day[]); // da ottobre a settembre dopo
-  return steps.map(({ change, picked }) => {
+  return steps.map(change => {
     const before = shown();
     store.hold(store.months(2026)[9], TODAY);
     change(store);
     const after = shown();
-    return { before: before[0], after: after[0], moved: movedDays(before, after, picked) };
+    return { before: before[0], after: after[0], ...moves(before, after) };
   });
 }

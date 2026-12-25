@@ -5,8 +5,8 @@
 import { interpolate } from 'remotion';
 import { useT } from './i18n';
 import { C, FONT, K, R, ROUND } from './theme';
-import { bold, INK } from './ui';
-import type { Day, State } from './plan';
+import { bold, INK, MovedMark } from './ui';
+import type { Day, Moved, State } from './plan';
 
 const CELL = 114, GAP = 6; // lato della casella di un giorno, spazio tra le caselle
 const PAD = 40, HEAD = 104, DOW = 48; // bordo della scheda, altezza dell'intestazione e delle iniziali dei giorni
@@ -37,12 +37,13 @@ type Props = {
   days: Day[];
   prevDays?: Day[];           // piano di prima: ogni giorno passa dal vecchio segno al nuovo
   p?: (key: string) => number; // avanzamento 0→1 del passaggio, per giorno
+  marks?: Map<string, Moved>; // giorni toccati dall'ultima modifica: compaiono col segno nuovo
   overlay?: Record<string, React.ReactNode>; // cose disegnate sopra un giorno (gli eventi)
   today?: number; open?: number;             // anello sottile su oggi, anello pieno sul giorno col pannello aperto
   label?: React.ReactNode;    // contatore a destra del nome del mese
 };
 
-export const Calendar: React.FC<Props> = ({ days, prevDays, p = () => 1, overlay = {}, label, today, open }) => {
+export const Calendar: React.FC<Props> = ({ days, prevDays, p = () => 1, marks, overlay = {}, label, today, open }) => {
   const t = useT();
   return (
     <div style={{
@@ -59,7 +60,7 @@ export const Calendar: React.FC<Props> = ({ days, prevDays, p = () => 1, overlay
         {Array.from({ length: START }, (_, i) => <div key={'e' + i} />)}
         {days.map((x, i) => {
           const t = p(x.key), was = prevDays?.[i].state ?? 'auto', now = x.state;
-          const s = t < 0.5 ? was : now;
+          const s = t < 0.5 ? was : now, mark = marks?.get(x.key);
           return (
             <div key={x.key} style={{
               position: 'relative', isolation: 'isolate', height: CELL, display: 'flex', alignItems: 'center', justifyContent: 'center',
@@ -68,6 +69,7 @@ export const Calendar: React.FC<Props> = ({ days, prevDays, p = () => 1, overlay
               <div style={{ position: 'absolute', inset: 0, zIndex: -1 }}>
                 {was === now ? <Mark state={now} /> : <><Mark state={was} p={1 - t} /><Mark state={now} p={t} /></>}
               </div>
+              {mark && <MovedMark mark={mark} k={K} p={t} />}
               {x.d === today && <div style={{ position: 'absolute', inset: K, borderRadius: '50%', border: `${1.5 * K}px solid ${C.primary}` }} />}
               {x.d === open && <div style={{ position: 'absolute', inset: K - 3 * K, borderRadius: '50%', border: `${3 * K}px solid ${C.secondary}` }} />}
               {x.d}

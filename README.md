@@ -40,7 +40,7 @@ Smart al mese e massimo a settimana (di base 10 e 3), anche nelle settimane a ca
 <p align="center"><img src="docs/onboarding.png" width="420" alt="Primo passo della guida: giorni di smart al mese e massimo a settimana"></p>
 
 ### Segna le ferie
-Il piano si ricalcola da solo. Scegli un giorno e segnalo: automatico, smart, ufficio o ferie. Un avviso dice quanti altri smart si sono spostati, e con **Annulla** torni indietro. Per una vacanza intera c'è **ferie per più giorni…**: scegli l'ultimo giorno e i weekend si saltano da soli. Le ferie e i festivi non riducono la quota del mese.
+Il piano si ricalcola da solo. Scegli un giorno e segnalo: automatico, smart, ufficio o ferie. Un avviso dice quanti altri smart si sono spostati e in che mese, intanto li vedi segnati sul calendario, e con **Annulla** torni indietro. Per una vacanza intera c'è **ferie per più giorni…**: scegli l'ultimo giorno e i weekend si saltano da soli. Le ferie e i festivi non riducono la quota del mese.
 
 <p align="center"><img src="docs/menu.png" width="420" alt="Menu di un giorno: automatico, smart, ufficio, ferie, ferie per più giorni, ufficio e smart ogni mercoledì, solo ottobre o fino a dicembre"></p>
 
@@ -52,9 +52,9 @@ Il piano si ricalcola da solo. Scegli un giorno e segnalo: automatico, smart, uf
 Ufficio ogni lunedì (o il giorno che vuoi), dal menu del giorno: **solo** in quel mese o **fino a dicembre**. Oppure smart ogni venerdì: conta nella quota e gli altri smart si sistemano attorno. Un singolo giorno scelto a mano vince sempre sulla regola.
 
 ### Nel tuo calendario
-Esporta un mese in un file `.ics` e importalo in Google Calendar, Outlook o Apple Calendar: ogni smart e ogni giorno di ferie diventa un evento, con il testo che scegli tu. Oppure **copia il mese come testo** e incollalo in una chat o in una mail.
+Esporta un mese in un file `.ics` e importalo in Google Calendar, Outlook o Apple Calendar: ogni smart e ogni giorno di ferie diventa un evento, con il testo che scegli tu. Oppure **condividi il mese come testo** in una chat o in una mail.
 
-<p align="center"><img src="docs/export.png" width="420" alt="Finestra Esporta un mese: calendario o testo da copiare"></p>
+<p align="center"><img src="docs/export.png" width="420" alt="Finestra Esporta un mese: calendario, o testo da condividere o copiare"></p>
 
 ## E poi
 
@@ -62,10 +62,10 @@ Esporta un mese in un file `.ics` e importalo in Google Calendar, Outlook o Appl
 - In italiano o in inglese: si parte in italiano con le festività italiane, e lingua e paese si cambiano nella guida iniziale o nelle impostazioni.
 - Pensata anche per il telefono, e **installabile come app** ("Aggiungi a schermata Home"): funziona anche offline.
 - In alto vedi subito se oggi sei in smart e quando cambia.
-- Oggi e i giorni passati restano com'erano, anche se poi cambi schema o limiti.
+- Oggi e i giorni passati restano com'erano, anche se poi cambi schema o limiti. Se cominci a metà mese, i giorni prima restano vuoti e per quel mese conta solo la parte che resta.
 - Tema chiaro e scuro, e suoni discreti, se li accendi: sei tipi tra cui scegliere, dal pianoforte attutito al legno.
 - Su Android un colpetto di vibrazione conferma le scelte; si spegne dalle impostazioni.
-- Niente server: tutto resta nel browser. Con **Esporta / Importa** (nelle impostazioni, l'icona a ingranaggio) porti i dati su un altro dispositivo.
+- Niente server: tutto resta nel browser. Con **Esporta / Importa** (nelle impostazioni, l'icona a ingranaggio) porti i dati su un altro dispositivo; prima di importare vedi cosa contiene il file, e dopo puoi annullare.
 
 ## Sviluppo
 

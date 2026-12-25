@@ -1,7 +1,7 @@
 // ============================================================
 // CALENDARIO .ics: file da importare in Google, Outlook o Apple Calendar (formato iCalendar, RFC 5545).
 // In fondo toText(): lo stesso mese come testo da incollare in una chat o in una mail.
-// Solo testo, niente pagina: la usano files.js (pulsante "Calendario") e test.js.
+// Solo testo, niente pagina: la usano files.js (pulsante "Esporta un mese") e test.js.
 // ============================================================
 import { DAY_MS, keyAt } from './dates.js';
 

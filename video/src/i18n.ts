@@ -53,7 +53,7 @@ const it = {
   // Finestra dell'export ed eventi nel calendario
   exportTitle: 'Esporta un mese',
   fields: [['Mese', 'Ottobre 2026'], ['Testo degli smart', 'Smart'], ['Testo delle ferie', 'Ferie']],
-  copy: 'Copia come testo', cancel: 'Annulla', download: 'Scarica',
+  share: 'Condividi', copy: 'Copia come testo', cancel: 'Annulla', download: 'Scarica',
 };
 
 const en: typeof it = {
@@ -72,7 +72,7 @@ const en: typeof it = {
   steppers: ['WFH days per month', 'Max per week'],
   exportTitle: 'Export a month',
   fields: [['Month', 'October 2026'], ['WFH text', 'WFH'], ['Time off text', 'Time off']],
-  copy: 'Copy as text', cancel: 'Cancel', download: 'Download',
+  share: 'Share', copy: 'Copy as text', cancel: 'Cancel', download: 'Download',
 };
 
 export const LangContext = createContext<Lang>('it');

@@ -75,6 +75,8 @@ h1, h2, h3, #now b, .stepper output { font-variation-settings: "ROND" 100; }
 p, li, small { text-wrap: pretty; }
 .help { color: var(--on-surface-variant); margin: 0 0 12px; max-width: 75ch; }
 .help a { color: var(--primary); }
+/* Icone in mezzo a un testo: alte quanto le lettere */
+:is(p, li) .line { width: 15px; height: 15px; vertical-align: -2px; }
 /* Testo che leggono solo i lettori di schermo (e che resta nel testo copiato), e il titolo dello schema */
 .vh, .seg legend { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
@@ -135,7 +137,8 @@ h1 { grid-area: title; font-size: clamp(33px, 6vw, 57px); font-weight: 500; lett
 /* S fatta di giorni, come nell'icona, nel colore del testo: alta quanto le maiuscole del font (0,72 em), poggiata sulla riga di base */
 .logo-s { height: .72em; width: auto; vertical-align: baseline; margin-right: .05em; fill: currentColor; }
 /* Icone nei pulsanti: disegnate in index.html, nel colore del testo. .line = a tratto, senza fondo */
-.ico { width: 18px; height: 18px; flex: none; }
+.ico, #toToday .line { width: 18px; height: 18px; flex: none; }
+.tools .line { width: 15px; height: 15px; }
 .line { fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
 
 /* Schema: forme e colore della scelta sono quelli dei pulsanti collegati, più sopra.
@@ -164,11 +167,14 @@ h1 { grid-area: title; font-size: clamp(33px, 6vw, 57px); font-weight: 500; lett
 }
 /* Schermi strettissimi (iPhone SE vecchio): le icone scendono sotto il titolo */
 @media (max-width: 359px) { header { grid-template-columns: 1fr; grid-template-areas: "title" "tools" "seg"; } h1 { font-size: 33px; } .tools { justify-self: start; } }
+/* Pagina ingrandita dal browser (un telefono al 150% è largo circa 275px): i nomi degli schemi vanno a capo invece di uscire */
+@media (max-width: 319px) { .seg label { white-space: normal; line-height: 1.2; } }
 
 /* ============================================================
    OGGI: la riga in evidenza sopra il calendario e il pulsante flottante che ci riporta (js/today.js)
    ============================================================ */
-#now { display: flex; align-items: center; gap: 16px; margin-bottom: 12px; padding: 12px 20px; border-radius: var(--xl); background: var(--surface-container); }
+/* min-height = le sue due righe: il testo arriva dal JavaScript, e senza il posto già pronto il calendario sotto farebbe un salto */
+#now { display: flex; align-items: center; gap: 16px; min-height: calc(24px + 18px * 1.3 + 14px * 1.45); margin-bottom: 12px; padding: 12px 20px; border-radius: var(--xl); background: var(--surface-container); }
 #now p { margin: 0; }
 #now b { display: block; font-size: 18px; font-weight: 600; line-height: 1.3; }
 .then { color: var(--on-surface-variant); }
@@ -199,7 +205,7 @@ body:has(#snack:popover-open) #toToday { translate: 0 -64px; } /* fa posto all'a
 .legend i, #menu i, #now i { display: inline-block; flex: none; width: 16px; height: 16px; vertical-align: -3px; margin-right: 8px; }
 #now i { margin: 0; }
 .legend i.none { font-style: normal; line-height: 16px; text-align: center; vertical-align: 0; } /* un giorno senza segno: solo il numero */
-.legend i.holiday { --edge: var(--on-holiday); } /* il festivo ha il bordo del suo numero rosso */
+:is(.legend, #now) i.holiday { --edge: var(--on-holiday); } /* il festivo ha il bordo del suo numero rosso: da solo il fondo si vede poco */
 #menu [data-set="auto"] i, #now i:is(.auto, .weekend) { --edge: var(--outline); --dash: dashed; } /* segno tratteggiato vuoto: "automatico" nel menu, nessun segno nella riga di oggi */
 
 /* ============================================================
@@ -207,8 +213,8 @@ body:has(#snack:popover-open) #toToday { translate: 0 -64px; } /* fa posto all'a
    auto-fill + minmax: il browser mette quante colonne ci stanno (larghe almeno 250px). 1 colonna su telefono, 3 su PC.
    Ogni mese è una scheda piena ("filled card"): si stacca dalla pagina per il colore, senza bordo né ombra.
    ============================================================ */
-.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 12px; }
-.month { background: var(--card); border-radius: var(--xl); padding: 20px 16px 16px; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(250px, 100%), 1fr)); gap: 12px; }
+.month { background: var(--card); border-radius: var(--xl); padding: 20px 16px 16px; scroll-margin-top: calc(12px + env(safe-area-inset-top)); }
 /* Mese che sfora un limite (più smart della quota o più del massimo in una settimana): bordo rosso */
 .month.over { box-shadow: inset 0 0 0 2px var(--error); }
 /* Mesi passati: segni sbiaditi. Restano modificabili: passandoci sopra (o entrando con la tastiera) tornano leggibili.
@@ -218,12 +224,14 @@ body:has(#snack:popover-open) #toToday { translate: 0 -64px; } /* fa posto all'a
 @media (hover: none) { .month.past > * { opacity: 1; } }
 /* Il mese corrente apre sempre una riga nuova: con i passati aperti nessuno gli sta accanto */
 #current { grid-column-start: 1; }
-/* Pulsanti dei mesi passati e degli altri mesi in fondo: a tutta larghezza e in tono con le schede. La freccia si gira quando sono aperti */
+/* Pulsanti dei mesi passati e degli altri mesi in fondo: a tutta larghezza e in tono con le schede. La freccia guarda in su, dove
+   compaiono i mesi passati; quando sono aperti si gira */
 #past, #more { --h: 48px; --bg: var(--card); --fg: var(--on-surface-variant); width: 100%; }
 #past { display: flex; align-items: center; gap: 12px; margin: 0 0 12px; padding: 0 20px; }
 #more { margin-top: 12px; }
+#grid:empty + #more { display: none; } /* prima che arrivino i mesi starebbe in cima alla pagina */
 #older { display: block; margin: 0 auto 12px; }
-#past svg { transition: rotate var(--spring); }
+#past svg { width: 14px; height: 14px; transition: rotate var(--spring); }
 #past[aria-expanded="true"] svg { rotate: 180deg; }
 /* Intestazione del mese: nome e contatore; se non ci stanno, il contatore scende intero sulla riga sotto, a destra */
 .mh { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 4px 8px; margin-bottom: 8px; padding-left: 8px; }
@@ -241,7 +249,10 @@ button.count[aria-expanded="true"] { --bg: var(--secondary-container); box-shado
 .cnt i.ferie { width: 14px; height: 8px; vertical-align: 0; }
 .count.under { color: var(--warn); } /* meno smart della quota: contatore ambra (quota non sfruttata) */
 .month.over .count { color: var(--error); font-weight: 700; }
-.why { margin: 0 8px 8px; font-size: 13px; color: var(--error); } /* perché il mese è in rosso */
+/* Perché il mese è in rosso, in ambra (under) o ha una quota più bassa delle altre (note) */
+.why { margin: 0 8px 8px; font-size: 13px; color: var(--error); }
+.why.under { color: var(--warn); }
+.why.note { color: var(--on-surface-variant); }
 /* Comandi del mese, aperti dal contatore: − 9 + e, se c'è qualcosa da togliere, Reset */
 .ctl { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; padding: 6px 4px 6px 12px; border-radius: var(--lg); background: var(--surface-container); }
 .ctl > span { margin-right: auto; }
@@ -288,8 +299,8 @@ button.d { scroll-margin-bottom: 96px; } /* con le frecce non finire sotto l'avv
    nome di stato usato nel JavaScript (vedi planMonth in js/plan.js).
    Ogni stato imposta solo variabili: --fill (fondo), --edge/--dash (bordo), --shape (angoli), --ink (numero);
    le usano le caselle, la legenda e il menu. */
-/* .auto (ufficio automatico): nessun segno, solo il numero */
-.weekend { --ink: var(--on-surface-variant); }
+/* .auto (ufficio automatico): nessun segno, solo il numero. Spento, come il weekend, se è prima che cominciassi a usare la pagina */
+.weekend, .before { --ink: var(--on-surface-variant); }
 .holiday { --fill: var(--holiday); --ink: var(--on-holiday); }
 .smart-auto { --fill: var(--smart-auto); --edge: var(--on-secondary-container); --dash: dashed; --ink: var(--on-secondary-container); } /* a matita */
 .smart { --fill: var(--smart); --ink: var(--on-primary); }                                      /* timbro tondo */
@@ -305,11 +316,17 @@ button.d { scroll-margin-bottom: 96px; } /* con le frecce non finire sotto l'avv
 .d.ferie:has(+ .d.ferie)::before { border-top-right-radius: 0; border-bottom-right-radius: 0; }
 /* Smart in una settimana che supera il massimo: casella con anello rosso */
 .d.over { box-shadow: inset 0 0 0 2px var(--error); }
+/* Finché si vede l'avviso di una modifica (view.marks in js/calendar.js): anello sui giorni dove è arrivato uno smart, e ombra
+   tratteggiata del segno su quelli che ha lasciato */
+.d.moved::after { content: ""; position: absolute; inset: 0; border: 2.5px solid var(--primary); border-radius: 50%; pointer-events: none; }
+.d.left { --edge: var(--outline); --dash: dashed; }
 /* Giorni appena cambiati (classe .land messa da render()): il segno nuovo "cade" come un timbro,
    l'evidenziatore delle ferie si stende da sinistra. --i è l'ordine del giorno tra quelli cambiati nel mese:
    arrivano uno dopo l'altro, a tempo con i pop (al massimo 6 passi, poi tutti insieme); il giorno cliccato
-   non ha --i e parte subito. "both": prima di partire il segno resta nascosto. */
-.land::before { animation: stamp var(--spring) both; animation-delay: calc(.18s + min(var(--i, -2), 6) * .09s); }
+   non ha --i e parte subito. "both": prima di partire il segno resta nascosto. L'anello degli smart spostati arriva col suo segno. */
+.land { --delay: calc(.18s + min(var(--i, -2), 6) * .09s); }
+.land::before { animation: stamp var(--spring) var(--delay) both; }
+.land.moved::after { animation: fadeIn var(--fade) var(--delay) both; }
 .land.ferie::before { animation-name: sweep; animation-timing-function: cubic-bezier(.05, .7, .1, 1); transform-origin: left; }
 @keyframes stamp { from { scale: .4; opacity: 0; } }
 @keyframes sweep { from { scale: .2 1; opacity: 0; } }
@@ -333,11 +350,13 @@ button.d { scroll-margin-bottom: 96px; } /* con le frecce non finire sotto l'avv
 #menu i { margin: 0; }
 /* I quattro stati: pulsanti collegati, segno sopra e nome sotto. Quello attuale è pieno e più tondo */
 .states { display: grid; grid-template-columns: repeat(4, 1fr); gap: 2px; margin-bottom: 8px; }
-.states button { --bg: var(--surface-low); display: grid; justify-items: center; align-content: center; gap: 6px; min-height: 64px; padding: 0 2px; border-radius: var(--sm); font-size: 13px; }
+.states button { --bg: var(--surface-low); display: grid; justify-items: center; align-content: center; gap: 6px; min-height: 64px; padding: 0 2px; border-radius: var(--sm); font-size: 12px; }
 .states button:first-child { border-top-left-radius: var(--lg); border-bottom-left-radius: var(--lg); }
 .states button:last-child { border-top-right-radius: var(--lg); border-bottom-right-radius: var(--lg); }
 .states button[aria-current="true"] { --bg: var(--secondary-container); --fg: var(--on-secondary-container); font-weight: 700; border-radius: var(--lg); }
 .states button[aria-current="true"] i { outline: 2px solid var(--on-secondary-container); outline-offset: 2px; }
+/* A pagina ingrandita due per riga */
+@media (max-width: 299px) { .states { grid-template-columns: 1fr 1fr; } }
 #toRange { width: 100%; min-height: 40px; margin-bottom: 4px; border-radius: var(--sm); color: var(--primary); }
 /* Giorno fisso: una riga di titolo e due pulsanti collegati (forme più sopra); quello della regola attiva è pieno */
 .weekly { row-gap: 6px; padding-top: 10px; border-top: 1px solid var(--outline-variant); }
@@ -349,6 +368,7 @@ button.d { scroll-margin-bottom: 96px; } /* con le frecce non finire sotto l'avv
    che serve per portare sopra il pannello anche gli ultimi giorni */
 @media (max-width: 640px) {
   #menu { inset: auto 0 0; width: 100%; max-width: none; padding: 20px 16px calc(16px + env(safe-area-inset-bottom)); border-radius: var(--xl) var(--xl) 0 0; box-shadow: var(--shadow-3); animation: sheetIn .3s cubic-bezier(.05, .7, .1, 1); }
+  .states button { font-size: clamp(11px, 3.4vw, 13px); } /* sui telefoni stretti "automatico" toccherebbe i bordi */
   .weekly button { --h: 44px; }
   #toRange { min-height: 48px; }
   body:has(#menu:popover-open), #preview:has([aria-expanded="true"][data-key]) { padding-bottom: 420px; }
@@ -358,7 +378,7 @@ button.d { scroll-margin-bottom: 96px; } /* con le frecce non finire sotto l'avv
 @keyframes menuIn { from { opacity: 0; translate: 0 8px; } }
 
 /* ============================================================
-   FINESTRE (guida, impostazioni, onboarding, calendario, domande): <dialog> è la finestra modale nativa del browser
+   FINESTRE (guida, impostazioni, onboarding, esporta un mese, domande): <dialog> è la finestra modale nativa del browser
    ============================================================ */
 dialog { --pad: 24px; --panel: var(--surface-high); max-width: 480px; width: calc(100% - 32px); border: 0; border-radius: var(--xl);
          background: var(--panel); color: var(--on-surface); padding: var(--pad); box-shadow: var(--shadow-3); }
@@ -370,6 +390,7 @@ dialog[open]::backdrop { animation: fadeIn var(--fade); }
 dialog::backdrop { background: rgb(0 0 0 / .4); }
 #car::backdrop { background: rgb(0 0 0 / .8); } /* easter egg: tutto il resto della pagina oscurato */
 dialog h2 { margin: 0 0 16px; font-size: 24px; font-weight: 600; line-height: 1.3; }
+dialog h2:focus { outline: none; } /* all'apertura riceve il focus solo per i lettori di schermo e la tastiera (impostazioni, passi dell'onboarding) */
 dialog h3 { margin: 24px 0 8px; font-size: 14px; font-weight: 600; color: var(--primary); } /* titoli di sezione (es. "I tuoi dati") */
 dialog ul { padding-left: 20px; margin: 0 0 20px; }
 dialog li { margin-bottom: 8px; }
@@ -405,7 +426,11 @@ dialog > form:last-child, #onboard .nav { position: sticky; bottom: calc(-1 * va
 .range label:focus-within { color: var(--primary); box-shadow: inset 0 -3px var(--primary); }
 .range input, .range select { font: inherit; font-size: 16px; width: 100%; min-height: 24px; padding: 0; border: 0; outline: 0; background: none; color: var(--on-surface); }
 .range ::placeholder { color: var(--on-surface-variant); opacity: 1; }
-.range select { margin-left: -4px; } /* il testo delle tendine parte 4px più dentro */
+/* Tendine: la freccia è quella dei mesi passati, uguale in tutti i browser (Safari metterebbe la sua in una casella dentro il campo) */
+.range select { appearance: none; padding-right: 20px; text-overflow: ellipsis; }
+.range label:has(select) { position: relative; }
+.range label:has(select)::after { content: ""; position: absolute; right: 16px; bottom: 10px; width: 16px; height: 16px; background: currentColor; pointer-events: none;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23000' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 6l4 4 4-4'/%3E%3C/svg%3E"); }
 /* Tipo di suoni: solo coi suoni accesi */
 #sound[aria-pressed="false"] ~ #soundSetRow { display: none; }
 .range option { background: var(--surface-highest); }
@@ -414,9 +439,9 @@ dialog > form:last-child, #onboard .nav { position: sticky; bottom: calc(-1 * va
 @media (hover: none) { .keys { display: none; } }
 /* "Reset tutto" (impostazioni, I tuoi dati) cancella tutto: pulsante col bordo e il testo rosso */
 #resetAll { --bg: transparent; --fg: var(--error); border: 1px solid var(--outline-variant); }
-/* Finestra calendario: campi uno sotto l'altro */
-#icsDlg .range { flex-direction: column; align-items: stretch; }
-#icsDlg .range label { flex: none; }
+/* Finestra "Esporta un mese": campi uno sotto l'altro, poi "Condividi" e "Copia come testo" fianco a fianco */
+#icsDlg .range label { flex-basis: 100%; }
+#icsDlg .range button { flex: 1; white-space: nowrap; }
 #icsMsg { white-space: pre-line; user-select: text; -webkit-user-select: text; overflow-wrap: anywhere; } /* il testo copiato, riga per riga */
 #icsMsg:empty { display: none; }
 @media (max-width: 640px) { :where(.range, dialog form, .nav) button { --h: 48px; } .stepper { gap: 8px; } .stepper button { --h: 44px; } }
@@ -425,7 +450,6 @@ dialog > form:last-child, #onboard .nav { position: sticky; bottom: calc(-1 * va
    ONBOARDING (#onboard): procedura a passi, solo alla prima apertura
    ============================================================ */
 #onboard { max-width: 520px; }
-#onboard h2:focus { outline: none; } /* riceve il focus a ogni passo solo per i lettori di schermo */
 /* Pallini di avanzamento: quello del passo attuale è pieno e più lungo */
 .dots { display: flex; align-items: center; gap: 6px; margin-bottom: 18px; color: var(--on-surface-variant); font-size: 12px; }
 .dots i { width: 8px; height: 8px; border-radius: 4px; background: var(--outline-variant); transition: width var(--spring), background-color var(--fade); }
@@ -441,8 +465,9 @@ dialog > form:last-child, #onboard .nav { position: sticky; bottom: calc(-1 * va
 /* Mini settimane disegnate nelle schede (L M M G V) */
 .mini { grid-template-columns: repeat(5, 1fr); margin-top: 4px; }
 .mini .d { font-size: 11px; }
-@media (max-width: 420px) { .cards { grid-template-columns: 1fr; } .mini { max-width: 220px; } }
-/* Copia del mese corrente dentro la procedura (anteprima cliccabile) */
+/* Telefoni: titolo su una riga, lingua e festività fianco a fianco e schede più strette, così il mese dell'anteprima si vede senza scorrere */
+@media (max-width: 420px) { #onboard { h2 { font-size: 22px; } .range label { flex-basis: 130px; padding: 6px 12px; } .cards label { padding: 12px 10px; } } }
+/* Copia di un mese dentro la procedura (anteprima cliccabile) */
 #preview .month { margin-bottom: 16px; }
 /* Salta o Indietro a sinistra, Avanti/Inizia a destra */
 .nav { display: flex; justify-content: space-between; }
