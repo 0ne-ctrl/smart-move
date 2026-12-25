@@ -1,13 +1,14 @@
 // ============================================================
 // IMPOSTAZIONI (<dialog id="settingsDlg">, icona a ingranaggio): limiti, lingua e festività,
 // aspetto (tema, vibrazione e suoni) e "Reset tutto".
-// Ogni modifica vale e si salva subito.
+// Ogni modifica vale e si salva subito; l'avviso in basso, per limiti e paese, arriva alla chiusura.
 // ============================================================
+import { QUOTA, WEEK_MAX, COUNTRY } from './plan.js';
 import { store, prefs } from './store.js';
-import { setLang, showLang, L } from './lang.js';
+import { setLang, showLang, cap, L } from './lang.js';
 import { soundOn, soundSet, toggleSound, setSoundSet, play } from './audio.js';
 import { canBuzz, hapticsOn, toggleHaptics, buzzStep } from './haptics.js';
-import { render } from './calendar.js';
+import { render, renderChange, drawn } from './calendar.js';
 import { stepTexts } from './onboarding.js';
 import { ask } from './ask.js';
 
@@ -36,9 +37,23 @@ function flipTheme() {
   showThemeColor();
 }
 
+// ---------- Avviso alla chiusura ----------
+// Con la finestra aperta la pagina dietro non si può toccare: cosa è cambiato del piano si dice quando si chiude, tutto insieme, con un
+// solo "Annulla" per tutti i tocchi. before = com'era all'apertura (n = modifiche che si potevano già annullare)
+let before;
+function remember() { before = { quota: QUOTA, week: WEEK_MAX, country: COUNTRY, days: drawn(), n: store.undos.length }; }
+function sayChanges() {
+  const country = document.querySelector('#settingsDlg .country').selectedOptions[0].textContent;
+  const what = [COUNTRY !== before.country && L.countryIs(country), QUOTA !== before.quota && L.quotaIs(QUOTA), WEEK_MAX !== before.week && L.weekIs(WEEK_MAX)].filter(Boolean);
+  store.mergeUndos(before.n, what.length > 0);
+  if (what.length) renderChange(cap(what.join(', ')), undefined, before.days);
+  else render(); // tornati com'era: "Annulla" in alto può non servire più
+}
+
 export function initSettings() {
   const dlg = document.getElementById('settingsDlg');
-  document.getElementById('settings').addEventListener('click', () => dlg.showModal());
+  document.getElementById('settings').addEventListener('click', () => { remember(); dlg.showModal(); });
+  dlg.addEventListener('close', sayChanges);
 
   // iPhone e iPad (che si presenta come un Mac, ma col touch): solo lì servono le istruzioni su Safari (.ios-only in style.css)
   root.classList.toggle('ios', /iPhone|iPad/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1));

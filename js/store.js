@@ -3,7 +3,7 @@
 // Niente pagina (DOM): lo usano i moduli dell'interfaccia e lo controlla anche test.js.
 // ============================================================
 import { dayOf, isKey, mKey, pad } from './dates.js';
-import { QUOTA, WEEK_MAX, setLimits, COUNTRY, setCountry, planMonth, smartWi, withWeekly, freeze, freezeDays, isWhole } from './plan.js';
+import { QUOTA, WEEK_MAX, setLimits, COUNTRY, setCountry, planMonth, smartWi, withWeekly, freeze, freezeDays, isWhole, workdays } from './plan.js';
 import { COUNTRIES } from './holidays.js';
 
 // ============================================================
@@ -20,7 +20,15 @@ export const prefs = {
   get(name) { try { return localStorage.getItem(keyOf(name)); } catch { return null; } },
   set(name, value) { try { localStorage.setItem(keyOf(name), value); return true; } catch { return false; } },
   del(...names) { try { names.forEach(n => localStorage.removeItem(keyOf(n))); } catch {} },
+  // Chiede al browser di non cancellare i dati quando gli manca lo spazio, una volta per visita: Chrome e Safari decidono da soli,
+  // Firefox chiede il permesso. Non durante l'onboarding: lì il piano è ancora una prova
+  keep() {
+    if (keepAsked || !prefs.get('tutorial')) return;
+    keepAsked = true;
+    navigator.storage?.persist?.().catch(() => {});
+  },
 };
+let keepAsked = false;
 
 // ============================================================
 // CONTROLLO DEI DATI LETTI (dal browser o da un file importato, che potrebbero essere sporchi)
@@ -28,7 +36,7 @@ export const prefs = {
 // Legge un testo JSON; null se è rovinato
 export const parse = text => { try { return JSON.parse(text); } catch { return null; } };
 // È un oggetto { … }? (non un elenco, né null)
-export const isObject = o => !!o && typeof o === 'object' && !Array.isArray(o);
+const isObject = o => !!o && typeof o === 'object' && !Array.isArray(o);
 // Il testo è la chiave di un mese, "AAAA-MM"?
 const isMonth = k => /^\d{4}-\d\d$/.test(k);
 // Tiene solo le voci [chiave, valore] che superano il controllo ok; se o non è un oggetto, non ne resta nessuna
@@ -40,14 +48,14 @@ const cleanOv = o => only(o, (k, v) => isKey(k) && ['smart', 'office', 'ferie', 
 // Elenco di giorni della settimana validi per le regole fisse (1 = lunedì … 5 = venerdì), senza doppioni
 const weekdays = a => Array.isArray(a) ? [...new Set(a.filter(n => [1, 2, 3, 4, 5].includes(n)))] : [];
 // Mesi finiti e giorni congelati: solo chiavi "20AA-MM" con numeri validi (monthDays = giorni del mese)
-// (vedi freeze e freezeDays in plan.js: q e w ci sono solo nei mesi finiti; t, f e o solo se il mese è stato modificato mentre era in corso)
+// (vedi freeze e freezeDays in plan.js: q c'è solo nei mesi finiti; t, f e o solo se il mese è stato modificato mentre era in corso)
 const monthDays = a => Array.isArray(a) ? a.filter(n => Number.isInteger(n) && n >= 1 && n <= 31) : [];
 function cleanFz(o) {
   const out = only(o, (k, v) => /^20\d\d-(0[1-9]|1[0-2])$/.test(k) && isObject(v) && Array.isArray(v.s));
   for (const [k, v] of Object.entries(out)) {
     const t = clampInt(v.t, 0, 31, 0);
-    out[k] = { ...(t && { t, f: monthDays(v.f), o: monthDays(v.o) }), ...((isWhole(v) || !t) && { q: clampInt(v.q, 0, 23, QUOTA), w: clampInt(v.w, 1, 5, WEEK_MAX) }),
-      s: monthDays(v.s), h: monthDays(v.h) };
+    out[k] = { ...(t && { t, f: monthDays(v.f), o: monthDays(v.o) }), ...((isWhole(v) || !t) && { q: clampInt(v.q, 0, 23, QUOTA) }),
+      w: clampInt(v.w, 1, 5, WEEK_MAX), s: monthDays(v.s), h: monthDays(v.h) };
   }
   return out;
 }
@@ -62,6 +70,13 @@ function rules(v, skip = {}) {
   else for (const [k, a] of Object.entries(only(v, isMonth))) add(k, a);
   return { out, old: Array.isArray(v) };
 }
+// Cosa c'è in un file esportato da Smart Move (vedi Store.data): quanti giorni di ferie e quanti fissati a mano, smart o ufficio.
+// null se è un altro file .json, che al posto dei dati lascerebbe il vuoto. ov c'è in tutte le versioni del formato
+export function contents(saved) {
+  if (!isObject(saved?.ov)) return null;
+  const states = Object.values(cleanOv(saved.ov)), ferie = states.filter(s => s === 'ferie').length;
+  return { ferie, fixed: states.filter(s => s !== 'auto').length - ferie };
+}
 
 // ============================================================
 // IL PIANO DELL'UTENTE
@@ -75,7 +90,8 @@ function rules(v, skip = {}) {
 //         Valgono solo nel mese in cui li scegli; nello stesso mese un giorno sta in una sola delle due regole.
 //   fz    mesi finiti, congelati com'erano: { "AAAA-MM": { q, w, s, h } } (vedi freeze in plan.js). Cambiare schema, limiti o paese
 //         non li tocca più; restano modificabili i singoli giorni.
-//         Per il mese in corso: { t, s, h, f, o }, i giorni già passati (fino al t) com'erano (vedi freezeDays in plan.js e hold più sotto).
+//         Per il mese in corso: { t, w, s, h, f, o }, i giorni già passati (fino al t) com'erano (vedi freezeDays in plan.js e hold più sotto).
+//   since il primo giorno di uso, "AAAA-MM-GG": prima non c'è un passato da mostrare (vedi begin). Manca a chi ha cominciato prima del 25/12/2026
 // I limiti (QUOTA, WEEK_MAX) e il paese (COUNTRY) vivono in plan.js, che li usa nei calcoli; qui si salvano insieme al resto.
 //
 // Ogni modifica passa da un metodo che finisce con save(): così si salva e si può annullare da sola.
@@ -83,7 +99,7 @@ export class Store {
   constructor(storage = prefs) {
     this.storage = storage;     // dove salvare: prefs nella pagina, un oggetto finto nei test
     this.onSaveFail = () => {}; // chiamata (una volta sola) se il browser non salva: la pagina avvisa l'utente
-    this.ov = {}; this.mode = 'alterni'; this.mq = {}; this.wd = {}; this.ws = {}; this.fz = {};
+    this.ov = {}; this.mode = 'alterni'; this.mq = {}; this.wd = {}; this.ws = {}; this.fz = {}; this.since = undefined;
     // Undo: ogni save() che cambia qualcosa mette lo stato di prima (come testo JSON) in questa pila, al massimo 50.
     // last = testo dell'ultimo salvataggio. La pila sta solo in memoria: ricaricando la pagina riparte vuota.
     this.undos = []; this.last = undefined; this.saveWarned = false;
@@ -110,6 +126,7 @@ export class Store {
     setLimits(clampInt(saved.quota, 1, 23, QUOTA), clampInt(saved.weekMax, 1, 5, WEEK_MAX));
     setCountry(saved.country === 'none' || Object.hasOwn(COUNTRIES, saved.country) ? saved.country : 'IT');
     this.fz = cleanFz(saved.fz);
+    this.since = isKey(saved.since) ? String(saved.since) : undefined;
     this.held = null;
     this.last = JSON.stringify(this.data()); // stato di partenza per l'undo
     if (migrated) this.write(this.last);
@@ -136,15 +153,15 @@ export class Store {
   // Tutto lo stato da salvare: lo stesso oggetto va nel browser e nel file di Esporta.
   // L'ordine delle chiavi conta: l'undo confronta i testi JSON.
   data() {
-    const { ov, mode, mq, wd, ws, fz } = this;
-    return { ov, mode, quota: QUOTA, weekMax: WEEK_MAX, mq, wd, ws, country: COUNTRY, fz };
+    const { ov, mode, mq, wd, ws, fz, since } = this;
+    return { ov, mode, quota: QUOTA, weekMax: WEEK_MAX, mq, wd, ws, country: COUNTRY, fz, since };
   }
   // Scrive il testo nel browser; false se non ci riesce
   write(text) { const ok = this.storage.set('', text); if (ok) this.raw = text; return ok; }
   save() {
     let now = JSON.stringify(this.data());
     if (now !== this.last) {
-      this.undos.push({ text: this.last, day: this.held?.day }); if (this.undos.length > 50) this.undos.shift();
+      this.pushUndo({ text: this.last, day: this.held?.day });
       if (this.held) { this.fz[this.held.k] = this.held.fz; now = JSON.stringify(this.data()); }
       this.last = now;
     }
@@ -153,18 +170,34 @@ export class Store {
   }
   // Salva ciò che non è una modifica dell'utente: niente undo
   saveQuietly() { this.last = JSON.stringify(this.data()); this.write(this.last); }
+  // Importa: i dati di un file al posto di quelli attuali. Si annulla come una modifica (file = era un'importazione, vedi undo)
+  replace(saved) {
+    this.pushUndo({ text: this.last, file: true });
+    this.load(saved);
+    this.save();
+  }
   get canUndo() { return this.undos.length > 0; }
+  pushUndo(entry) {
+    this.undos.push(entry); if (this.undos.length > 50) this.undos.shift();
+    this.storage.keep?.(); // da qui in poi c'è qualcosa da perdere
+  }
+  // Le modifiche dopo le prime n della pila diventano una sola, da annullare in un colpo, o nessuna (keep falso: si è tornati
+  // com'era). Serve alle impostazioni, dove un limite si cambia con più tocchi
+  mergeUndos(n, keep) { this.undos.splice(keep ? n + 1 : n); }
   // Rimette lo stato prima dell'ultima modifica. Lo snapshot viene da data(), quindi non serve ricontrollarlo;
   // save() trova lo stesso testo di last e non impila niente. I mesi congelati nel frattempo (app aperta a cavallo di un mese) restano.
   undo() {
     if (!this.canUndo) return false;
-    const { text, day } = this.undos.pop(), d = JSON.parse(text), { held } = this;
+    const { text, day, file } = this.undos.pop(), d = JSON.parse(text), { held } = this;
     ({ ov: this.ov, mode: this.mode, mq: this.mq, wd: this.wd, ws: this.ws } = d);
     setLimits(d.quota, d.weekMax); setCountry(d.country);
-    this.fz = { ...this.fz, ...d.fz };
-    // Giorni passati del mese in corso: nello stesso giorno tornano com'erano; se intanto è cambiato giorno, resta ciò che è già passato
-    if (held && day !== held.day) this.fz[held.k] = held.fz;
-    else if (held && !d.fz[held.k]) delete this.fz[held.k];
+    if (file) ({ fz: this.fz, since: this.since } = d); // il passato del file non è il tuo: torna tutto quello di prima
+    else {
+      this.fz = { ...this.fz, ...d.fz };
+      // Giorni passati del mese in corso: nello stesso giorno tornano com'erano; se intanto è cambiato giorno, resta ciò che è già passato
+      if (held && day !== held.day) this.fz[held.k] = held.fz;
+      else if (held && !d.fz[held.k]) delete this.fz[held.k];
+    }
     this.last = JSON.stringify(this.data()); this.save();
     return true;
   }
@@ -200,14 +233,32 @@ export class Store {
   hold({ k, days }, day) {
     this.held = { k, day, fz: freezeDays(days, +day.slice(8), this.ov, this.fz[k]) };
   }
-  // Congela i mesi finiti prima del mese cur ("AAAA-MM") che non lo sono ancora: dal primo dopo l'ultimo congelato,
-  // o da gennaio la prima volta. Non è una modifica dell'utente, quindi si salva ma non si annulla.
+  // Prima visita, finché l'onboarding non è finito: il piano comincia oggi (day). Dei giorni già passati non si sa niente: restano
+  // senza smart proposti, invece di inventarne mai fatti. Va rifatta a ogni disegno, perché giorno e paese possono ancora cambiare.
+  // Chi ha già segnato giorni passati ha cominciato prima: tiene il giorno di allora, o nessuno (dati più vecchi dell'onboarding)
+  begin(day) {
+    if (!Object.keys(this.ov).some(k => k < day)) this.since = day;
+    if (!this.since) return;
+    this.fz = {}; this.unfreeze(this.since.slice(0, 7));
+    this.last = JSON.stringify(this.data()); // non è una modifica da annullare; si salva alla fine dell'onboarding
+  }
+  // Butta la fotografia del mese k. In quello in cui hai cominciato restano fermi, e vuoti, i giorni prima di since
+  unfreeze(k) {
+    delete this.fz[k];
+    if (!this.since?.startsWith(k) || this.since.endsWith('-01')) return;
+    const [y, m, d] = this.since.split('-').map(Number);
+    this.fz[k] = freezeDays(planMonth(y, m - 1, {}, [], 0), d - 1, {});
+  }
+  // Congela i mesi finiti prima del mese cur ("AAAA-MM") che non lo sono ancora: dal primo dopo l'ultimo congelato; la prima volta da
+  // quello in cui hai cominciato, o da gennaio se non si sa. Non è una modifica dell'utente, quindi si salva ma non si annulla.
   freezePast(cur) {
-    // Un mese non ancora finito non può essere congelato (orologio sbagliato, file importato): di quello in corso restano solo i giorni passati
+    // Un mese non ancora finito non può essere congelato (orologio sbagliato, file importato): di quello in corso restano solo i giorni passati.
+    // Per lo stesso motivo non si può aver cominciato in un mese futuro
+    if (this.since?.slice(0, 7) > cur) this.since = undefined;
     const early = Object.keys(this.fz).filter(k => k > cur || (k === cur && isWhole(this.fz[k])));
     early.forEach(k => delete this.fz[k]);
     const back = k => { const [y, m] = k.split('-').map(Number); return m === 1 ? mKey(y - 1, 11) : mKey(y, m - 2); };
-    const end = back(cur), done = Object.keys(this.fz).filter(k => isWhole(this.fz[k])).sort().at(-1) ?? '';
+    const end = back(cur), done = [this.since ? back(this.since.slice(0, 7)) : '', ...Object.keys(this.fz).filter(k => isWhole(this.fz[k]))].sort().at(-1);
     if (done < end) for (let y = +(done || end).slice(0, 4); y <= +end.slice(0, 4); y++)
       for (const x of this.months(y)) if (x.k > done && x.k <= end) this.fz[x.k] = freeze(x.days, x.q, this.fz[x.k]);
     if (done < end || early.length) this.saveQuietly();
@@ -223,8 +274,17 @@ export class Store {
   }
 
   // ---------- Letture ----------
-  // Smart da fare nel mese: la quota ridotta, se c'è, sempre tra 0 e QUOTA
-  qOf(y, m) { return clampInt(this.mq[mKey(y, m)], 0, QUOTA, QUOTA); }
+  // Smart da fare nel mese: la quota scelta con −/+, se c'è, sempre tra 0 e QUOTA; altrimenti quella di base
+  qOf(y, m) { return clampInt(this.mq[mKey(y, m)], 0, QUOTA, this.share(y, m)); }
+  // Quota di base di un mese: QUOTA. Nel mese in cui hai cominciato (since) solo la parte che spetta ai giorni lavorativi da allora
+  // in poi (10 al mese, cominciando a metà: 5), più gli smart che segni a mano nei giorni prima. Nei mesi prima niente.
+  share(y, m) {
+    const k = mKey(y, m), first = this.since?.slice(0, 7) ?? '';
+    if (k !== first) return k > first ? QUOTA : 0;
+    const work = workdays(`${k}-01`, `${k}-31`), left = work.filter(d => d >= this.since);
+    const done = Object.keys(this.ov).filter(d => d.startsWith(k) && d < this.since && this.ov[d] === 'smart');
+    return Math.min(QUOTA, Math.round(QUOTA * left.length / work.length) + done.length);
+  }
   // La regola fissa ("smart" o "office") vale per il giorno della settimana di key, nel suo mese?
   // toDec = in tutti i mesi da quello di key a dicembre?
   weeklyOn(key, kind, toDec = false) {
@@ -283,11 +343,11 @@ export class Store {
     }
     this.save();
   }
-  // − / + sul mese: quanti smart fare in quel mese, tra 0 e la quota normale. Tornati alla quota normale la voce si cancella.
+  // − / + sul mese: quanti smart fare in quel mese, tra 0 e la quota normale. Tornati alla quota di base la voce si cancella.
   // Restituisce true se è arrivato in fondo, per la doppia vibrazione (js/haptics.js).
   stepMonthQuota(y, m, delta) {
     const k = mKey(y, m), q = clampInt(this.qOf(y, m) + delta, 0, QUOTA, QUOTA);
-    if (q === QUOTA) delete this.mq[k]; else this.mq[k] = q;
+    if (q === this.share(y, m)) delete this.mq[k]; else this.mq[k] = q;
     this.save();
     return q === 0 || q === QUOTA;
   }
@@ -297,7 +357,7 @@ export class Store {
     const k = mKey(y, m);
     this.resettable(k).forEach(d => delete this.ov[d]);
     delete this.mq[k]; delete this.ws[k]; delete this.wd[k];
-    if (this.isFrozen(k)) { delete this.fz[k]; this.fz[k] = freeze(this.months(y)[m].days, this.qOf(y, m)); }
+    if (this.isFrozen(k)) { this.unfreeze(k); this.fz[k] = freeze(this.months(y)[m].days, this.qOf(y, m), this.fz[k]); }
     this.save();
   }
   // − / + dei limiti (impostazioni e onboarding): what = 'quota' (smart al mese) o 'week' (massimo a settimana).

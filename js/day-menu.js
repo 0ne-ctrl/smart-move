@@ -1,15 +1,15 @@
 // ============================================================
-// CLICK E TASTIERA SUI MESI: menu del giorno (su telefono un pannello dal basso), −/+ e "Reset" del mese, frecce tra i giorni.
+// CLICK E TASTIERA SUI MESI: menu del giorno (su telefono un pannello dal basso), −/+ e "Reset" del mese, tastiera sui giorni.
 // Funziona sia sulla griglia (#grid) sia sull'anteprima dell'onboarding (#preview), che è una copia del mese.
 // ============================================================
-import { dayOf, keyAt } from './dates.js';
+import { dayOf, keyAt, addMonths } from './dates.js';
 import { store } from './store.js';
 import { L, MONTHS, DAYS, cap } from './lang.js';
 import { play } from './audio.js';
 import { buzz, buzzStep } from './haptics.js';
-import { view, render, scrollMode } from './calendar.js';
+import { view, render, renderChange, scrollMode } from './calendar.js';
 import { openFerie } from './ferie.js';
-import { snack, snackChange, hideSnack } from './snackbar.js';
+import { snack, hideSnack } from './snackbar.js';
 
 const menu = document.getElementById('menu');
 let menuKey; // giorno a cui si riferisce il menu aperto
@@ -18,7 +18,7 @@ const phone = matchMedia('(max-width: 640px)'); // stessa misura di style.css: q
 const dayName = key => L.day(DAYS[dayOf(key)], +key.slice(8), monthName(key));
 const monthName = key => MONTHS[+key.slice(5, 7) - 1];
 
-// Chiuso il menu, il focus torna sul suo giorno (render() ricorda il focus solo dei pulsanti dei mesi, non del menu).
+// Chiuso il menu, il focus torna sul suo giorno, prima di ridisegnare: render() e l'avviso in basso lo ritrovano lì.
 // querySelector prende il primo nella pagina: con l'onboarding aperto è quello dell'anteprima
 // (#onboard sta prima di #grid), così il focus resta dentro la finestra.
 const focusDay = () => document.querySelector(`[data-key="${menuKey}"]`)?.focus();
@@ -40,24 +40,25 @@ function onDayClick(e) {
     const [k, delta] = t.dataset.step.split(':'), d = +delta; // "2026-10:-1"
     buzzStep(store.stepMonthQuota(...ym(k), d));
     play(d > 0 ? 'pop7' : 'pop2', 0.4);
-    snackChange(L.quotaOf(monthName(k), store.qOf(...ym(k))), render());
+    renderChange(L.quotaOf(monthName(k), store.qOf(...ym(k))));
   } else if (t.dataset.reset) {
     store.resetMonth(...ym(t.dataset.reset));
     play('whoosh', 0.3);
-    snackChange(L.resetDone(monthName(t.dataset.reset)), render());
+    renderChange(L.resetDone(monthName(t.dataset.reset)));
   }
 }
 
-// ---------- Frecce sui giorni ----------
-// ←/→ un giorno, ↑/↓ una settimana, anche passando al mese vicino.
+// ---------- Tastiera sui giorni ----------
+// ←/→ un giorno, ↑/↓ una settimana, anche passando al mese vicino; Pag su/Pag giù lo stesso giorno di un altro mese.
 // I festivi non si modificano (niente data-key): si saltano. Si cerca dentro il contenitore (griglia o anteprima dell'onboarding).
 function onDayKey(e) {
-  const step = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7 }[e.key];
-  if (!step || !e.target.dataset.key) return;
+  const key = e.target.dataset.key, step = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7 }[e.key];
+  const month = { PageUp: -1, PageDown: 1 }[e.key];
+  if (!key || !(step || month)) return;
   e.preventDefault();
-  const d = new Date(e.target.dataset.key);
-  for (let i = 0; i < 10; i++) { // 10 passi: più festivi di fila non ce ne sono; fuori dai mesi mostrati ci si ferma
-    d.setUTCDate(d.getUTCDate() + step);
+  const d = new Date(month ? addMonths(key, month) : key), go = () => d.setUTCDate(d.getUTCDate() + (step ?? 1));
+  if (step) go();
+  for (let i = 0; i < 10; i++, go()) { // 10 passi: più festivi di fila non ce ne sono; fuori dai mesi mostrati ci si ferma
     const b = e.currentTarget.querySelector(`[data-key="${keyAt(d)}"]`);
     if (!b) continue;
     b.closest('.days').querySelector('[tabindex="0"]').tabIndex = -1;
@@ -130,19 +131,17 @@ function onMenuClick(e) {
   if (wb) {
     const kind = wb.dataset.weekly, toDec = 'dec' in wb.dataset, what = L.weekly(kind === 'smart', DAYS[dayOf(menuKey)], monthName(menuKey), toDec);
     store.toggleWeekly(menuKey, kind, toDec);
-    hideMenu(); play('switch');
-    snackChange(store.weeklyOn(menuKey, kind, toDec) ? cap(what) : L.removed(what), render());
-    return focusDay();
+    hideMenu(); focusDay(); play('switch');
+    return renderChange(store.weeklyOn(menuKey, kind, toDec) ? cap(what) : L.removed(what));
   }
   const s = e.target.closest('[data-set]')?.dataset.set;
   if (!s) return;
   store.setDay(menuKey, s);
   buzz('tap');
-  hideMenu();
-  snackChange(L.set(dayName(menuKey), menu.querySelector(`[data-set="${s}"]`).textContent), render(menuKey)); // render() suona anche i pop degli smart spostati
+  hideMenu(); focusDay();
+  renderChange(L.set(dayName(menuKey), menu.querySelector(`[data-set="${s}"]`).textContent), menuKey); // suona anche i pop degli smart spostati
   // Suono della scelta: timbro per smart/ufficio, evidenziatore per le ferie
   play({ smart: 'pop5', office: 'pop0', ferie: 'ferie', auto: 'pop3' }[s], s === 'ferie' ? 0.45 : 0.4);
-  focusDay();
 }
 
 // Collega i gestori: menu, griglia e anteprima

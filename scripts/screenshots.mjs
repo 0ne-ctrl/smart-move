@@ -16,6 +16,8 @@ const capture = async (format, clip, beyond = true) => Buffer.from((await cdp('P
   { format, ...(format === 'webp' ? { quality: 90 } : {}), ...(clip ? { clip, captureBeyondViewport: beyond } : {}) })).data, 'base64');
 
 try {
+  // Su Linux Chromium non sa condividere: gli si fa credere di sì, così nella finestra dell'export c'è anche "Condividi", come sui telefoni
+  await cdp('Page.addScriptToEvaluateOnNewDocument', { source: 'navigator.share = async () => {}' });
   // DATI DI ESEMPIO: ferie a fine ottobre e dicembre, un ufficio e uno smart fissati a novembre
   // (in inglese festività US e il venerdì dopo Thanksgiving in ferie); l'onboarding parte senza dati
   const OV = { '2026-10-29': 'ferie', '2026-10-30': 'ferie', '2026-11-12': 'office', '2026-11-20': 'smart',

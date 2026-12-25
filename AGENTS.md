@@ -15,7 +15,7 @@ The choices below were made by the owner: don't reverse one without asking.
 - The working week is Mon–Fri. Saturdays and Sundays are only marked by hand, never proposed: a smart day there counts towards the month's quota and the Mon–Sun week.
 - **Smart days per month** (`QUOTA`, default 10): time off and holidays don't reduce it. A single month can have fewer (0 to `QUOTA`, with −/+ opened from the month's counter).
 - **Weekly maximum** (`WEEK_MAX`, default 3): also applies to weeks that span two months.
-- A month turns red (`over`) when its smart days exceed its own quota, including one reduced with −, or when a week exceeds the maximum. A line under the header says why.
+- A month turns red (`over`) when its smart days exceed its own quota, including one reduced with −, or when a week exceeds the maximum. Its counter turns amber when some smart days don't fit. A line under the header says why, in both cases.
 - **Patterns** (`mode`):
   - `alterni` (default): Mon-Wed-Fri weeks alternate with Tue-Thu weeks. Avoids two smart days on consecutive working days (Fri→Mon counts) and, as far as the limits allow, two office days in a row. With a low quota, office days are spread over the month and the parity may flip mid-month. Users can't choose which week is Mon-Wed-Fri: that option was removed on purpose (`flip` in old data: see `Store.dropFlip`).
   - `weekend`: Mondays and Fridays first, then days next to holidays, time off and other smart days; on a tie, the week with fewer smart days.
@@ -24,8 +24,10 @@ The choices below were made by the owner: don't reverse one without asking.
   - Within a month, the two rules exclude each other on the same weekday. Fixed smart days count towards the limits.
   - A day set by hand beats the rule. "Automatico" on such a day stores `"auto"` in `ov`, as an exception.
 - **Today and past days never move by themselves**: any change replans from tomorrow, and past smart days still count towards the quota. They can always be corrected by hand. The snapshot of past days is saved (in `fz`) only together with the first change: see `hold` in `store.js`.
+- **Weeks already past keep the weekly maximum of then** (`w` in `fz`): lowering it doesn't turn them red.
 - **Finished months are frozen**: pattern, limits and country no longer affect them. Single days can be corrected, but there is no −/+. Freezing is not a user edit, so it stays out of undo. It starts only once onboarding is done.
 - **Month "Reset"** removes hand-set days, reduced quota and fixed weekdays. It shows only in months the user touched (`store.touched()`); when hidden it keeps its space, so −/+ don't shift. A frozen month is replanned with today's rules; in the current month, today and past days stay.
+- **First day of use** (`since`, set by `Store.begin` until onboarding is done): nothing is known about the days before it, so they stay blank instead of showing smart days never made. That month gets only its share of the quota (`Store.share`), and a line says so. Users who started before 25/12/2026 have no `since`, and nothing changes for them.
 - **National holidays** of the chosen country are excluded automatically (rules in `js/holidays.js`, or `none`). For the US, only the six days nearly all private companies give. Users mark patron saint days and regional holidays as time off.
 - On the first visit everyone gets Italian and Italy, whatever the browser. Existing users stay in the language they were seeing (`startLang`).
 
@@ -34,7 +36,7 @@ Static site, ES modules, no dependencies and no build. Serve it over http (`pyth
 - `index.html` holds the markup and the Italian text; `style.css` all the styles.
 - **Pure modules, no DOM**: `dates.js` (the only place that builds dates; keys are "YYYY-MM-DD" and "YYYY-MM"), `plan.js` (the algorithm), `holidays.js`, `ics.js`, `sounds.js`. The trailers import `plan.js` too.
 - `store.js`: the user's data (`Store`, instance `store`) and `prefs`. Only this file touches `localStorage`, except the small theme script in the `<head>`, which runs before the first paint.
-- `calendar.js`: `render()` redraws everything on every change.
+- `calendar.js`: `render()` redraws everything on every change; after a change to the plan, `renderChange()` also says what moved.
 - Dependencies go one way only: pure modules → `store` → `lang`/`audio`/`haptics` → `today`/`snackbar`/`ask` → `calendar` → `ferie`/`files` → `day-menu`/`onboarding` → `settings` → `app`.
 - Importing a module has no side effects beyond looking up DOM elements. Only `app.js` and `test.js` run code.
 
@@ -52,11 +54,13 @@ Static site, ES modules, no dependencies and no build. Serve it over http (`pyth
 - **The title's weight** (500: heavier letters overpower the dotted S): `h1` in `style.css`, `scripts/og.html`, and `Title` in `video/src/ui.tsx`.
 
 ## Saved data
-`localStorage` key `smartmove.v1` → `{ ov, mode, quota, weekMax, mq, wd, ws, country, fz }`; each field is explained above `class Store`. Data without `country` predates the international version → `IT`.
+`localStorage` key `smartmove.v1` → `{ ov, mode, quota, weekMax, mq, wd, ws, country, fz, since }`; each field is explained above `class Store`. Data without `country` predates the international version → `IT`.
 
 Preferences sit next to it (`smartmove.v1.lang|theme|haptics|sound|soundset|tutorial|ics`): they are not undoable, and "Reset tutto" clears only the data, `tutorial` and `ics`.
 
 Another tab can write the same data: `store.sync()` rereads it (see `refresh()` in `app.js`).
+
+"Importa" checks the file before asking (`contents()`), says what is in it, and can be undone like any other change (`Store.replace`). On the first change of a visit the page asks the browser not to evict the data (`prefs.keep`).
 
 ## Look and behaviour
 - **Material 3 Expressive**, following Google's guidelines. Take sizes, shapes, shadows and springs from the `@material/web` tokens (`labs/gb` folder of the npm package), never by eye.
@@ -67,8 +71,8 @@ Another tab can write the same data: `store.sync()` rereads it (see `refresh()` 
 - The legend appears only in the guide and in onboarding step 3. The "?" guide stays short: only what the page itself doesn't make clear.
 - Phones: touch targets at least 40–44px high, the title on one line from 360px, fields at 16px (below that Safari zooms the page).
 - Day menu: up to 640px wide it is a bottom sheet with no scrim, so the calendar stays usable; on wider screens it sits next to the day. Same HTML.
-- Months shown: 12 from the current one, 12 more with "Mostra altri mesi"; past ones with "Mostra mesi passati", then one year back at a time. "Oggi" appears when the current month is off screen.
-- After every plan change, a snackbar says what changed and offers "Annulla" (`snackChange`). Not inside dialogs, where the page behind is inert.
+- Months shown: 12 from the current one, 12 more with "Mostra altri mesi"; past ones with "Mostra mesi passati", then one year back at a time. They open above the current month: the page scrolls just enough to show the last one, and the others are further up. The button is there only if there is a real past to show (`since`). "Oggi" appears once the current month has scrolled away.
+- After every plan change, a snackbar says what changed, how many smart days moved and in which months, and offers "Annulla" (`renderChange`). While it is visible, a ring marks the days that got a smart day and a dashed shadow the ones that lost it. Not inside dialogs, where the page behind is inert: for the settings it comes when they close, with one "Annulla" for all the taps.
 - Sounds are off by default.
 - Vibration (`js/haptics.js`): only when a day is marked from the menu, on each −/+ step (double at the limit) and on "Annulla"; never on every tap or while scrolling. On by default and separate from sounds. Its switch shows only where it works (Android, not iPhone).
 - Wording must suit touch and mouse: "scegli" or "premi", never "clicca". Keyboard hints get the class `keys`, iPhone hints `ios-only`.
@@ -76,6 +80,7 @@ Another tab can write the same data: `store.sync()` rereads it (see `refresh()` 
 ## Pitfalls
 - **Onboarding** has four steps; time off was left out on purpose (it's marked from the day menu). It is done only with "Inizia" or "Salta". Esc and Android's back gesture (`cancel` event) go back one step. Chrome lets a page block closing only once between two taps: a second gesture in a row closes it, and it comes back on the next visit.
 - `#onboard` comes before `#grid` in the DOM: that keeps focus inside the dialog after the day menu closes.
+- The onboarding preview shows the first month with a full quota: in one already started, the effect of −/+ wouldn't show.
 - While onboarding is open, the day menu must be moved inside `#onboard`, otherwise it is inert.
 - **Android gesture bar** (installed app): takes `theme_color` from the manifest, the same in both themes. An installed app must be reinstalled to show a new colour.
 - **iPhone**: the Home Screen app has its own `localStorage`, separate from Safari's. Safari deletes data after 7 days without visits; the app doesn't.

@@ -1,7 +1,7 @@
 // Prova dell'app in Chromium headless (scripts/chromium.mjs): i flussi che selfTest() non copre perché stanno in js/app.js
-// e hanno bisogno della pagina: onboarding con anteprima, menu del giorno, annulla (pulsante e Ctrl+Z), giorno fisso con
-// eccezione, export .ics e .json, lingua e paese, frecce della tastiera, anno e mesi passati, aspetto dei comandi, Reset tutto, un file importato ostile
-// (chiavi e valori non validi), service worker. Fallisce anche se la pagina scrive errori o "Assertion failed" in console
+// e hanno bisogno della pagina: onboarding con anteprima, prima visita, menu del giorno, avviso coi giorni spostati, annulla (pulsante e
+// Ctrl+Z), giorno fisso con eccezione, export .ics e .json, testo da condividere, impostazioni, lingua e paese, tastiera, anno e mesi passati,
+// aspetto dei comandi, Reset tutto, un file importato ostile (chiavi e valori non validi), service worker. Fallisce anche se la pagina scrive errori o "Assertion failed" in console
 // o apre un alert.
 // Uso, dalla cartella del progetto: node scripts/smoke.mjs → una riga PASS/FAIL per controllo; esce con codice 1 se qualcosa fallisce.
 // Data finta sabato 10/10/2026 (scripts/chromium.mjs), lingua italiana e festività italiane.
@@ -22,17 +22,19 @@ onEvent(m => {
 const downloaded = async name => { const f = `${profile}/${name}`; for (let i = 0; i < 20 && !existsSync(f); i++) await sleep(250); return readFileSync(f, 'utf8'); };
 const text = sel => js(`document.querySelector(${JSON.stringify(sel)}).textContent`);
 const state = key => js(`document.querySelector('#grid [data-key="${key}"]')?.dataset.state`);
+// Testo dell'avviso in basso, vuoto se non si vede
+const notice = () => js(`document.querySelector('#snack:popover-open span')?.textContent ?? ''`);
 // Apre il menu di un giorno della griglia e sceglie una voce (data-set o data-weekly)
 const pick = async (key, sel) => { await click(`#grid [data-key="${key}"]`, 250); await click(`#menu ${sel}`, 700); };
 // Tendine delle impostazioni (lingua e paese)
 const select = (cls, v) => js(`{ const s = document.querySelector('#settingsDlg select.${cls}'); s.value = '${v}'; s.dispatchEvent(new Event('change')) }`);
-const arrow = (key, k) => js(`{ const b = document.querySelector('#grid [data-key="${key}"]'); b.focus(); b.dispatchEvent(new KeyboardEvent('keydown', { key: '${k}', bubbles: true })) }`);
+const press = (key, k) => js(`{ const b = document.querySelector('#grid [data-key="${key}"]'); b.focus(); b.dispatchEvent(new KeyboardEvent('keydown', { key: '${k}', bubbles: true })) }`);
 
 try {
   await cdp('Runtime.enable'); await cdp('Log.enable');
   await cdp('Browser.setDownloadBehavior', { behavior: 'allow', downloadPath: profile });
-  // alert = errore: i messaggi dell'app sono nella sua finestra (js/ask.js)
-  await cdp('Page.addScriptToEvaluateOnNewDocument', { source: `window.alert = m => console.error('alert: ' + m)` });
+  // alert = errore: i messaggi dell'app sono nella sua finestra (js/ask.js). Condivisione finta: Chromium su Linux non ce l'ha
+  await cdp('Page.addScriptToEvaluateOnNewDocument', { source: `window.alert = m => console.error('alert: ' + m); navigator.share = async d => { window.shared = d; }` });
   // LINGUA E PAESE DI PARTENZA, con un browser in inglese: italiano e Italia alla prima visita; chi usava già la pagina
   // senza aver scelto la lingua resta in inglese
   await cdp('Emulation.setUserAgentOverride', { userAgent: await js('navigator.userAgent'), acceptLanguage: 'en-GB' });
@@ -46,11 +48,12 @@ try {
 
   // ONBOARDING: si apre da solo, l'anteprima è cliccabile e il menu si apre dentro la finestra
   check('onboarding aperto alla prima visita', await js(`document.getElementById('onboard').open`));
-  check('anteprima con il mese corrente', await js(`document.querySelector('#preview .month h2')?.textContent`) === 'Ottobre');
-  await click('#preview [data-key="2026-10-14"]', 250);
+  check('anteprima col primo mese intero', await js(`document.querySelector('#preview .month h2')?.textContent`) === 'Novembre');
+  await click('#preview [data-key="2026-11-11"]', 250);
   check("menu aperto dentro l'onboarding", await js(`document.getElementById('menu').matches(':popover-open') && document.getElementById('onboard').contains(document.getElementById('menu'))`));
   await click('#menu [data-set="ferie"]', 700);
-  check("ferie dall'anteprima", await js(`document.querySelector('#preview [data-key="2026-10-14"]').dataset.state`) === 'ferie');
+  check("ferie dall'anteprima", await js(`document.querySelector('#preview [data-key="2026-11-11"]').dataset.state`) === 'ferie');
+  check("nell'onboarding niente avviso: il suo pulsante non si potrebbe premere", await notice() === '');
   check('legenda nella guida e nell\'onboarding', await js(`['#tutorial', '#onboard'].every(d => document.querySelectorAll(d + ' .legend i').length === 6)`));
   // Esc e il gesto indietro di Android ("cancel") tornano al passo prima, senza chiudere
   await js(`document.getElementById('obNext').click(); document.getElementById('onboard').dispatchEvent(new Event('cancel', { cancelable: true }))`);
@@ -58,6 +61,14 @@ try {
   for (let i = 0; i < 4; i++) await click('#obNext', 200);
   check('onboarding chiuso dopo 4 passi', !(await js(`document.getElementById('onboard').open`)));
   check('onboarding segnato come visto', await js(`localStorage.getItem('smartmove.v1.tutorial')`) === '1');
+
+  // PRIMA VISITA: il piano comincia oggi. Prima niente segni, per ottobre la parte di quota che resta (15 giorni lavorativi su 22), niente passato
+  check('prima visita: vuoti i giorni prima di oggi', await js(`[...document.querySelectorAll('#current .before')].map(b => b.textContent).join()`) === '1,2,5,6,7,8,9'
+    && await js(`document.querySelector('#current .before').ariaLabel`) === 'giovedì 1 ottobre, prima di iniziare');
+  check('prima visita: quota in proporzione, e perché', await text('#current .count') === 'smart 7/7' && await text('#current .why') === 'Mese già iniziato: 7 smart invece di 10', await text('#current'));
+  check('prima visita: niente mesi passati', await js(`document.getElementById('past').hidden && JSON.parse(localStorage.getItem('smartmove.v1')).since`) === '2026-10-10');
+  // DA QUI IN POI chi usa la pagina da mesi: dati di prima che si salvasse il primo giorno, con una ferie a ottobre
+  await js(`localStorage.setItem('smartmove.v1', '{"ov":{"2026-10-14":"ferie"},"country":"IT"}'); location.reload()`); await sleep(1500);
   check('riga di oggi: sabato, domani e il primo giorno di lavoro', /^Oggi weekend Domani weekend · Prossimo (smart|ufficio): lun 12$/.test(await text('#now p')), await text('#now p'));
 
   // MESI MOSTRATI: 12 da quello corrente, altri 12 in fondo, quelli passati e l'anno prima dai pulsanti sopra; "Oggi" riporta al mese corrente
@@ -65,7 +76,10 @@ try {
   check('mesi: 12 da ottobre', await heads() === '12 Ottobre – Settembre 2027', await heads());
   await click('#more', 200);
   check('mesi: altri 12', await heads() === '24 Ottobre – Settembre 2028', await heads());
-  await js(`document.getElementById('past').click(); document.getElementById('older').click()`); await sleep(200);
+  await js(`scrollTo(0, 0)`); await click('#past', 1200);
+  check('mesi passati: si vede subito settembre, col focus', await js(`{ const m = document.getElementById('current').previousElementSibling, { top } = m.getBoundingClientRect();
+    [m.querySelector('h2').textContent, top >= 0 && top < 100, m.contains(document.activeElement)].join() }`) === 'Settembre,true,true');
+  await js(`document.getElementById('older').click()`); await sleep(200);
   check('mesi passati e anno prima', await heads() === '45 Gennaio 2025 – Settembre 2028' && await text('#older') === 'Mostra il 2024', await heads());
   await js(`document.getElementById('past').click(); document.getElementById('past').click(); scrollTo(0, 0)`); await sleep(300);
   check('mesi passati: da gennaio', (await heads()).startsWith('33 Gennaio – ') && await js(`document.getElementById('past').textContent.trim()`) === 'Nascondi mesi passati');
@@ -79,9 +93,13 @@ try {
   await pick('2026-10-13', '[data-set="smart"]');
   check('giorno fissato smart', await state('2026-10-13') === 'smart');
   check('contatore di ottobre', await text('#current .count') === 'smart 10/10 · ferie 1');
-  check('avviso: cosa è cambiato', (await text('#snack:popover-open span')).startsWith('Martedì 13 ottobre: smart'), await text('#snack span'));
+  // Finché l'avviso si vede sono segnati i giorni dove gli smart sono arrivati (moved) e quelli che hanno lasciato (left)
+  const marks = () => js(`['moved', 'left'].map(c => [...document.querySelectorAll('#grid .' + c)].map(b => b.dataset.key).join()).join(' ')`);
+  check('avviso: cosa è cambiato e in che mese', await notice() === 'Martedì 13 ottobre: smart. 1 smart spostato a ottobre', await notice());
+  check('avviso: segnato il giorno lasciato dallo smart', await marks() === ' 2026-10-15', await marks());
   await click('#snackUndo', 700);
-  check('annulla dall\'avviso, che si chiude', !(await js(`document.getElementById('snack').matches(':popover-open')`)));
+  check('annulla dall\'avviso, che si chiude e toglie i segni', await notice() === '' && await marks() === ' ');
+  check('annulla dall\'avviso: focus sul giorno', await js(`document.activeElement.dataset.key`) === '2026-10-13');
   check('annulla col pulsante', await state('2026-10-13') === before, before);
   // Lettori di schermo: voce attuale del menu, giorno della settimana, oggi
   await click('#grid [data-key="2026-10-13"]', 200);
@@ -143,14 +161,23 @@ try {
   check('focus sul giorno da cui sei partito', await js(`document.activeElement.dataset.key`) === '2026-11-05');
   await click('#undo', 700);
   check('periodo annullato in un colpo', await novFerie() === '');
+  // Quasi tutto novembre in ferie: resta solo lunedì 30, e la riga sotto il mese dice perché mancano gli altri smart
+  await click('#grid [data-key="2026-11-02"]', 200); await click('#toRange', 300);
+  await js(`document.getElementById('feTo').value = '2026-11-27'; document.getElementById('feMark').click()`); await sleep(500);
+  const novWhy = () => js(`document.querySelector('#grid [data-key="2026-11-02"]').closest('.month').querySelector('.why')?.textContent ?? ''`);
+  check('mese in ambra: dice perché', await novWhy() === "Non c'è posto per altri 9 smart", await novWhy());
+  await click('#undo', 500);
+  check('mese in ambra: annullato, la riga sparisce', await novWhy() === '');
 
-  // COPIA COME TESTO: finto clipboard, prima che funziona e poi che rifiuta
+  // MESE COME TESTO: condiviso, poi copiato con un finto clipboard, prima che funziona e poi che rifiuta
   await js(`Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async t => { window.copied = t; } } });
     document.getElementById('ics').click(); document.getElementById('icsMonth').value = '2026-10'; document.getElementById('icsCopy').click()`); await sleep(300);
   const copied = await js('window.copied');
   check('mese copiato come testo', /^Ottobre 2026\nSmart working: .*ven 2.*\nFerie: mer 14$/.test(copied) && (await text('#icsMsg')) === 'Copiato:\n' + copied, copied);
   await js(`navigator.clipboard.writeText = async () => { throw new Error('no') }; document.getElementById('icsCopy').click()`); await sleep(300);
   check('copia rifiutata: il testo resta da selezionare', await text('#icsMsg').then(t => t.startsWith('Il browser non permette') && t.endsWith(copied)));
+  await click('#icsShare', 100);
+  check('condividi: lo stesso testo', await js('shared.text') === copied);
   await js(`document.getElementById('icsDlg').close('')`);
 
   // EXPORT: calendario .ics di ottobre e dati .json
@@ -165,11 +192,23 @@ try {
   const json = JSON.parse(await downloaded('smart-move.json'));
   check('json esportato', json.wd?.['2026-10']?.join() === '2' && json.ws?.['2026-10']?.join() === '5' && json.ov?.['2026-10-14'] === 'ferie' && json.ov?.['2026-10-20'] === 'auto' && json.country === 'IT', json);
 
-  // TASTIERA: frecce tra i giorni, saltando i festivi (8 dicembre)
-  await arrow('2026-10-13', 'ArrowRight');
-  check('freccia destra: giorno dopo', await js(`document.activeElement.dataset.key`) === '2026-10-14');
-  await arrow('2026-12-07', 'ArrowRight');
-  check('freccia destra salta il festivo', await js(`document.activeElement.dataset.key`) === '2026-12-09');
+  // TASTIERA: frecce tra i giorni e Pag giù tra i mesi, saltando i festivi (8 dicembre)
+  for (const [key, k, to, name] of [['2026-10-13', 'ArrowRight', '2026-10-14', 'freccia destra: giorno dopo'], ['2026-12-07', 'ArrowRight', '2026-12-09', 'freccia destra: salta il festivo'],
+    ['2026-10-13', 'PageDown', '2026-11-13', 'pag giù: stesso giorno del mese dopo'], ['2026-11-08', 'PageDown', '2026-12-09', 'pag giù: salta il festivo'], ['2026-10-13', 'PageUp', '2026-09-13', 'pag su: stesso giorno del mese prima']]) {
+    await press(key, k);
+    check(name, await js(`document.activeElement.dataset.key`) === to);
+  }
+
+  // IMPOSTAZIONI: si aprono col focus sul titolo; chiuse, un avviso solo dice tutto quello che è cambiato, e un solo annulla lo toglie
+  await click('#settings', 300);
+  check('impostazioni: focus sul titolo', await js(`document.activeElement.id`) === 'setTitle');
+  for (const l of ['quota:-1', 'quota:-1', 'week:-1']) await click(`#settingsDlg [data-limit="${l}"]`, 50);
+  await click('#settingsDlg form button', 500);
+  check('impostazioni: avviso alla chiusura', /^8 smart al mese, massimo 2 a settimana\. \d+ smart spostati da ottobre in poi$/.test(await notice()), await notice());
+  await click('#snackUndo', 500);
+  check('impostazioni: annullate in un colpo', await js(`document.querySelector('#settingsDlg [data-q="month"]').textContent + '/' + document.querySelector('#settingsDlg [data-q="week"]').textContent`) === '10/3');
+  await click('#settings', 300); await click('#settingsDlg form button', 300);
+  check('impostazioni: senza modifiche niente avviso', await notice() === '');
 
   // LINGUA E PAESE
   await select('lang', 'en'); await sleep(400);
@@ -185,7 +224,7 @@ try {
   check('viewport-fit=cover', (await js(`document.querySelector('meta[name="viewport"]').content`)).includes('viewport-fit=cover'));
   // FESTIVI: al tocco dicono come si chiamano
   await click('#grid [data-holiday^="martedì 8 dicembre"]', 200);
-  check('festivo: il nome nell\'avviso', await js(`document.querySelector('#snack:popover-open span').textContent + document.getElementById('snackUndo').hidden`) === 'Martedì 8 dicembre: Immacolatatrue');
+  check('festivo: il nome nell\'avviso', await notice() === 'Martedì 8 dicembre: Immacolata' && await js(`document.getElementById('snackUndo').hidden`));
 
   // TEMA: l'interruttore forza il tema e lascia attivo solo il meta theme-color di quel tema
   await click('#theme', 200);
@@ -263,16 +302,31 @@ try {
   check('vibrazione: riaccesa, un colpetto di esempio', await buzzed() === '[20]');
   await cdp('Page.removeScriptToEvaluateOnNewDocument', { identifier: phone.identifier });
 
-  // FILE IMPORTATO OSTILE: stessa strada di Importa (localStorage + ricaricamento); il caricamento deve ripulire tutto
+  // IMPORTA: un file che non è di Smart Move non cambia niente; uno ostile lo ripulisce il caricamento, e si annulla come una modifica
+  const importa = async (o, ok) => {
+    await js(`{ const files = new DataTransfer(), f = document.getElementById('import'); files.items.add(new File([${JSON.stringify(JSON.stringify(o))}], 'dati.json'));
+      document.getElementById('settings').click(); f.files = files.files; f.dispatchEvent(new Event('change')); }`); await sleep(300);
+    const asked = await text('#askText');
+    await click(`#askDlg button[value="${ok}"]`, 700);
+    return asked;
+  };
+  const saved = await js(`localStorage.getItem('smartmove.v1')`);
+  check('importa: riconosce un altro file', (await importa({ name: 'altro' }, 'ok')).startsWith('In questo file non ci sono dati di Smart Move') && await js(`localStorage.getItem('smartmove.v1')`) === saved);
+  await click('#settingsDlg form button', 200);
   const bad = { ov: { '2026-10-12': '"><img src=x onerror=alert(1)>', '<b>': 'ferie', '2026-10-15': 'ferie' }, mq: { '2026-10': '<b>', '2026-11': 99, '2026-12': -3 },
     quota: '7', weekMax: 9, wd: ['2', 2, 7], ws: [2, 5, 'x'], country: '__proto__', mode: 'zzz', flip: 'yes' };
-  await js(`localStorage.setItem('smartmove.v1', ${JSON.stringify(JSON.stringify(bad))}); location.reload()`); await sleep(2000);
+  const asked = await importa(bad, 'ok');
+  check('importa: dice cosa contiene il file', asked.startsWith('Nel file: 1 giorno di ferie, 0 giorni fissati.') && await notice() === 'Dati importati', asked);
   check('importato: niente HTML estraneo nella pagina', !(await js(`document.body.innerHTML.includes('<img')`)));
   check('importato: le ferie valide restano', await state('2026-10-15') === 'ferie');
   check('importato: limiti riportati nei bordi', await js(`document.querySelector('#settingsDlg [data-q="month"]').textContent + '/' + document.querySelector('#settingsDlg [data-q="week"]').textContent`) === '10/5');
   check('importato: quote dei mesi riportate tra 0 e 10', await js(`document.querySelectorAll('#grid .count')[1].textContent + ' | ' + document.querySelectorAll('#grid .count')[2].textContent`) === 'smart 10/10 | smart 3/0');
   check('importato: martedì ufficio, venerdì smart', await state('2026-10-13') === 'office' && await state('2026-10-16') === 'smart');
   check('importato: paese e schema predefiniti', await js(`document.querySelector('#settingsDlg select.country').value + '|' + document.querySelector('[name="mode"]:checked').value`) === 'IT|alterni');
+  const ovOf = t => JSON.stringify(JSON.parse(t).ov);
+  await click('#snackUndo', 500);
+  check('importato: annullato, tornano i dati di prima', ovOf(await js(`localStorage.getItem('smartmove.v1')`)) === ovOf(saved));
+  await importa(bad, 'ok'); await cdp('Page.reload'); await sleep(2000);
   // Il service worker controlla la pagina (ricaricata dopo la registrazione) e ha salvato la copia dei file
   check('service worker attivo', await js(`!!navigator.serviceWorker.controller`));
   check('service worker: copia di app.js in cache', await js(`caches.open('smart-move').then(c => c.match('js/app.js')).then(r => !!r)`));

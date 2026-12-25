@@ -28,8 +28,9 @@ export function showToday(months, todayKey) {
   row.querySelector('.then').innerHTML = parts.map(p => `<span>${p}</span>`).join(' · ');
 }
 
-// Il pulsante compare quando il mese corrente è fuori dallo schermo
+// Il pulsante compare quando il mese corrente è rimasto più su, o più giù coi mesi passati aperti. Senza quelli, sotto lo schermo ci sta
+// solo a inizio pagina, coi telefoni in orizzontale: lì ci si arriva scorrendo
 export function showToToday() {
-  const r = document.getElementById('current').getBoundingClientRect();
-  btn.hidden = r.bottom > 80 && r.top < innerHeight - 80;
+  const month = document.getElementById('current'), r = month.getBoundingClientRect();
+  btn.hidden = r.bottom > 80 && (r.top < innerHeight - 80 || !month.previousElementSibling);
 }

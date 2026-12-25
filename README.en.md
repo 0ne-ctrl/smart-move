@@ -40,7 +40,7 @@ WFH days per month and max per week (10 and 3 by default), even in weeks split b
 <p align="center"><img src="docs/en/onboarding.png" width="420" alt="First step of the guide: language, public holidays, WFH days per month and max per week"></p>
 
 ### Mark your time off
-The plan recalculates itself. Pick a day and mark it: automatic, WFH, office or time off. A message tells you how many other WFH days moved, and **Undo** takes you back. For a longer break there's **several days off…**: pick the last day, weekends are skipped. Time off and public holidays don't reduce the month's quota.
+The plan recalculates itself. Pick a day and mark it: automatic, WFH, office or time off. A message tells you how many other WFH days moved and in which month, you see them marked on the calendar meanwhile, and **Undo** takes you back. For a longer break there's **several days off…**: pick the last day, weekends are skipped. Time off and public holidays don't reduce the month's quota.
 
 <p align="center"><img src="docs/en/menu.png" width="420" alt="Day menu: automatic, WFH, office, time off, several days off, office and WFH every Wednesday, October only or until December"></p>
 
@@ -52,9 +52,9 @@ The plan recalculates itself. Pick a day and mark it: automatic, WFH, office or 
 Office every Monday (or whichever day you like), from the day menu: that month **only** or **until December**. Or WFH every Friday: it counts toward the quota and the other WFH days fit around it. A single day you set by hand always wins over the rule.
 
 ### In your calendar
-Export a month as an `.ics` file and import it into Google Calendar, Outlook or Apple Calendar: every WFH day and every day off becomes an event, with the text you choose. Or **copy the month as text** and paste it into a chat or an email.
+Export a month as an `.ics` file and import it into Google Calendar, Outlook or Apple Calendar: every WFH day and every day off becomes an event, with the text you choose. Or **share the month as text** in a chat or an email.
 
-<p align="center"><img src="docs/en/export.png" width="420" alt="Export a month dialog: calendar or text to copy"></p>
+<p align="center"><img src="docs/en/export.png" width="420" alt="Export a month dialog: calendar, or text to share or copy"></p>
 
 ## And also
 
@@ -62,10 +62,10 @@ Export a month as an `.ics` file and import it into Google Calendar, Outlook or 
 - English or Italian: it starts in Italian with Italy's public holidays, and both can be changed in the first-run guide or in the settings.
 - Designed for phones too, and **installable as an app** ("Add to Home Screen"): it works offline.
 - At the top you see right away whether today is a WFH day, and when that changes.
-- Today and past days stay as they were, even if you later change pattern or limits.
+- Today and past days stay as they were, even if you later change pattern or limits. If you start halfway through a month, the days before stay blank and only the rest of that month counts.
 - Light and dark theme, and subtle sounds, if you turn them on: six styles to choose from, from felt piano to wood.
 - On Android a light vibration confirms your choices; you can turn it off in the settings.
-- No server: everything stays in your browser. Use **Export / Import** (in the settings, the gear icon) to move your data to another device.
+- No server: everything stays in your browser. Use **Export / Import** (in the settings, the gear icon) to move your data to another device; before importing you see what the file contains, and you can undo it afterwards.
 
 ## Development
 
