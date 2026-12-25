@@ -4,7 +4,7 @@
 // ============================================================
 import { interpolate } from 'remotion';
 import { lerp } from './anim';
-import type { State } from './plan';
+import type { Moved, State } from './plan';
 import { C, K, mix, R, ROUND, SHADOW, SPRING } from './theme';
 
 // Quanto è premuto un pulsante cliccato nel fotogramma "at": 0 → 1 e ritorno
@@ -88,6 +88,13 @@ export const Snack: React.FC<{ frame: number; at: number; text: string; undo: st
     <span style={{ marginRight: 'auto', padding: `${6 * k}px 0`, textWrap: 'balance' }}>{text}</span>
     <span style={{ padding: `0 ${12 * k}px`, fontWeight: 500, color: C.inversePrimary }}>{undo}</span>
   </div>
+);
+
+// Giorno toccato da una modifica, finché si vede l'avviso (.d.moved e .d.left nell'app): anello dove è arrivato uno smart, ombra
+// tratteggiata del segno dove se n'è andato. p = comparsa da 0 a 1; k come sopra
+export const MovedMark: React.FC<{ mark: Moved; k: number; p: number }> = ({ mark, k, p }) => (
+  <div style={{ position: 'absolute', borderRadius: '50%', opacity: Math.min(1, p),
+    ...(mark === 'moved' ? { inset: 0, border: `${2.5 * k}px solid ${C.primary}` } : { inset: 4 * k, border: `${k}px dashed ${C.outline}` }) }} />
 );
 
 // Contatore del mese (.count): un pulsante col bordo, coi segni al posto delle parole (cnt() in js/i18n.js):

@@ -1,9 +1,9 @@
 // SCENA 3 (battute 5–14): la demo. Un solo calendario, sempre nello stesso punto, per cinque momenti di 2 battute:
 //   A) i limiti si scelgono con −/+ (come nell'onboarding), poi gli smart cadono uno per ottavo, dal primo all'ultimo del mese
-//   B) un tocco su martedì 13 apre il pannello del giorno: "ferie", gli altri smart si risistemano e l'avviso dice quanti
+//   B) un tocco su martedì 13 apre il pannello del giorno: "ferie", gli altri smart si risistemano, segnati, e l'avviso dice quanti
 //   C) il segmento passa a "Vicino al weekend" e il mese si ripianifica a ondata
 //   D) tocco sul 19 → ufficio ogni lunedì, "solo ottobre": i lunedì diventano ufficio fissato e gli smart vanno a fine settimana
-//   E) l'icona calendario apre l'export, "Scarica", e smart e ferie atterrano come eventi in una vista calendario
+//   E) l'icona dell'export ne apre la finestra, "Scarica", e smart e ferie atterrano come eventi in una vista calendario
 // Cambiano solo le scritte sopra, con un colpo sul primo battito di ogni momento. È l'app su telefono, il primo ottobre 2026.
 import { Audio } from '@remotion/media';
 import { AbsoluteFill, Easing, interpolate, spring, staticFile, useCurrentFrame, useVideoConfig } from 'remotion';
@@ -19,9 +19,7 @@ import { BAR, BEAT, punch } from '../timing';
 
 const DAY = '2026-10-13', MON = '2026-10-19', TODAY = 1;
 // I quattro piani mostrati, calcolati con la vera logica dell'app: le modifiche di B, C e D, una dopo l'altra
-const [stepB, stepC, stepD] = changes([
-  { change: s => s.setDay(DAY, 'ferie'), picked: DAY }, { change: s => s.setMode('weekend') }, { change: s => s.toggleWeekly(MON, 'office') },
-]);
+const [stepB, stepC, stepD] = changes([s => s.setDay(DAY, 'ferie'), s => s.setMode('weekend'), s => s.toggleWeekly(MON, 'office')]);
 const alterni = stepB.before, conFerie = stepB.after, weekend = stepC.after, fisso = stepD.after;
 const order = alterni.filter(x => x.state === 'smart-auto').map(x => x.key);
 // E: gli stessi giorni di D senza segni, per la vista calendario
@@ -36,7 +34,7 @@ const CLICK1 = B + 2 * BEAT, CLICK2 = B + BAR; // tocco sul giorno, tocco su "fe
 const SWITCH = CC + BEAT;                      // scatto dell'interruttore
 const CLICK3 = D + 2 * BEAT, CLICK4 = D + BAR; // tocco sul 19, tocco su "solo ottobre"
 const WAVE = CLICK4 + 4;                       // ondata dei lunedì: una riga per ottavo
-const CLICK5 = E + BEAT, CLICK6 = E + 3 * BEAT; // tocco sull'icona calendario, tocco su "Scarica"
+const CLICK5 = E + BEAT, CLICK6 = E + 3 * BEAT; // tocco sull'icona dell'export, tocco su "Scarica"
 const SWAP = E + BAR;                          // battuta 14: il calendario diventa vista calendario
 const LAND = SWAP + BEAT / 2;                  // gli eventi atterrano una riga per ottavo
 const ROWS = [0, 1, 2, 3, 4];
@@ -77,12 +75,13 @@ export const DemoScene: React.FC = () => {
   const sp = (at: number, damping = 12) => spring({ frame: frame - at, fps, config: { damping } });
 
   // Quale piano mostrare e come passare dal precedente (p = avanzamento per giorno)
-  let days = alterni, prevDays, p: (key: string) => number, label: React.ReactNode;
+  // marks = giorni toccati dalla modifica, segnati finché si vede l'avviso
+  let days = alterni, prevDays, marks, p: (key: string) => number, label: React.ReactNode;
   if (frame < B) {
     p = key => { const i = order.indexOf(key); return i < 0 ? 1 : sp(PICK0 + i * PICK); };
     label = <Count n={order.filter((_, i) => frame >= PICK0 + i * PICK).length} q={QUOTA} size={30} />;
   } else if (frame < CC) {
-    days = conFerie; prevDays = alterni;
+    days = conFerie; prevDays = alterni; marks = stepB.marks;
     p = key => key === DAY ? sp(CLICK2 + 2, 14) : sp(CLICK2 + BEAT); // prima le ferie, poi gli smart che cambiano
     label = <Count n={QUOTA} q={QUOTA} ferie={frame < CLICK2 ? 0 : 1} size={30} />;
   } else if (frame < D) {
@@ -90,7 +89,7 @@ export const DemoScene: React.FC = () => {
     p = key => sp(SWITCH + 6 + (+key.slice(8)) * 1.5, 13); // ondata giorno per giorno
     label = <Count n={QUOTA} q={QUOTA} ferie={1} size={30} />;
   } else if (frame < SWAP) {
-    days = fisso; prevDays = weekend;
+    days = fisso; prevDays = weekend; marks = frame < E ? stepD.marks : undefined;
     // riga per riga: prima il lunedì diventa ufficio, 3 fotogrammi dopo si spostano gli smart della settimana
     p = key => sp(WAVE + row(+key.slice(8)) * PICK + (fisso.find(x => x.key === key)?.state === 'office' ? 0 : 3), 13);
     label = <Count n={QUOTA} q={QUOTA} ferie={1} size={30} />;
@@ -141,10 +140,10 @@ export const DemoScene: React.FC = () => {
         {/* Il calendario: sempre qui, cambia solo il contenuto */}
         <div style={{ position: 'absolute', top: TOP, left: LEFT, translate: `0px ${-scroll}px`, transformOrigin: frame < B ? '50% 50%' : `${zoomed[0]}px ${zoomed[1]}px`,
           opacity: enter, scale: String(interpolate(enter, [0, 1], [0.85, 1]) * push) }}>
-          <Calendar days={days} prevDays={prevDays} p={p} label={label} overlay={overlay} today={frame < SWAP ? TODAY : undefined} open={open} />
+          <Calendar days={days} prevDays={prevDays} marks={marks} p={p} label={label} overlay={overlay} today={frame < SWAP ? TODAY : undefined} open={open} />
         </div>
         {/* La riga di oggi, dal primo smart in poi; se ne va mentre la pagina scorre e quando il mese diventa vista calendario */}
-        <Today days={days} today={TODAY} style={{ position: 'absolute', left: LEFT, width: 914, top: 416,
+        <Today style={{ position: 'absolute', left: LEFT, width: 914, top: 416,
           opacity: lerp(frame, [PICK0, PICK0 + 6, SWAP, SWAP + 6], [0, 1, 1, 0]) * lerp(scroll, [0, SCROLL * 0.3], [1, 0]), translate: `0px ${-scroll}px` }} />
 
         {/* A: i due limiti dell'onboarding, con −/+ (solo nel primo momento): elenco a segmenti, angoli larghi solo agli estremi */}
@@ -155,12 +154,12 @@ export const DemoScene: React.FC = () => {
 
         {/* B e D: tocco sul giorno, pannello dal basso, scelta; chiuso il pannello, l'avviso con "Annulla" */}
         {frame >= B && frame < CC && <>
-          <Notice frame={frame} at={CLICK2 + 13} what={t.app.set(t.app.day(t.tuesday, 13, t.october), t.states[3])} moved={stepB.moved} />
+          <Notice frame={frame} at={CLICK2 + 13} what={t.app.set(t.app.day(t.tuesday, 13, t.october), t.states[3])} n={stepB.n} />
           <Sheet frame={frame} c1={CLICK1} c2={CLICK2} top={SHEET_B} day={13} weekday={t.tuesday} state={3} />
           <Finger frame={frame} c1={CLICK1} c2={CLICK2} a={at(13)} b={[905, SHEET_B + STATE_Y]} />
         </>}
         {frame >= D && frame < E && <>
-          <Notice frame={frame} at={CLICK4 + 13} what={cap(t.app.weekly(false, t.monday, t.october, false))} moved={stepD.moved} />
+          <Notice frame={frame} at={CLICK4 + 13} what={cap(t.app.weekly(false, t.monday, t.october, false))} n={stepD.n} />
           <Sheet frame={frame} c1={CLICK3} c2={CLICK4} top={SHEET_D} day={19} weekday={t.monday} office />
           <Finger frame={frame} c1={CLICK3} c2={CLICK4} a={at(19)} b={[290, SHEET_D + WEEKLY_Y]} scroll={scroll} />
         </>}
@@ -169,11 +168,11 @@ export const DemoScene: React.FC = () => {
         {frame >= CC && frame < D && <Schemes labels={t.seg} frame={frame} at={SWITCH} w={SEG} h={SEG_H} font={42}
           style={{ position: 'absolute', top: 1500, left: '50%', ...rise(frame - CC) }} />}
 
-        {/* E: icona calendario (la stessa di #ics nella barra dell'app), poi la finestra dell'export */}
+        {/* E: icona dell'export (#i-export in index.html), poi la sua finestra */}
         {frame >= E && <>
           <Button kind="tonal" h={140} icon press={pressed(frame, CLICK5)} style={{ position: 'absolute', top: 1500, left: 470, ...punch(frame, E, 1.4) }}>
-            <svg viewBox="0 0 16 16" width="68" height="68" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round">
-              <rect x="2" y="3" width="12" height="11" rx="2" /><path d="M2 7h12M5.5 1.5v3M10.5 1.5v3" />
+            <svg viewBox="0 0 16 16" width="68" height="68" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M8 9.5v-8M5.2 4.3L8 1.5l2.8 2.8" /><path d="M5 6.5H4A1.5 1.5 0 0 0 2.5 8v5A1.5 1.5 0 0 0 4 14.5h8a1.5 1.5 0 0 0 1.5-1.5V8A1.5 1.5 0 0 0 12 6.5h-1" />
             </svg>
           </Button>
           {dlg > 0.01 && <ExportDialog open={dlg} press={pressed(frame, CLICK6)} />}
@@ -184,13 +183,13 @@ export const DemoScene: React.FC = () => {
   );
 };
 
-// Avviso dopo una modifica: cosa hai scelto e quanti altri smart si sono spostati (snackChange nell'app)
-const Notice: React.FC<{ frame: number; at: number; what: string; moved: number }> = ({ frame, at, what, moved }) => {
+// Avviso dopo una modifica: cosa hai scelto e quanti altri smart si sono spostati (renderChange nell'app). Nel video sono tutti a ottobre
+const Notice: React.FC<{ frame: number; at: number; what: string; n: number }> = ({ frame, at, what, n }) => {
   const t = useT();
-  return <Snack frame={frame} at={at} text={`${what}. ${t.app.moved(moved)}`} undo={t.undo} k={K} style={{ position: 'absolute', left: 16 * K, right: 16 * K, top: 1540 }} />;
+  return <Snack frame={frame} at={at} text={`${what}. ${t.app.moved(n, t.app.inMonth(t.october))}`} undo={t.undo} k={K} style={{ position: 'absolute', left: 16 * K, right: 16 * K, top: 1540 }} />;
 };
 
-// Finestra "Esporta un mese" semplificata (#icsDlg): mese, testo degli smart e delle ferie, copia come testo, Annulla / Scarica.
+// Finestra "Esporta un mese" semplificata (#icsDlg): mese, testo degli smart e delle ferie, Condividi / Copia come testo, Annulla / Scarica.
 // Dietro, come nell'app, tutto si scurisce
 const ExportDialog: React.FC<{ open: number; press: number }> = ({ open, press }) => {
   const t = useT();
@@ -210,7 +209,9 @@ const ExportDialog: React.FC<{ open: number; press: number }> = ({ open, press }
               style={{ position: 'absolute', right: 34, top: 42 }}><path d="M4 6l4 4 4-4" /></svg>}
           </div>
         ))}
-        <Button kind="tonal" h={110} style={{ marginTop: 8 * K, fontSize: 42 }}>{t.copy}</Button>
+        <div style={{ display: 'flex', gap: 8 * K, marginTop: 8 * K, fontSize: 34, whiteSpace: 'nowrap' }}>
+          {[t.share, t.copy].map(x => <Button key={x} kind="tonal" h={110} style={{ flex: '1 1 0', padding: 0 }}>{x}</Button>)}
+        </div>
         <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 * K, marginTop: 40, fontSize: 42 }}>
           <Button kind="text" h={110}>{t.cancel}</Button>
           <Button kind="filled" h={110} press={press}>{t.download}</Button>

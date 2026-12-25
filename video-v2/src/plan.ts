@@ -5,7 +5,7 @@
 import * as app from '../../js/plan.js';
 import { type Day, isSmart, QUOTA, type State } from '../../video/src/plan';
 
-export { type Day, isSmart, movedDays, QUOTA, type State } from '../../video/src/plan';
+export { type Day, isSmart, moves, QUOTA, type State } from '../../video/src/plan';
 
 // L'anno del video (scelto da one-ctrl il 24/12/2026: quello che viene) e il suo ottobre, il mese delle scene al centro.
 // Se lo cambi ricontrolla ottobre: le due settimane del ritmo, le ferie qui sotto e il numero di righe in Month.tsx
@@ -32,8 +32,8 @@ export function yearPlan(y: number, ov: Ov = {}, mode: Mode = 'alterni') {
 }
 
 // Le ferie del video: la settimana dell'11 ottobre
-const ferieRange = app.ferieRange as (from: string, to?: string) => string[];
-export const FERIE = Object.fromEntries(ferieRange(`${OCTOBER}-11`, `${OCTOBER}-15`).map(k => [k, 'ferie' as const]));
+const workdaysBetween = app.workdays as (from: string, to?: string) => string[];
+export const FERIE = Object.fromEntries(workdaysBetween(`${OCTOBER}-11`, `${OCTOBER}-15`).map(k => [k, 'ferie' as const]));
 
 // Giorni lavorativi dell'anno (feriali meno festività): 254 nel 2027 in Italia
 export const workdays = () => yearPlan(YEAR).flat().filter(x => x.state !== 'weekend' && x.state !== 'holiday').length;

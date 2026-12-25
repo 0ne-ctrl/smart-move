@@ -4,7 +4,7 @@
 //   RITMO   (5–6)  primo piano su due settimane inclinate: il calendario è un sequencer, un giorno per ottavo;
 //                  lun-mer-ven cadono in battere, mar-gio in levare (la musica suona lo stesso schema)
 //   FERIE   (7–8)  la telecamera si allarga sul mese; un evidenziatore si trascina sulla settimana dell'11,
-//                  sul battere gli smart che cambiano volano ad arco sui giorni nuovi, e l'avviso dice quanti sono
+//                  sul battere gli smart che cambiano volano ad arco sui giorni nuovi, che restano segnati, e l'avviso dice quanti sono
 //   WEEKEND (9–10) il mese si gira come una carta (con motion blur) e dietro c'è lo schema "vicino al weekend";
 //                  i ponti lunghi si colorano con quanti giorni di fila fuori ufficio regalano
 //   FISSO   (11)   nel menu del giorno, ufficio ogni lunedì "fino a dicembre": i lunedì si timbrano uno dopo l'altro e gli smart si spostano
@@ -17,16 +17,16 @@ import { AbsoluteFill, Easing, interpolate, spring, staticFile, useCurrentFrame,
 import { ink, Mark, type Look } from '../fx/Mark';
 import { LangContext, useT } from '../i18n';
 import { useLayout, type Layout } from '../layout';
-import { type Day, FERIE, flights, isSmart, movedDays, OCTOBER, QUOTA, withWeekly, YEAR, yearPlan } from '../plan';
+import { type Day, FERIE, flights, isSmart, moves, OCTOBER, QUOTA, withWeekly, YEAR, yearPlan } from '../plan';
 import { Shape } from '../../../video/src/shapes';
 import { C, FONT, mix, R, ROUND, SHADOW } from '../../../video/src/theme';
-import { bold, Count, Schemes, Snack, Weekly } from '../../../video/src/ui';
+import { bold, Count, MovedMark, Schemes, Snack, Weekly } from '../../../video/src/ui';
 import { BAR, BEAT, EIGHTH, lerp, ease, out, punch } from '../timing';
 
 // ---------- I PIANI (ottobre 2027: inizia di venerdì, 5 righe; lunedì 4 è festa, San Francesco) ----------
 const OFFSET = 4, ROWS = 5;
 const yAlterni = yearPlan(YEAR), yFerie = yearPlan(YEAR, FERIE); // l'anno intero: l'avviso conta gli smart spostati in tutti i mesi
-const alterni = yAlterni[9], conFerie = yFerie[9], MOVED = movedDays(yAlterni, yFerie);
+const alterni = yAlterni[9], conFerie = yFerie[9], MOVES = moves(yAlterni, yFerie); // si spostano tutti a ottobre
 const weekend = yearPlan(YEAR, FERIE, 'weekend')[9], fisso = yearPlan(YEAR, withWeekly(FERIE, { [OCTOBER]: [1] }, YEAR), 'weekend')[9];
 // Primo giorno di ferie: da lì parte l'evidenziatore
 const FIRST = conFerie.find(x => x.state === 'ferie')!.d, FERIE_DAYS = Object.keys(FERIE).length;
@@ -167,6 +167,8 @@ const Stage: React.FC = () => {
     const d = i + 1, [at, s, anim] = lookAt(d, frame);
     const flying = FLIGHTS.some(fl => fl.from === d && frame >= fl.at && frame < fl.at + 2);
     const playing = d === stepDay;
+    // Ferie: gli smart spostati restano segnati finché si vede l'avviso, da quando sono atterrati (o partiti)
+    const { key, state: after } = conFerie[i], mark = frame >= RELEASE && frame < WK && s === after ? MOVES.marks.get(key) : undefined;
     return (
       <div key={d} style={{ position: 'absolute', left: cx(d) - cell / 2, top: cy(d) - cell / 2, width: cell, height: cell, isolation: 'isolate',
         display: 'flex', alignItems: 'center', justifyContent: 'center', opacity: inRhythm(d) ? 1 : reveal,
@@ -174,6 +176,7 @@ const Stage: React.FC = () => {
         <div style={{ position: 'absolute', inset: 0, zIndex: -1 }}>
           <Mark state={s} cell={cell} t={anim && frame - at < 30 ? frame - at : null} hp={hp(d)} l={joined(d - 1, d)} r={joined(d, d + 1)} />
         </div>
+        {mark && <MovedMark mark={mark} k={cell / 40} p={lerp(frame, [at, at + 4], [0, 1])} />}
         {/* un giorno d'ufficio che "suona": il numero si ingrandisce come un tasto premuto */}
         <span style={{ scale: String(playing ? 1.25 : 1), opacity: flying ? 0.5 : 1 }}>{d}</span>
       </div>
@@ -235,7 +238,7 @@ const Stage: React.FC = () => {
       {frame < FE && <WeekCounter frame={frame} />}
       {/* FERIE: l'avviso con "Annulla", quando gli smart hanno finito di volare */}
       {frame >= NOTICE && frame < WK && (
-        <Snack frame={frame} at={NOTICE} k={L.k} undo={t.undo} text={`${t.app.marked(date(range[0]), date(range[range.length - 1]), FERIE_DAYS)}. ${t.app.moved(MOVED)}`}
+        <Snack frame={frame} at={NOTICE} k={L.k} undo={t.undo} text={`${t.app.marked(date(range[0]), date(range[range.length - 1]), FERIE_DAYS)}. ${t.app.moved(MOVES.n, t.app.inMonth(t.october))}`}
           style={{ position: 'absolute', ...L.ui, width: L.panel }} />
       )}
       {/* WEEKEND: i due schemi, la scelta passa al secondo e il mese si gira */}
