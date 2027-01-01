@@ -7,7 +7,7 @@ import { Audio } from '@remotion/media';
 import { AbsoluteFill, Easing, spring, staticFile, useCurrentFrame, useVideoConfig } from 'remotion';
 import { useT } from '../i18n';
 import { monthSlot, useLayout } from '../layout';
-import { FERIE, isSmart, OCTOBER, withWeekly, YEAR, yearPlan } from '../plan';
+import { FERIE, isSmart, OCTOBER, YEAR, yearPlan } from '../plan';
 import { Shape } from '../../../video/src/shapes';
 import { C, FONT, mix, ROUND, SPRING } from '../../../video/src/theme';
 import { AppIcon, Button, land, S_DAYS, Title } from '../../../video/src/ui';
@@ -15,7 +15,7 @@ import { settle } from '../../../video/src/anim';
 import { BAR, BEAT, lerp, punch } from '../timing';
 
 // Ogni lunedì in ufficio da ottobre a dicembre, come fa l'app con "fino a dicembre"
-const PLAN = yearPlan(YEAR, withWeekly(FERIE, { [OCTOBER]: [1], [`${YEAR}-11`]: [1], [`${YEAR}-12`]: [1] }, YEAR), 'weekend');
+const PLAN = yearPlan(YEAR, FERIE, 'weekend', { [OCTOBER]: [1], [`${YEAR}-11`]: [1], [`${YEAR}-12`]: [1] });
 const SUCK = BAR - 12, HIT = BAR;
 
 export const OutroScene: React.FC = () => {

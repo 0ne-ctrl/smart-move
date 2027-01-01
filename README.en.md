@@ -80,7 +80,7 @@ node scripts/smoke.mjs   # UI check in headless Chromium (flatpak): PASS/FAIL fo
 The same tests run on GitHub on every pull request (`.github/workflows/test.yml`).
 
 - `js/plan.js`: the algorithm that picks the days (pure, no DOM); `js/holidays.js`: each country's public holidays
-- `js/app.js`: startup and top bar; each part of the interface has its own file in `js/` (`store.js` saved data, `calendar.js` drawing the months); `js/i18n.js`: English texts (Italian lives in `index.html`)
+- `js/app.js`: startup and top bar; each part of the interface has its own file in `js/` (`store.js` saved data, `calendar.js` drawing the months); `js/i18n.js`: English texts, plus the Italian ones written by JavaScript (the rest lives in `index.html`)
 - `video/`: the vertical trailer, made with [Remotion](https://www.remotion.dev/), with music and sound effects synthesized in code (instructions in `video/README.md`, in Italian)
 - `video-v2/`: the second trailer, "A year in 32 seconds", vertical and horizontal, where the GIF above comes from
 

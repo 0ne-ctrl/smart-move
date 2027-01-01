@@ -20,7 +20,7 @@
   /* Accenti: primary = azione principale e scelta attiva; secondary-container = pulsanti "tonali"; primary-container = pulsante flottante */
   --primary: light-dark(#005ab4, #80aeff); --on-primary: light-dark(#eff2ff, #002d61);
   --primary-container: #66a0ff; --on-primary-container: #00224c;
-  --secondary: light-dark(#3255b7, #7a99ff); --on-secondary: light-dark(#f1f2ff, #001a58);
+  --secondary: light-dark(#3255b7, #7a99ff);
   --secondary-container: light-dark(#c5d0ff, #163ea1); --on-secondary-container: light-dark(#173fa2, #c3ceff);
   --error: light-dark(#b31b25, #ff716c);
   /* Avviso in basso (snackbar): i colori dell'altro tema, così si stacca da tutto */
@@ -322,7 +322,7 @@ button.d { scroll-margin-bottom: 96px; } /* con le frecce non finire sotto l'avv
 .d.left { --edge: var(--outline); --dash: dashed; }
 /* Giorni appena cambiati (classe .land messa da render()): il segno nuovo "cade" come un timbro,
    l'evidenziatore delle ferie si stende da sinistra. --i è l'ordine del giorno tra quelli cambiati nel mese:
-   arrivano uno dopo l'altro, a tempo con i pop (al massimo 6 passi, poi tutti insieme); il giorno cliccato
+   arrivano uno dopo l'altro, a tempo con i pop (al massimo 7 passi, poi tutti insieme); il giorno cliccato
    non ha --i e parte subito. "both": prima di partire il segno resta nascosto. L'anello degli smart spostati arriva col suo segno. */
 .land { --delay: calc(.18s + min(var(--i, -2), 6) * .09s); }
 .land::before { animation: stamp var(--spring) var(--delay) both; }

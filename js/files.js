@@ -83,8 +83,10 @@ function initIcs() {
     msg.textContent = '';
     if (!await openDialog(dlg)) return;
     saveTexts();
+    const days = chosenDays();
+    if (!days.length) return tell(L.noText); // un calendario vuoto non servirebbe a niente
     const stamp = new Date().toISOString().replace(/[-:]|\.\d+/g, ''); // "20261010T083000Z"
-    download(`smart-move-${month.value}.ics`, 'text/calendar', toIcs(chosenDays(), stamp));
+    download(`smart-move-${month.value}.ics`, 'text/calendar', toIcs(days, stamp));
   });
   // Condividi: apre il pannello di condivisione del telefono col testo già pronto. Il pulsante c'è solo dove il browser sa farlo
   const share = document.getElementById('icsShare');

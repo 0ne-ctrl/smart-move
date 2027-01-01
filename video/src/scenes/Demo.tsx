@@ -26,7 +26,7 @@ const order = alterni.filter(x => x.state === 'smart-auto').map(x => x.key);
 const plain = fisso.map(x => ({ ...x, state: x.state === 'weekend' ? x.state : 'auto' as const }));
 const events = fisso.filter(x => isSmart(x.state) || x.state === 'ferie');
 
-// Inizio dei tre momenti e degli eventi (fotogrammi della scena, tutti su battiti o ottavi)
+// Inizio dei cinque momenti e degli eventi (fotogrammi della scena, tutti su battiti o ottavi)
 const A = 0, B = 2 * BAR, CC = 4 * BAR, D = 6 * BAR, E = 8 * BAR, LEN = 10 * BAR;
 const PLUS1 = A, PLUS2 = A + BEAT;           // "+" degli smart al mese (9 → 10) e del massimo a settimana (2 → 3), sul battere
 const PICK0 = A + BEAT, PICK = BEAT / 2;      // primo smart al secondo battito, insieme al secondo "+", poi uno per ottavo
@@ -41,7 +41,7 @@ const ROWS = [0, 1, 2, 3, 4];
 // Posizioni sullo schermo: angolo del calendario, bordo alto del pannello del giorno (in D più su, fino ai pulsanti del giorno fisso),
 // quanto scorre la pagina in D per lasciare il 19 sopra il pannello (nell'app lo fa openMenu)
 const LEFT = 83, TOP = 600, SHEET_B = 1400, SHEET_D = 1165, SCROLL = 130;
-const at = (d: number, scroll = 0): [number, number] => [LEFT + dayCenter(d)[0], TOP + dayCenter(d)[1] - scroll];
+const at = (d: number): [number, number] => [LEFT + dayCenter(d)[0], TOP + dayCenter(d)[1]];
 const SEG = 460, SEG_H = 120; // un segmento dello schema: ci sta la scritta più lunga con l'icona e ~30px per lato
 
 // Comparsa dei comandi sotto il calendario, centrati: salgono di poco mentre si accendono

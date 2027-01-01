@@ -3,10 +3,11 @@
 // Sono calcolati campione per campione, quindi nessun file audio. synth(famiglia, nome, sr) restituisce il suono
 // come numeri; a farlo suonare ci pensa play() in audio.js.
 // ============================================================
-// Rumore pseudo-casuale con seme fisso: ogni suono viene sempre uguale
-let seed;
-const rnd = () => { seed = (seed + 0x6d2b79f5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t ^= t + Math.imul(t ^ (t >>> 7), 61 | t); return ((t ^ (t >>> 14)) >>> 0) / 4294967296 * 2 - 1; };
-const TAU = 2 * Math.PI, hz = m => 440 * 2 ** ((m - 69) / 12); // nota MIDI → frequenza (69 = La 440)
+// Rumore pseudo-casuale con seme fisso (seed): noiseFrom(7) è un generatore che dà sempre la stessa fila di numeri tra -1 e 1.
+// Nota MIDI → frequenza con hz (69 = La 440). Li usano anche i trailer (video/scripts/strumenti.mjs)
+export const noiseFrom = seed => () => { seed = (seed + 0x6d2b79f5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t ^= t + Math.imul(t ^ (t >>> 7), 61 | t); return ((t ^ (t >>> 14)) >>> 0) / 4294967296 * 2 - 1; };
+export const TAU = 2 * Math.PI, hz = m => 440 * 2 ** ((m - 69) / 12);
+let rnd; // il rumore del suono in corso (vedi samples)
 
 // ---------- MATTONI ----------
 // Un suono è sr (campioni al secondo) => [durata in secondi, funzione tempo → campione].
@@ -103,7 +104,7 @@ function loudness(a, sr) {
 }
 // I campioni di un suono, col massimo a 0,9
 function samples(family, name, sr, notes) {
-  seed = 7; // stesso rumore a ogni chiamata, qualunque suono sia stato calcolato prima
+  rnd = noiseFrom(7); // stesso rumore a ogni chiamata, qualunque suono sia stato calcolato prima
   const set = SOUNDS[family], sound = name.startsWith('pop') ? set.pop(hz(notes[name.slice(3)])) : set[name];
   const [len, fn] = sound(sr), a = new Float32Array(Math.round(len * sr));
   for (let i = 0; i < a.length; i++) a[i] = fn(i / sr) * Math.min(1, (a.length - i) / (0.008 * sr)); // sfuma gli ultimi 8 ms: niente scatto alla fine

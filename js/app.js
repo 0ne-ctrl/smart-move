@@ -6,7 +6,8 @@
 //   plan.js       calcoli del piano (puro)        store.js      dati dell'utente, salvataggio, undo
 //   dates.js      date come testo "AAAA-MM-GG"    i18n.js       tutti i testi, in italiano e inglese
 //   lang.js       lingua attuale                  audio.js      suoni (calcolati da sounds.js)
-//   haptics.js    vibrazione su Android
+//   haptics.js    vibrazione su Android           holidays.js   festività di ogni paese (puro)
+//   ics.js        un mese come .ics o testo (puro)
 //   calendar.js   disegno dei mesi (render)       day-menu.js   click e tastiera sui giorni, menu del giorno
 //   today.js      riga e pulsante "Oggi"         files.js      Esporta/Importa e calendario .ics
 //   snackbar.js   avviso in basso con "Annulla"  ask.js        domande e messaggi in una finestra

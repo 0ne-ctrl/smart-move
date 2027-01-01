@@ -46,7 +46,7 @@ Static site, ES modules, no dependencies and no build. Serve it over http (`pyth
 - **A site file**: also add it to `FILES` in `sw.js`, except `js/test.js`, `docs/` and `scripts/`.
 - **An edit to the plan**: a `Store` method that ends with `save()`, so saving and undo come for free.
 - **A saved field**: validate it in `load()`, because it can come from an imported file and ends up in the HTML. Key order in `data()` matters for undo.
-- **The algorithm**: add a case to `selfTest()` (`js/test.js`). If the rules change, update the guide (`#tutorial`) and onboarding text in both languages. If the signature of `planMonth` or `withWeekly` changes, update the types in `video-v2/src/plan.ts`.
+- **The algorithm**: add a case to `selfTest()` (`js/test.js`). If the rules change, update the guide (`#tutorial`) and onboarding text in both languages. If the signature of `Store.months` or `moves` changes, check `video/src/plan.ts` and `video-v2/src/plan.ts`: the trailers use the app's own `Store`.
 - **A UI flow**: add a check to `scripts/smoke.mjs`.
 - **A visible change**: redo the README screenshots. If it touches the day menu, snackbar, "Oggi" row, counter or colours, the trailers show it too (`video/src/`, shared with `video-v2/`): tell the owner they need updating.
 - **A sound family**: `SOUNDS` in `js/sounds.js` and the `#soundSet` dropdown.

@@ -17,7 +17,7 @@ import { AbsoluteFill, Easing, interpolate, spring, staticFile, useCurrentFrame,
 import { ink, Mark, type Look } from '../fx/Mark';
 import { LangContext, useT } from '../i18n';
 import { useLayout, type Layout } from '../layout';
-import { type Day, FERIE, flights, isSmart, moves, OCTOBER, QUOTA, withWeekly, YEAR, yearPlan } from '../plan';
+import { type Day, FERIE, flights, isSmart, moves, OCTOBER, QUOTA, YEAR, yearPlan } from '../plan';
 import { Shape } from '../../../video/src/shapes';
 import { C, FONT, mix, R, ROUND, SHADOW } from '../../../video/src/theme';
 import { bold, Count, MovedMark, Schemes, Snack, Weekly } from '../../../video/src/ui';
@@ -27,7 +27,7 @@ import { BAR, BEAT, EIGHTH, lerp, ease, out, punch } from '../timing';
 const OFFSET = 4, ROWS = 5;
 const yAlterni = yearPlan(YEAR), yFerie = yearPlan(YEAR, FERIE); // l'anno intero: l'avviso conta gli smart spostati in tutti i mesi
 const alterni = yAlterni[9], conFerie = yFerie[9], MOVES = moves(yAlterni, yFerie); // si spostano tutti a ottobre
-const weekend = yearPlan(YEAR, FERIE, 'weekend')[9], fisso = yearPlan(YEAR, withWeekly(FERIE, { [OCTOBER]: [1] }, YEAR), 'weekend')[9];
+const weekend = yearPlan(YEAR, FERIE, 'weekend')[9], fisso = yearPlan(YEAR, FERIE, 'weekend', { [OCTOBER]: [1] })[9];
 // Primo giorno di ferie: da lì parte l'evidenziatore
 const FIRST = conFerie.find(x => x.state === 'ferie')!.d, FERIE_DAYS = Object.keys(FERIE).length;
 const col = (d: number) => (OFFSET + d - 1) % 7, row = (d: number) => Math.floor((OFFSET + d - 1) / 7);

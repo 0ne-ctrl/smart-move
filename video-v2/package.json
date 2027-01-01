@@ -1,15 +1,17 @@
 {
   "name": "video-v2",
   "version": "1.0.0",
-  "description": "My Remotion video",
+  "description": "Secondo trailer di Smart Move, verticale e orizzontale",
   "repository": {},
-  "license": "UNLICENSED",
+  "license": "MIT",
   "private": true,
   "dependencies": {
+    "@remotion/bundler": "4.0.534",
     "@remotion/cli": "4.0.534",
     "@remotion/fonts": "4.0.534",
     "@remotion/media": "4.0.534",
     "@remotion/motion-blur": "4.0.534",
+    "@remotion/renderer": "4.0.534",
     "react": "19.2.3",
     "react-dom": "19.2.3",
     "remotion": "4.0.534"

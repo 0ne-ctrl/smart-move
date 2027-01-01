@@ -103,6 +103,8 @@ export class Store {
     // Undo: ogni save() che cambia qualcosa mette lo stato di prima (come testo JSON) in questa pila, al massimo 50.
     // last = testo dell'ultimo salvataggio. La pila sta solo in memoria: ricaricando la pagina riparte vuota.
     this.undos = []; this.last = undefined; this.saveWarned = false;
+    this.changed = false; // l'ultima modifica ha cambiato davvero qualcosa? Se no (es. lo stato che il giorno aveva già) non c'è niente da annullare
+    this.undosBefore = []; // annulla messi da parte mentre le impostazioni sono aperte (vedi startGroup)
     this.flip = false; // settimane invertite nei dati vecchi (vedi dropFlip)
     this.held = null; // giorni passati del mese in corso da tenere fermi alla prossima modifica (vedi hold)
     this.raw = null; // testo che risulta salvato nel browser: se è un altro, l'ha scritto un'altra scheda (vedi sync)
@@ -122,7 +124,7 @@ export class Store {
     const wd = rules(saved.wd), ws = rules(saved.ws, wd.out);
     this.wd = wd.out; this.ws = ws.out;
     const migrated = wd.old || ws.old;
-    // Limiti scelti nell'onboarding (se mancano restano i predefiniti) e paese delle festività (se manca, Italia)
+    // Limiti scelti nell'onboarding (se mancano, o non valgono, restano quelli di adesso: all'apertura i predefiniti) e paese delle festività (se manca, Italia)
     setLimits(clampInt(saved.quota, 1, 23, QUOTA), clampInt(saved.weekMax, 1, 5, WEEK_MAX));
     setCountry(saved.country === 'none' || Object.hasOwn(COUNTRIES, saved.country) ? saved.country : 'IT');
     this.fz = cleanFz(saved.fz);
@@ -145,7 +147,7 @@ export class Store {
     this.raw = raw;
     const d = parse(raw);
     if (!d) return false;
-    this.load(d); this.undos = [];
+    this.load(d); this.undos = []; this.undosBefore = [];
     return true;
   }
 
@@ -160,7 +162,8 @@ export class Store {
   write(text) { const ok = this.storage.set('', text); if (ok) this.raw = text; return ok; }
   save() {
     let now = JSON.stringify(this.data());
-    if (now !== this.last) {
+    this.changed = now !== this.last;
+    if (this.changed) {
       this.pushUndo({ text: this.last, day: this.held?.day });
       if (this.held) { this.fz[this.held.k] = this.held.fz; now = JSON.stringify(this.data()); }
       this.last = now;
@@ -181,9 +184,15 @@ export class Store {
     this.undos.push(entry); if (this.undos.length > 50) this.undos.shift();
     this.storage.keep?.(); // da qui in poi c'è qualcosa da perdere
   }
-  // Le modifiche dopo le prime n della pila diventano una sola, da annullare in un colpo, o nessuna (keep falso: si è tornati
-  // com'era). Serve alle impostazioni, dove un limite si cambia con più tocchi
-  mergeUndos(n, keep) { this.undos.splice(keep ? n + 1 : n); }
+  // Nelle impostazioni un limite si cambia con più tocchi, che alla fine contano come una modifica sola. All'apertura gli annulla di prima
+  // si mettono da parte (intanto Ctrl+Z toglie solo i tocchi); alla chiusura tornano, e dei tocchi resta il primo: riporta a com'era
+  // all'apertura. keep falso = si è tornati com'era da soli, non resta niente da annullare
+  startGroup() { this.undosBefore = this.undos; this.undos = []; }
+  endGroup(keep) {
+    const group = keep ? this.undos.slice(0, 1) : [];
+    this.changed = group.length > 0;
+    this.undos = [...this.undosBefore, ...group]; this.undosBefore = [];
+  }
   // Rimette lo stato prima dell'ultima modifica. Lo snapshot viene da data(), quindi non serve ricontrollarlo;
   // save() trova lo stesso testo di last e non impila niente. I mesi congelati nel frattempo (app aperta a cavallo di un mese) restano.
   undo() {
@@ -193,7 +202,8 @@ export class Store {
     setLimits(d.quota, d.weekMax); setCountry(d.country);
     if (file) ({ fz: this.fz, since: this.since } = d); // il passato del file non è il tuo: torna tutto quello di prima
     else {
-      this.fz = { ...this.fz, ...d.fz };
+      // Un mese finito e congelato nel frattempo non si riapre: la fotografia di quando era in corso non vale più
+      this.fz = { ...this.fz, ...only(d.fz, (k, v) => isWhole(v) || !this.isFrozen(k)) };
       // Giorni passati del mese in corso: nello stesso giorno tornano com'erano; se intanto è cambiato giorno, resta ciò che è già passato
       if (held && day !== held.day) this.fz[held.k] = held.fz;
       else if (held && !d.fz[held.k]) delete this.fz[held.k];

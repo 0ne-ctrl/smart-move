@@ -3,11 +3,11 @@
 // Tutto calcolato da zero: nessun campione, nessuna licenza, nessuna dipendenza.
 // ============================================================
 import fs from 'node:fs';
-import { synth } from '../../js/sounds.js';
+import { noiseFrom, synth, TAU } from '../../js/sounds.js';
 
-export const SR = 44100;          // campioni al secondo
-export const TAU = 2 * Math.PI;
-export const hz = midi => 440 * 2 ** ((midi - 69) / 12); // nota MIDI → frequenza (69 = La 440)
+export { hz, TAU } from '../../js/sounds.js'; // servono anche a suoni.mjs
+
+export const SR = 44100; // campioni al secondo
 export const smooth = x => x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x);
 
 // Porta il picco a "peak" (es. 0.9), così nessun file satura
@@ -28,8 +28,7 @@ export const drumRoll = beat => [[0, 2], [2, 4], [3, 8]].flatMap(([from, split])
 export function studio({ out, seed, n: N }) {
   fs.mkdirSync(out, { recursive: true });
 
-  // Rumore pseudo-casuale con seme fisso: lo script dà sempre lo stesso risultato
-  const rnd = () => { seed = (seed + 0x6d2b79f5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t ^= t + Math.imul(t ^ (t >>> 7), 61 | t); return ((t ^ (t >>> 14)) >>> 0) / 4294967296 * 2 - 1; };
+  const rnd = noiseFrom(seed); // seme fisso: lo script dà sempre lo stesso risultato
   // Rumore filtrato passa-alto (per piatti e charleston)
   const hiss = () => { let p = 0; return () => { const x = rnd(), y = x - p; p = x; return y; }; };
   // Onda a dente di sega senza "fruscio digitale" (polyBLEP); restituisce un generatore campione per campione

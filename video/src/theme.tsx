@@ -29,7 +29,7 @@ export const mix = (from: string, to: string, p: number) => `color-mix(in srgb, 
 
 // 1px dell'app = K px del video: la casella del giorno passa da 40px a 114px. Angoli e ombre dell'app, in scala
 export const K = 2.85;
-export const R = { xs: 4 * K, sm: 8 * K, md: 12 * K, lg: 16 * K, xl: 28 * K };
+export const R = { xs: 4 * K, sm: 8 * K, lg: 16 * K, xl: 28 * K };
 export const SHADOW = { // livello 2 = menu, livello 3 = finestre
   menu: `0 ${K}px ${2 * K}px rgb(0 0 0 / .3), 0 ${2 * K}px ${6 * K}px ${2 * K}px rgb(0 0 0 / .15)`,
   dialog: `0 ${K}px ${3 * K}px rgb(0 0 0 / .3), 0 ${4 * K}px ${8 * K}px ${3 * K}px rgb(0 0 0 / .15)`,
