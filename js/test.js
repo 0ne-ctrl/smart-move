@@ -228,6 +228,11 @@ function selfTest() {
   const all = until(31);
   st4.freezePast('2026-11');
   assert(until(31) === all && st4.isFrozen('2026-10') && st4.fz['2026-10'].f.join() === '5,12', 'giorni passati: a fine mese si congela tutto', st4.fz['2026-10']);
+  // Pagina aperta a cavallo del mese: annullare una modifica di ottobre quando è già finito non lo riapre
+  st4.load({ country: 'IT' }); today(14); st4.setDay('2026-10-20', 'ferie'); today(14); st4.setMode('weekend');
+  st4.freezePast('2026-11'); const closed = JSON.stringify(st4.fz['2026-10']);
+  st4.undo();
+  assert(st4.mode === 'alterni' && JSON.stringify(st4.fz['2026-10']) === closed, 'congelati: annullare dopo la fine del mese non lo riapre', st4.fz['2026-10']);
   setLimits(10, 3);
   st4.load({ country: 'IT', fz: { '2026-10': { t: 14, s: [1, '<b>'], h: [], f: 'x', o: [2] }, '2026-11': { t: '<b>', s: [] } } });
   assert(JSON.stringify(st4.fz) === '{"2026-10":{"t":14,"f":[],"o":[2],"w":3,"s":[1],"h":[]},"2026-11":{"q":10,"w":3,"s":[],"h":[]}}', 'giorni passati: dati ostili ripuliti', st4.fz);
@@ -272,10 +277,19 @@ function selfTest() {
   assert(JSON.stringify(contents({ ov: { '2026-12-10': 'ferie', '2026-12-11': 'smart', '2026-12-14': 'office', '2026-12-15': 'auto', x: 'ferie' } })) === '{"ferie":1,"fixed":2}'
     && [null, [], {}, { ov: [] }, { name: 'altro' }].every(x => contents(x) === null), 'importazione: cosa c\'è nel file');
   // Impostazioni: più tocchi, un annulla solo; tornati com'era non resta niente da annullare
-  st7.undos = []; st7.stepLimit('quota', -1); st7.stepLimit('quota', -1); st7.stepLimit('week', -1); st7.mergeUndos(0, true);
+  st7.undos = []; st7.startGroup(); st7.stepLimit('quota', -1); st7.stepLimit('quota', -1); st7.stepLimit('week', -1); st7.endGroup(true);
   assert(st7.undos.length === 1 && st7.undo() && QUOTA === 10 && WEEK_MAX === 3, 'impostazioni: un annulla per tutti i tocchi');
-  st7.setMode('weekend'); st7.stepLimit('quota', -1); st7.stepLimit('quota', 1); st7.mergeUndos(1, false);
+  st7.setMode('weekend'); st7.startGroup();
+  assert(!st7.canUndo, 'impostazioni: Ctrl+Z lì dentro non tocca le modifiche di prima');
+  st7.stepLimit('quota', -1); st7.stepLimit('quota', 1); st7.endGroup(false);
   assert(st7.undos.length === 1 && st7.undo() && st7.mode === 'alterni', 'impostazioni: tornati com\'era resta l\'annulla di prima');
+  // La pila degli annulla è piena: i tocchi nelle impostazioni restano comunque una modifica sola
+  for (let i = 0; i < 60; i++) st7.setMode(i % 2 ? 'alterni' : 'weekend');
+  st7.startGroup(); st7.stepLimit('quota', -1); st7.stepLimit('quota', -1); st7.endGroup(true); st7.undo();
+  assert(QUOTA === 10 && st7.canUndo, 'impostazioni: un annulla solo anche con la pila piena');
+  // Scegliere lo stato che un giorno ha già non cambia niente, quindi non c'è niente da annullare
+  st7.setDay('2026-12-29', 'ferie'); const did = st7.changed; st7.setDay('2026-12-29', 'ferie');
+  assert(did && !st7.changed, 'modifica che non cambia niente: niente annulla');
   setLimits(10, 3); setCountry('IT');
   // Avviso: quanti smart hanno cambiato giorno, dove sono arrivati, da dove sono partiti e in quali mesi
   const plan1 = new Map([['2026-10-01', 'smart-auto'], ['2026-10-02', 'auto'], ['2026-10-05', 'smart-auto'], ['2026-11-03', 'auto'], ['2026-11-04', 'smart-auto']]);

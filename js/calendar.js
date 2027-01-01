@@ -80,6 +80,7 @@ export function render(picked) {
 // ---------- Dopo una modifica al piano ----------
 // Ridisegna e dice nell'avviso in basso cosa hai fatto (what) e quanti altri smart si sono spostati, in quali mesi. Finché l'avviso si
 // vede, i giorni dove è arrivato uno smart hanno un anello e quelli che ha lasciato l'ombra del segno di prima.
+// "Annulla" c'è solo se la modifica ha cambiato qualcosa: se no toglierebbe quella prima.
 // picked come in render(); was = il piano da cui contare gli spostamenti, se non è quello disegnato adesso (vedi settings.js).
 // Dentro una finestra niente avviso: la pagina dietro, e il suo "Annulla", non si possono toccare
 export function renderChange(what, picked, was = drawn()) {
@@ -89,7 +90,7 @@ export function renderChange(what, picked, was = drawn()) {
   // Oltre al giorno scelto, o all'unico aggiunto o tolto con −/+, non è cambiato niente? Lo dice: non c'è altro da guardare
   const alone = [...to, ...from].filter(k => k !== picked).length <= (picked ? 0 : 1);
   const rest = n ? L.moved(n, where(...months)) : alone ? L.noOther : '';
-  snack(rest ? `${what}. ${rest}` : what, store.canUndo, to.length || from.length ? clearMarks : undefined);
+  snack(rest ? `${what}. ${rest}` : what, store.changed, to.length || from.length ? clearMarks : undefined);
   view.marks = new Map([...to.map(k => [k, 'moved']), ...from.map(k => [k, 'left'])]);
   showMarks();
 }
@@ -172,22 +173,22 @@ function dayHtml(x, mName, today) {
   // Un giorno lavorativo prima che cominciassi a usare la pagina, lasciato vuoto: non è detto che fosse in ufficio
   const before = x.state === 'auto' && x.key < store.since;
   const c = `d ${x.state} ${x.key === today.key ? 'today' : ''} ${x.over ? 'over' : ''} ${before ? 'before' : ''}`;
-  const day = L.day(DAYS[dayOf(x.key)], x.d, mName);
+  const day = L.day(DAYS[dayOf(x.key)], x.d, mName), current = x.key === today.key ? 'aria-current="date"' : '';
   if (x.state === 'holiday') {
     const label = `${day}: ${holidayName(x.key) ?? L.states.holiday}`;
-    return `<button class="${c}" data-holiday="${label}" aria-label="${label}" title="${label}" tabindex="-1">${x.d}</button>`;
+    return `<button class="${c}" data-holiday="${label}" aria-label="${label}" title="${label}" ${current} tabindex="-1">${x.d}</button>`;
   }
   // aria-label: "venerdì 9 ottobre, smart proposto", per chi usa un lettore di schermo (aria-current="date" = oggi)
   const name = `${day}, ${before ? L.before : L.states[x.state]}${x.over ? L.over : ''}`;
-  return `<button class="${c}" data-key="${x.key}" data-state="${x.state}" aria-label="${name}"${x.key === today.key ? ' aria-current="date"' : ''} tabindex="-1">${x.d}</button>`;
+  return `<button class="${c}" data-key="${x.key}" data-state="${x.state}" aria-label="${name}" ${current} tabindex="-1">${x.d}</button>`;
 }
 
 // ---------- Dopo il disegno ----------
 // Un solo giorno per mese raggiungibile col Tab (gli altri con le frecce, vedi onDayKey):
-// l'ultimo usato, se no oggi, se no il primo del mese
+// l'ultimo usato, se no oggi, se no (anche quando oggi è festivo: da lì le frecce non partono) il primo che si può modificare
 function setTabStops() {
   grid.querySelectorAll('.days').forEach(ds =>
-    (ds.querySelector(`[data-key="${view.focusKey}"]`) || ds.querySelector('button.today') || ds.querySelector('[data-key]')).tabIndex = 0);
+    (ds.querySelector(`[data-key="${view.focusKey}"]`) || ds.querySelector('.today[data-key]') || ds.querySelector('[data-key]')).tabIndex = 0);
 }
 
 // I giorni cambiati ricevono .land (il segno cade come un timbro); --i è il loro ordine nel mese, per l'onda.

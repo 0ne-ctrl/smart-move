@@ -107,6 +107,8 @@ try {
   await js(`document.getElementById('menu').hidePopover()`); await sleep(200);
   check('giorni: nome col giorno della settimana, oggi segnato', (await js(`document.querySelector('#grid [data-key="2026-10-13"]').getAttribute('aria-label')`)).startsWith('martedì 13 ottobre, ')
     && await js(`document.querySelector('#grid [aria-current="date"]').dataset.key`) === '2026-10-10');
+  await pick('2026-10-14', '[data-set="ferie"]');
+  check('stato che il giorno aveva già: avviso senza "Annulla", che toglierebbe la modifica prima', (await notice()).endsWith('Nessun altro giorno cambia') && await js(`document.getElementById('snackUndo').hidden`), await notice());
   await pick('2026-10-13', '[data-set="office"]');
   await js(`document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: 'z', ctrlKey: true, bubbles: true }))`); await sleep(700);
   check('annulla con Ctrl+Z', await state('2026-10-13') === before);
@@ -207,7 +209,12 @@ try {
   check('impostazioni: avviso alla chiusura', /^8 smart al mese, massimo 2 a settimana\. \d+ smart spostati da ottobre in poi$/.test(await notice()), await notice());
   await click('#snackUndo', 500);
   check('impostazioni: annullate in un colpo', await js(`document.querySelector('#settingsDlg [data-q="month"]').textContent + '/' + document.querySelector('#settingsDlg [data-q="week"]').textContent`) === '10/3');
-  await click('#settings', 300); await click('#settingsDlg form button', 300);
+  // Ctrl+Z con la finestra aperta toglie i tocchi fatti lì, non le modifiche di prima al calendario
+  const planNow = () => js(`localStorage.getItem('smartmove.v1')`), planBefore = await planNow();
+  await click('#settings', 300); await click('#settingsDlg [data-limit="quota:-1"]', 50);
+  for (let i = 0; i < 2; i++) await js(`document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: 'z', ctrlKey: true, bubbles: true }))`);
+  check('impostazioni: Ctrl+Z si ferma a com\'era all\'apertura', await planNow() === planBefore);
+  await click('#settingsDlg form button', 300);
   check('impostazioni: senza modifiche niente avviso', await notice() === '');
 
   // LINGUA E PAESE
@@ -270,8 +277,14 @@ try {
   await click('.seg [value="weekend"]', 300);
   check('mesi finiti: cambiare schema non li tocca', await statesOf('2026-10') === oct && !(await js(`!!document.querySelector('#grid [data-step^="2026-10"]')`)));
   await click('.seg [value="alterni"]', 1000);
+  await press('2027-02-10', 'ArrowRight'); // l'ultimo giorno usato non è a gennaio: il Tab lì parte da zero
   await go(2027, 0, 1, 10);
   check('Capodanno: il mese corrente è gennaio', await text('#current h2') === 'Gennaio' && await state('2027-01-11') === 'ferie');
+  // Oggi è festivo e non si modifica: col Tab si arriva al primo giorno da cui le frecce partono, e oggi resta annunciato
+  const stop = await js(`document.querySelector('#current [tabindex="0"]').dataset.key`);
+  await press(stop, 'ArrowRight');
+  check('oggi festivo: la tastiera funziona lo stesso', stop === '2027-01-02' && await js(`document.activeElement.dataset.key`) === '2027-01-03'
+    && await js(`document.querySelector('#current [aria-current="date"]').textContent`) === '1', stop);
   // Si torna al 10 ottobre, coi dati di prima, per i controlli dopo
   await click('#grid [data-reset="2027-01"]'); await go(2026, 9, 10, 10);
 

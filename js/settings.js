@@ -39,13 +39,13 @@ function flipTheme() {
 
 // ---------- Avviso alla chiusura ----------
 // Con la finestra aperta la pagina dietro non si può toccare: cosa è cambiato del piano si dice quando si chiude, tutto insieme, con un
-// solo "Annulla" per tutti i tocchi. before = com'era all'apertura (n = modifiche che si potevano già annullare)
+// solo "Annulla" per tutti i tocchi. before = com'era all'apertura
 let before;
-function remember() { before = { quota: QUOTA, week: WEEK_MAX, country: COUNTRY, days: drawn(), n: store.undos.length }; }
+function remember() { before = { quota: QUOTA, week: WEEK_MAX, country: COUNTRY, days: drawn() }; store.startGroup(); }
 function sayChanges() {
   const country = document.querySelector('#settingsDlg .country').selectedOptions[0].textContent;
   const what = [COUNTRY !== before.country && L.countryIs(country), QUOTA !== before.quota && L.quotaIs(QUOTA), WEEK_MAX !== before.week && L.weekIs(WEEK_MAX)].filter(Boolean);
-  store.mergeUndos(before.n, what.length > 0);
+  store.endGroup(what.length > 0);
   if (what.length) renderChange(cap(what.join(', ')), undefined, before.days);
   else render(); // tornati com'era: "Annulla" in alto può non servire più
 }

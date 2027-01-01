@@ -37,7 +37,7 @@ Ogni modifica ricalcola l'anno intero in un attimo.
 ### Decidi tu i limiti
 Smart al mese e massimo a settimana (di base 10 e 3), anche nelle settimane a cavallo tra due mesi. Li scegli alla prima apertura, in una breve guida con un'anteprima del mese che cambia mentre scegli. Il singolo mese può averne meno toccando il suo contatore.
 
-<p align="center"><img src="docs/onboarding.png" width="420" alt="Primo passo della guida: giorni di smart al mese e massimo a settimana"></p>
+<p align="center"><img src="docs/onboarding.png" width="420" alt="Primo passo della guida: lingua, festività, giorni di smart al mese e massimo a settimana"></p>
 
 ### Segna le ferie
 Il piano si ricalcola da solo. Scegli un giorno e segnalo: automatico, smart, ufficio o ferie. Un avviso dice quanti altri smart si sono spostati e in che mese, intanto li vedi segnati sul calendario, e con **Annulla** torni indietro. Per una vacanza intera c'è **ferie per più giorni…**: scegli l'ultimo giorno e i weekend si saltano da soli. Le ferie e i festivi non riducono la quota del mese.
@@ -80,7 +80,7 @@ node scripts/smoke.mjs   # prova dell'interfaccia in Chromium headless (flatpak)
 Gli stessi test girano da soli su GitHub a ogni pull request (`.github/workflows/test.yml`).
 
 - `js/plan.js`: l'algoritmo che sceglie i giorni (puro, senza DOM); `js/holidays.js` le festività di ogni paese
-- `js/i18n.js`: i testi in inglese (l'italiano sta in `index.html`)
+- `js/i18n.js`: i testi in inglese, e in italiano quelli scritti da JavaScript (gli altri stanno in `index.html`)
 - `js/app.js`: avvio e barra in alto; in `js/` ogni pezzo dell'interfaccia ha il suo file (`store.js` i dati salvati, `calendar.js` il disegno dei mesi)
 - `video/`: il trailer verticale, fatto con [Remotion](https://www.remotion.dev/), con musica ed effetti sintetizzati da codice (istruzioni in `video/README.md`)
 - `video-v2/`: il secondo trailer, "Un anno in 32 secondi", in verticale e in orizzontale, da cui viene la GIF qui sopra

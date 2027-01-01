@@ -1,9 +1,9 @@
 // ============================================================
-// DATI DEL PROMO v2: i piani veri dietro ogni scena, calcolati con la logica dell'app (js/plan.js).
+// DATI DEL PROMO v2: i piani veri dietro ogni scena, calcolati con la logica dell'app (js/store.js e js/plan.js).
 // I tipi e il conto degli smart spostati sono in comune col primo trailer (../video/src/plan.ts).
 // ============================================================
 import * as app from '../../js/plan.js';
-import { type Day, isSmart, QUOTA, type State } from '../../video/src/plan';
+import { type Day, isSmart, type State, videoStore } from '../../video/src/plan';
 
 export { type Day, isSmart, moves, QUOTA, type State } from '../../video/src/plan';
 
@@ -12,23 +12,11 @@ export { type Day, isSmart, moves, QUOTA, type State } from '../../video/src/pla
 export const YEAR = 2027, OCTOBER = `${YEAR}-10`;
 
 type Mode = 'alterni' | 'weekend';
-type Ov = Record<string, State>;
 
-// plan.js è JavaScript: qui gli si danno i tipi
-const planMonth = app.planMonth as (y: number, m: number, ov: Ov, prev?: number[], quota?: number, mode?: Mode) => Day[];
-const smartWi = app.smartWi as (days: Day[]) => number[];
-// Giorno fisso: copia di ov con "office" sui giorni della settimana scelti (1 = lunedì … 5 = venerdì), mese per mese: { "AAAA-MM": [1] }
-export const withWeekly = app.withWeekly as (ov: Ov, wd: Record<string, number[]>, y: number) => Ov;
-
-// I 12 mesi come li mostra l'app: come render(), passa gli smart di ogni mese al successivo
-// partendo dal dicembre dell'anno prima. Così le settimane a cavallo tornano uguali all'app.
-export function yearPlan(y: number, ov: Ov = {}, mode: Mode = 'alterni') {
-  let prev = smartWi(planMonth(y - 1, 11, ov, [], QUOTA, mode));
-  return Array.from({ length: 12 }, (_, m) => {
-    const days = planMonth(y, m, ov, prev, QUOTA, mode);
-    prev = smartWi(days);
-    return days;
-  });
+// I 12 mesi dell'anno y come li mostra l'app, calcolati dal suo Store (months in js/store.js). ov = scelte a mano,
+// wd = giorni fissi in ufficio mese per mese (1 = lunedì … 5 = venerdì): { "AAAA-MM": [1] }
+export function yearPlan(y: number, ov: Record<string, State> = {}, mode: Mode = 'alterni', wd: Record<string, number[]> = {}) {
+  return videoStore({ ov, mode, wd }).months(y).map(x => x.days as Day[]);
 }
 
 // Le ferie del video: la settimana dell'11 ottobre
